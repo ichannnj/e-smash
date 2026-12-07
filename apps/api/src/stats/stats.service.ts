@@ -201,10 +201,29 @@ export class StatsService {
       orderBy: { lastPlayedAt: "desc" },
     });
 
+    const opponentIds = rows.map((r) => (r.playerAId === user.id ? r.playerBId : r.playerAId));
+    const opponents =
+      opponentIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: opponentIds } },
+            select: {
+              id: true,
+              username: true,
+              displayName: true,
+              avatarUrl: true,
+              singlesRating: true,
+              doublesRating: true,
+            },
+          })
+        : [];
+    const opponentMap = new Map(opponents.map((o) => [o.id, o]));
+
     return rows.map((r) => {
       const isA = r.playerAId === user.id;
+      const opponentId = isA ? r.playerBId : r.playerAId;
       return {
-        opponentId: isA ? r.playerBId : r.playerAId,
+        opponentId,
+        opponent: opponentMap.get(opponentId) ?? null,
         matchType: r.matchType,
         wins: isA ? r.playerAWins : r.playerBWins,
         losses: isA ? r.playerBWins : r.playerAWins,

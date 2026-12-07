@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0005: Elo Ratings, Redis ZSETs &amp; Canonical Beat List</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="./0004-bwf-scoring-redlock-and-bullmq.html">&larr; Lesson 4</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Master Cheat Sheet</a>
+    </nav>
+
+    <div class="kicker">Lesson 0005 &bull; Issue #6</div>
+    <h1>Elo Ratings, Redis ZSET Leaderboards &amp; Beat List</h1>
+    <p class="subtitle">Why Postgres owns the money-critical numbers while Redis powers instant top-20 standings.</p>
+
+    <h2>1. The Everyday Analogy: Official Transcript vs. Gym Whiteboard</h2>
+    <p>
+      When a match finishes, you care about two totally different things:
+    </p>
+    <ul>
+      <li><strong>The Official Transcript (PostgreSQL inside <code>$transaction</code>):</strong> Player Elo changes and lifetime head-to-head rivalry records must <em>never</em> be half-written if a server crashes halfway.</li>
+      <li><strong>The Live Gym Whiteboard (Redis Sorted Set / <code>ZSET</code>):</strong> Everyone wants to glance at "Who has the most wins tonight?" in 1 millisecond without forcing Postgres to scan and sort thousands of rows.</li>
+    </ul>
+
+    <h2>2. Three Smart Tricks Inside <code>StatsModule</code></h2>
+    <ul>
+      <li><strong>Team Elo Math (<a href="file:///home/ichannnj/orca/e-smash/apps/api/src/stats/rating.ts"><code>rating.ts</code></a>):</strong> <code>computeTeamEloDeltas</code> averages each team's ratings, computes expected win odds via <code>1 / (1 + 10<sup>(avg2 - avg1) / 400</sup>)</code>, and applies zero-sum <code>Math.round(32 * (actual - expected))</code>. Beating a stronger team wins big points; beating a weaker team wins fewer. And <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/stats/stats.service.ts"><code>recordCompletedMatch</code></a> updates <code>singlesRating</code> or <code>doublesRating</code> separately inside the exact same transaction that marks the match <code>COMPLETED</code>.</li>
+      <li><strong>Canonical Ordering for the "Beat List" (<code>HeadToHead</code>):</strong> If Alice beats Bob, and next week Bob beats Alice, a naive table ends up with two messy rows <code>(Alice, Bob)</code> and <code>(Bob, Alice)</code>. ESmash always sorts the IDs alphabetically first: <code>playerAId &lt; playerBId</code>! Then one composite key <code>(playerAId, playerBId, matchType)</code> gives <i>O</i>(1) atomic upserts and instant "I defeated this guy" lookups.</li>
+      <li><strong>Redis <code>ZSET</code> Leaderboards:</strong> After Postgres commits, <code>updateLeaderboards</code> sends a single pipelined batch of <code>ZINCRBY</code> commands to two keys: <code>leaderboard:session:{roomId}</code> and <code>leaderboard:weekly:{YYYY-Www}</code> (<i>O</i>(log <i>N</i>)). Reading top players uses <code>ZREVRANGE ... WITHSCORES</code> (<i>O</i>(log <i>N</i> + <i>M</i>)), then fetches player names/ratings from Prisma in one batch query.</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-title">Interview Trap Alert: Dual-Write Order!</div>
+      Notice in <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/matches/matches.service.ts"><code>MatchesService.finalizeMatch</code></a> we update Postgres inside <code>prisma.$transaction</code> <strong>first</strong>, and only call Redis <code>updateLeaderboards</code> <strong>after</strong> the transaction commits! Never make network calls to Redis inside a slow SQL transaction—if Postgres rolls back, Redis wouldn't have rolled back with it.
+    </div>
+
+    <div class="callout interview">
+      <div class="callout-title">Say This Out Loud in an Interview</div>
+      <p style="margin-bottom: 0.6rem;">"How did you build your leaderboards and head-to-head rivalry stats?"</p>
+      <button class="reveal-btn" data-reveal-target="ans-5">Show Sample Interview Answer</button>
+      <div id="ans-5" class="reveal-panel">
+        "We split durable rating writes from hot leaderboard reads. Inside the match-completion Prisma transaction, we compute zero-sum team Elo deltas and upsert a materialized <code>HeadToHead</code> row keyed by canonical ordering <code>playerAId &lt; playerBId</code> plus <code>matchType</code>, which prevents duplicate reversed rows and gives <i>O</i>(1) rivalry lookups. Once Postgres commits, we pipeline Redis <code>ZINCRBY</code> updates into session and weekly <code>ZSET</code> keys so top-N leaderboard reads stay <i>O</i>(log <i>N</i> + <i>M</i>) via <code>ZREVRANGE</code>."
+      </div>
+    </div>
+
+    <h2>3. Retrieval Practice</h2>
+    <div id="quiz-score" class="quiz-score"></div>
+
+    <div class="quiz-card" data-answer="0" data-explain="Sorting playerAId < playerBId guarantees Alice-vs-Bob and Bob-vs-Alice always map to the exact same unique HeadToHead row.">
+      <div class="quiz-q">1. Why store <code>HeadToHead</code> with <code>playerAId &lt; playerBId</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. One canonical row avoids duplicate reversed pairs</button>
+        <button class="quiz-option">B. Postgres requires alphabetical strings for foreign keys</button>
+        <button class="quiz-option">C. Redis rejects player IDs starting with numbers</button>
+        <button class="quiz-option">D. Winners always sit ahead of losing players</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="3" data-explain="Redis Sorted Sets use ZINCRBY to increment scores in O(log N) and ZREVRANGE to fetch top-N rankings highest-first.">
+      <div class="quiz-q">2. Which Redis commands power live ESmash leaderboards?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. LPUSH for inserts and LRANGE reads</button>
+        <button class="quiz-option">B. HSET for inserts and HGETALL reads</button>
+        <button class="quiz-option">C. SETEX for inserts and GET reads</button>
+        <button class="quiz-option">D. ZINCRBY for updates and ZREVRANGE reads</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <p style="margin-top: 1.5rem;">
+      <strong>Primary Sources to Read:</strong>
+      <a href="https://redis.io/docs/latest/develop/data-types/sorted-sets/" target="_blank" rel="noreferrer">Redis Sorted Sets</a> &bull;
+      <a href="https://www.prisma.io/docs/orm/prisma-client/queries/transactions#interactive-transactions" target="_blank" rel="noreferrer">Prisma Interactive Transactions</a>.
+    </p>
+
+    <div class="mentor-box">
+      <strong>Completed all 5 lessons?</strong> Tell your AI mentor: <em>"Quiz me cold on all 5 ESmash systems like a real backend interviewer!"</em> — once you answer in your own words, we'll record your mastery in <code>learning-records/</code>.
+    </div>
+
+    <div class="footer-nav">
+      <a href="./0004-bwf-scoring-redlock-and-bullmq.html">&larr; Lesson 4</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Open Master Cheat Sheet &rarr;</a>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

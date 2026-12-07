@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0004: Redlock, Sequence Scoring &amp; BullMQ</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="./0003-fair-queue-min-heap-matchmaker.html">&larr; Lesson 3</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Master Cheat Sheet</a>
+      <a href="./0005-elo-leaderboards-and-beat-list.html">Next: Lesson 5 &rarr;</a>
+    </nav>
+
+    <div class="kicker">Lesson 0004 &bull; Issue #5 &amp; ADR-0003</div>
+    <h1>Distributed Locks, Sequence Scoring &amp; BullMQ Timers</h1>
+    <p class="subtitle">The hardest distributed systems problems in ESmash—and your strongest senior-level interview stories.</p>
+
+    <h2>1. Three Real-World Disasters at a Busy Court</h2>
+    <ul>
+      <li><strong>Disaster A — Two Umpires at Once:</strong> Two friends both tap "Score as Umpire" on Court 1 at the same moment. Solution: <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/redis/redlock.service.ts"><code>RedlockService</code></a> runs Redis <code>SET lock:umpire:{matchId} &lt;uuid&gt; PX 900000 NX</code>. <code>NX</code> means "only set if not exists." Winner gets a secret UUID token; loser gets HTTP <code>409 Conflict</code>. Releasing or extending runs an atomic <strong>Lua CAS script</strong> checking <code>GET == token</code> before <code>DEL</code> so an expired umpire can't accidentally unlock someone else's session!</li>
+      <li><strong>Disaster B — Laggy Gym Wi-Fi Double-Tap:</strong> Umpire taps "+1", Wi-Fi stalls, app retries, and the server could count 2 points instead of 1. Solution: Every score or undo sends <code>expectedSequence</code>. Inside <code>prisma.$transaction</code> (<a href="file:///home/ichannnj/orca/e-smash/apps/api/src/matches/matches.service.ts"><code>matches.service.ts</code></a>), we compare <code>expectedSequence</code> against the latest <code>ScoreEvent.sequence</code>. Stale retries get <code>409 Conflict</code>—never duplicate points.</li>
+      <li><strong>Disaster C — Undoing Across Set 1 &rarr; Set 2:</strong> If someone scored <code>21–19</code> to start Set 2, pressing Undo can't just subtract 1 from Set 2! Solution: <code>ScoreEvent</code> is an append-only ledger. <a href="file:///home/ichannnj/orca/e-smash/packages/shared/src/bwf/engine.ts"><code>replayBwfState</code></a> pops undone points off a stack and replays active events from <code>0–0</code> Set 1 through the pure BWF rules engine—even turning <code>PENDING_CONFIRM</code> back into <code>LIVE</code> if needed.</li>
+    </ul>
+
+    <h2>2. The Crash-Proof 60-Second Egg Timer (BullMQ)</h2>
+    <p>
+      When the final set is won, the match enters <code>PENDING_CONFIRM</code> for 60 seconds so players can dispute a mistake before Elo changes. Why didn't we use JavaScript's <code>setTimeout(..., 60000)</code>? Because if that server pod restarts for a deploy at second 35, an in-memory timer vanishes and the court stays locked forever!
+    </p>
+    <p>
+      Instead, <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/matches/matches.confirm-queue.ts"><code>MatchesConfirmQueue</code></a> pushes a deterministic delayed job <code>confirm-{matchId}</code> into Redis via <strong>BullMQ</strong>. Early confirmation or Undo removes that exact job ID; otherwise any healthy worker pod finalizes the match at 60 seconds.
+    </p>
+
+    <div class="callout interview">
+      <div class="callout-title">Say This Out Loud in an Interview</div>
+      <p style="margin-bottom: 0.6rem;">"How do you handle race conditions and server crashes during live scoring?"</p>
+      <button class="reveal-btn" data-reveal-target="ans-4">Show Sample Interview Answer</button>
+      <div id="ans-4" class="reveal-panel">
+        "We guard concurrency at three layers. First, claiming a match umpire uses an atomic Redis <code>SET NX PX</code> lock with a UUID token and Lua compare-and-delete release so only one pod wins. Second, live taps pass a monotonic <code>expectedSequence</code> checked inside a Prisma transaction against append-only <code>ScoreEvent</code> rows, making retries idempotent and cross-set Undo an exact replay. Third, the 60-second confirmation window runs as a Redis-backed BullMQ delayed job instead of <code>setTimeout</code> so deploys or pod crashes never strand a court."
+      </div>
+    </div>
+
+    <h2>3. Retrieval Practice</h2>
+    <div id="quiz-score" class="quiz-score"></div>
+
+    <div class="quiz-card" data-answer="3" data-explain="Redis runs Lua scripts atomically, guaranteeing GET (verify token equals ours) and DEL happen together with zero gap for another client to grab the lock in between.">
+      <div class="quiz-q">1. Why use a Lua script when releasing a Redis lock?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because Redis disables normal delete commands altogether</button>
+        <button class="quiz-option">B. To make lock keys last three days</button>
+        <button class="quiz-option">C. To broadcast score updates to every phone</button>
+        <button class="quiz-option">D. To atomically verify ownership before deleting keys</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="1" data-explain="Checking expectedSequence against the newest ScoreEvent inside prisma.$transaction guarantees a retried HTTP request gets 409 Conflict instead of adding a second point.">
+      <div class="quiz-q">2. What stops a retried tap from double scoring?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Disabling the mobile score button with CSS</button>
+        <button class="quiz-option">B. Checking expectedSequence against latest ScoreEvent inside transaction</button>
+        <button class="quiz-option">C. Waiting five seconds between every tap request</button>
+        <button class="quiz-option">D. Saving scores inside local React component state</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="2" data-explain="BullMQ stores delayed jobs in Redis, so another worker pod executes confirm-{matchId} even if the pod that started the timer restarts.">
+      <div class="quiz-q">3. Why use BullMQ instead of Node <code>setTimeout</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because setTimeout cannot wait sixty whole seconds</button>
+        <button class="quiz-option">B. Because BullMQ deletes Postgres rows automatically overnight</button>
+        <button class="quiz-option">C. Because Redis-backed jobs survive API pod restarts</button>
+        <button class="quiz-option">D. Because JavaScript timers block incoming HTTP requests</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <p style="margin-top: 1.5rem;">
+      <strong>Primary Sources to Read:</strong>
+      <a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/" target="_blank" rel="noreferrer">Redis Distributed Locks</a> &bull;
+      <a href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html" target="_blank" rel="noreferrer">Kleppmann: How to do distributed locking</a> &bull;
+      <a href="https://docs.bullmq.io/guide/jobs/delayed" target="_blank" rel="noreferrer">BullMQ Delayed Jobs</a>.
+    </p>
+
+    <div class="mentor-box">
+      <strong>Stuck on anything?</strong> Ask your AI mentor: <em>"Explain what Compare-And-Swap (CAS) means without code!"</em>
+    </div>
+
+    <div class="footer-nav">
+      <a href="./0003-fair-queue-min-heap-matchmaker.html">&larr; Lesson 3</a>
+      <a href="./0005-elo-leaderboards-and-beat-list.html">Lesson 5: Elo &amp; Beat List &rarr;</a>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

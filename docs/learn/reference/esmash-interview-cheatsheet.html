@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESmash Job Interview Master Cheat Sheet</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="../lessons/0001-stateless-auth-and-write-boundary.html">Lesson 1: Auth &amp; Boundary</a>
+      <a href="../lessons/0002-rooms-courts-and-realtime-broadcasts.html">Lesson 2: Rooms &amp; Real-Time</a>
+      <a href="../lessons/0003-fair-queue-min-heap-matchmaker.html">Lesson 3: Min-Heap Matchmaker</a>
+      <a href="../lessons/0004-bwf-scoring-redlock-and-bullmq.html">Lesson 4: Redlock &amp; BullMQ</a>
+      <a href="../lessons/0005-elo-leaderboards-and-beat-list.html">Lesson 5: Elo &amp; Beat List</a>
+    </nav>
+
+    <div class="kicker">Printable Reference Sheet</div>
+    <h1>ESmash Backend: Job Interview Cheat Sheet</h1>
+    <p class="subtitle">Everything built across Phase 1 (Issues #2–#6), translated from plain English into senior-level interview answers.</p>
+
+    <div class="callout interview">
+      <div class="callout-title">60-Second "Walk Me Through Your Project" Pitch</div>
+      <p style="margin-bottom: 0.4rem;">
+        "ESmash is a real-time badminton queueing, live scoring, and player rivalry platform built with a NestJS + Fastify backend, PostgreSQL with Prisma, Redis, BullMQ, and Socket.IO."
+      </p>
+      <p style="margin-bottom: 0;">
+        "Even though clients log in with Supabase Auth, the backend acts as the <strong>single write boundary</strong> so players can't tamper with ratings or scores. To stay horizontally scalable across multiple server pods, zero state lives in Node memory: umpire claims use Redis <code>SET NX PX</code> locks with Lua compare-and-delete scripts, scoring taps use monotonic <code>expectedSequence</code> checks inside Prisma transactions, match confirmation timers run on Redis-backed BullMQ delayed jobs, matchmaking uses a wait-priority Min-Heap plus a bounded 210-split 2v2 optimizer, and live leaderboards run on Redis Sorted Sets alongside atomic Elo and canonical <code>HeadToHead</code> updates in Postgres."
+      </p>
+    </div>
+
+    <h2>1. Architecture at a Glance: Why Three Data Layers?</h2>
+    <div class="flow-box">Mobile / Web Client (Supabase Auth JWT)
+   │
+   ├── HTTPS REST (writes + queries) ──▶ NestJS + Fastify API Pods (Stateless)
+   │                                        ├── Prisma ORM ──▶ PostgreSQL (Source of truth, ACID)
+   │                                        ├── Redis      ──▶ Locks, Leaderboards, Pub/Sub
+   │                                        └── BullMQ     ──▶ 60s Confirm Delayed Jobs
+   │
+   └── WebSocket (live room snapshots) ◀── Socket.IO Gateway + Redis Pub/Sub Adapter</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Plain-English Job</th>
+          <th>What It Stores in ESmash</th>
+          <th>Why Not Something Else?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>PostgreSQL + Prisma</strong></td>
+          <td>The permanent, tamper-proof ledger</td>
+          <td>Users, Rooms, Courts, Matches, append-only <code>ScoreEvent</code>s, <code>HeadToHead</code></td>
+          <td>Needs multi-table ACID transactions (<code>$transaction</code>) so partial crashes never corrupt ratings or match state.</td>
+        </tr>
+        <tr>
+          <td><strong>Redis</strong></td>
+          <td>Ultra-fast shared RAM across all server pods</td>
+          <td><code>lock:umpire:{matchId}</code>, <code>leaderboard:session:{roomId}</code>, <code>leaderboard:weekly:{week}</code>, Socket.IO Pub/Sub</td>
+          <td>In-memory locks &amp; sorted sets give sub-millisecond atomic operations shared by every pod.</td>
+        </tr>
+        <tr>
+          <td><strong>BullMQ</strong></td>
+          <td>Crash-proof alarm clock</td>
+          <td>60-second <code>confirm-{matchId}</code> delayed jobs</td>
+          <td><code>setTimeout</code> dies if a pod restarts or scales down; BullMQ persists timers inside Redis.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Module-by-Module Map (Issues #2–#6)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Issue</th>
+          <th>Module &amp; Key Files</th>
+          <th>Core Problem Solved</th>
+          <th>Interview Buzzword -> Plain Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>#2</strong></td>
+          <td><code>apps/api/src/auth/</code><br/><code>supabase-jwt.guard.ts</code><br/><code>auth.service.ts</code></td>
+          <td>Verify login tokens statelessly, seed initial ratings, let Walk-in Guests claim past stats once.</td>
+          <td><strong>Constant-time signature check</strong> (<code>timingSafeEqual</code>) + <strong>Single write boundary</strong> (no direct client DB writes).</td>
+        </tr>
+        <tr>
+          <td><strong>#3</strong></td>
+          <td><code>apps/api/src/rooms/</code><br/><code>rooms.service.ts</code><br/><code>rooms.gateway.ts</code></td>
+          <td>Create rooms with readable 6-char codes, assign <code>HOST_QM</code>/<code>CO_QM</code>, push instant room updates.</td>
+          <td><strong>Stateless pub/sub fan-out</strong> (Socket.IO room <code>room:{roomId}</code> + Redis adapter).</td>
+        </tr>
+        <tr>
+          <td><strong>#4</strong></td>
+          <td><code>apps/api/src/queue/</code><br/><code>min-heap.ts</code><br/><code>matchmaker.ts</code><br/><code>queue.service.ts</code></td>
+          <td>Pick fair balanced 2v2 matches without freezing the server as room size grows.</td>
+          <td><strong>Min-Heap</strong> <i>O</i>(<i>k</i> log <i>N</i>) top-8 extraction + <strong>bounded combinatorial search</strong> (C(8, 4) &times; 3 = 210 splits).</td>
+        </tr>
+        <tr>
+          <td><strong>#5</strong></td>
+          <td><code>packages/shared/src/bwf/engine.ts</code><br/><code>apps/api/src/redis/redlock.service.ts</code><br/><code>apps/api/src/matches/</code></td>
+          <td>Prevent 2 umpires scoring at once, stop double-tap points, support cross-set Undo, auto-finish in 60s.</td>
+          <td><strong>Redis SET NX PX + Lua CAS</strong>, <strong>Optimistic Concurrency</strong> (<code>expectedSequence</code>), <strong>Event Sourcing</strong> (replay), <strong>BullMQ delayed job</strong>.</td>
+        </tr>
+        <tr>
+          <td><strong>#6</strong></td>
+          <td><code>apps/api/src/stats/</code><br/><code>rating.ts</code><br/><code>stats.service.ts</code></td>
+          <td>Update player Elo, keep "I defeated this guy" Beat List instant, serve live top-N rankings.</td>
+          <td><strong>Logistic Elo delta</strong>, <strong>Canonical ordering</strong> (<code>playerAId &lt; playerBId</code>) for <i>O</i>(1) rivalry upsert, <strong>Redis ZSET</strong>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Top 10 Interview Questions &amp; Crisp Answers</h2>
+
+    <div class="callout">
+      <div class="callout-title">Q1. "If you already use Supabase, why put NestJS in front of Postgres?"</div>
+      <p style="margin-bottom: 0;">
+        If the mobile app wrote straight to Postgres, a user could cheat their own Elo rating or bypass lock checks. NestJS verifies the Supabase JWT statelessly using HMAC-SHA256 + <code>timingSafeEqual</code>, then runs business invariants—like Redlock checks, sequence validation, and multi-table Elo updates—inside server-owned Prisma transactions.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q2. "What happens if two people tap 'Claim Umpire' at the exact same millisecond?"</div>
+      <p style="margin-bottom: 0;">
+        They might even hit two different NestJS pods! <code>RedlockService.acquireLock</code> executes Redis <code>SET lock:umpire:{matchId} &lt;uuid&gt; PX 900000 NX</code>. Because Redis executes commands single-threadedly, only one pod gets <code>OK</code> and a UUID token; the second gets <code>null</code> and receives HTTP <code>409 Conflict</code>. Releasing or extending the lock uses an atomic Lua script that checks if the stored token still equals ours before calling <code>DEL</code> or <code>PEXPIRE</code>, so an expired holder can never delete someone else's lock.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q3. "How do you prevent double-scoring when mobile Wi-Fi lags and retries?"</div>
+      <p style="margin-bottom: 0;">
+        Every point request sends an <code>expectedSequence</code>. Inside <code>prisma.$transaction</code>, we read the latest <code>ScoreEvent.sequence</code>. If it doesn't match <code>expectedSequence</code>, we reject with <code>409 Conflict</code> instead of adding a duplicate point. That makes score taps idempotent under retries and double-taps.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q4. "How does Undo work if the previous point already won Set 1 and started Set 2?"</div>
+      <p style="margin-bottom: 0;">
+        Trying to manually "subtract 1 point and reverse set winners" is bug-prone—especially across set boundaries or 29–29 deuce caps. Instead, <code>ScoreEvent</code> is an append-only log. <code>applyUndo</code> appends an event with <code>isUndo: true</code>, then <code>replayBwfState</code> builds the active stack (pushing points, popping on undo) and replays from a fresh <code>0–0</code> Set 1 using the pure BWF engine. The result is guaranteed exact, even reopening a finished <code>PENDING_CONFIRM</code> match back to <code>LIVE</code>.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q5. "Why use BullMQ for the 60-second match confirmation timer instead of JavaScript's setTimeout?"</div>
+      <p style="margin-bottom: 0;">
+        <code>setTimeout</code> lives in one Node process's RAM. If that pod deploys, crashes, or autoscales down during those 60 seconds, the match would stay stuck in <code>PENDING_CONFIRM</code> forever. BullMQ stores a deterministic job <code>confirm-{matchId}</code> in Redis with a 60-second delay, so any healthy worker pod can finalize it—and an early player confirmation or umpire Undo can cancel that exact job ID cleanly.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q6. "How does your 2v2 matchmaker stay fast if 100 players are waiting?"</div>
+      <p style="margin-bottom: 0;">
+        Checking every 4-player combination out of 100 people would be C(100, 4) &times; 3 = 11,763,675 splits! Instead, we use a binary <code>MinHeap</code> keyed by earliest <code>queuedSinceMs</code> (tie-broken by fewest <code>gamesPlayed</code>) to extract only the top <i>k</i> = 8 longest-waiting players in <i>O</i>(<i>k</i> log <i>N</i>) time. Out of 8 players, there are at most C(8, 4) &times; 3 = 210 team splits—constant time! We pick the split with lowest penalty across team rating difference, internal skill gap, and repeat partners/opponents from the last 10 matches.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q7. "Why store leaderboards in Redis ZSETs instead of querying Postgres with ORDER BY?"</div>
+      <p style="margin-bottom: 0;">
+        SQL <code>COUNT/GROUP BY/ORDER BY</code> gets slower as match history grows. Redis Sorted Sets keep players sorted automatically in RAM: updating winners takes <i>O</i>(log <i>N</i>) via pipelined <code>ZINCRBY</code>, and reading top-20 rankings takes <i>O</i>(log <i>N</i> + <i>M</i>) via <code>ZREVRANGE ... WITHSCORES</code>. We keep both a per-room session key and an ISO-week global key.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q8. "How did you design the 'I defeated this guy' HeadToHead Beat List for fast lookups?"</div>
+      <p style="margin-bottom: 0;">
+        If Alice beats Bob today and Bob beats Alice tomorrow, naive code might create two reversed rows <code>(Alice, Bob)</code> and <code>(Bob, Alice)</code>. We enforce canonical lexicographical ordering: <code>playerAId &lt; playerBId</code> combined with <code>matchType</code> as a composite unique key. On match finalization inside <code>$transaction</code>, we atomically <code>upsert</code> <code>playerAWins</code> or <code>playerBWins</code>, making rivalry queries <i>O</i>(1) index lookups.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q9. "How do you share BWF scoring rules between mobile and server without drift?"</div>
+      <p style="margin-bottom: 0;">
+        <code>packages/shared/src/bwf/engine.ts</code> is pure TypeScript with zero database or network dependencies inside our Turborepo monorepo. Both <code>apps/api</code> and <code>apps/mobile</code> import the exact same <code>applyScorePoint</code> and <code>applyUndo</code> functions, verified by unit tests and NestJS E2E tests against real Postgres and Redis containers.
+      </p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Q10. "What happens if an umpire's phone dies mid-match without releasing the lock?"</div>
+      <p style="margin-bottom: 0;">
+        Every lock is created with a <code>PX</code> expiration (15-minute TTL = <code>900,000</code> ms). It won't deadlock the court forever. And a subtle detail: because <code>releaseLock</code> uses a Lua CAS check matching the owner's UUID token, only the real lock holder (or TTL expiry) can drop it early.
+      </p>
+    </div>
+
+    <div class="mentor-box">
+      <strong>Practice Mode:</strong> Ask your AI mentor in chat: <em>"Give me a live mock interview on ESmash and grade my answers!"</em>
+    </div>
+  </div>
+</body>
+</html>

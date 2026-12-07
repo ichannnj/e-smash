@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0001: Stateless Auth &amp; The Write Boundary</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Master Cheat Sheet</a>
+      <a href="./0002-rooms-courts-and-realtime-broadcasts.html">Next: Lesson 2 &rarr;</a>
+    </nav>
+
+    <div class="kicker">Lesson 0001 &bull; Issue #2 &amp; ADR-0002</div>
+    <h1>Stateless Auth &amp; The Server Write Boundary</h1>
+    <p class="subtitle">Why your mobile app isn't allowed to touch the database directly—and how NestJS checks ID cards in microseconds.</p>
+
+    <h2>1. The Everyday Analogy: Nightclub Bouncer vs. Kitchen</h2>
+    <p>
+      Imagine you own a restaurant. Customers walk in holding a stamped wristband from a ticket booth outside (<strong>Supabase Auth</strong>). Even though their wristband is real, you never let customers walk straight into the kitchen and write their own bills or change menu prices in your ledger!
+    </p>
+    <p>
+      Instead, every order goes to the waiter/cashier (<strong>NestJS API</strong>), who checks the wristband at the door (<code>SupabaseJwtGuard</code>), verifies the kitchen rules, and updates the ledger (<strong>PostgreSQL via Prisma</strong>).
+    </p>
+
+    <h2>2. What Actually Happens in ESmash Code</h2>
+    <ul>
+      <li><strong>Step 1 — Bouncer at the Gate (<code>SupabaseJwtGuard</code>):</strong> In <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/auth/supabase-jwt.guard.ts"><code>supabase-jwt.guard.ts</code></a>, every protected route inspects the <code>Authorization: Bearer &lt;token&gt;</code> header. It splits the JWT into header, payload, and signature, recomputes the HMAC-SHA256 hash using <code>SUPABASE_JWT_SECRET</code>, compares bytes with Node's <code>timingSafeEqual</code> (which prevents timing side-channel attacks), and checks <code>payload.exp</code>. Because it needs zero database lookup per request, verification is <strong>stateless</strong>—any API server pod can verify any user.</li>
+      <li><strong>Step 2 — Seeding Honest Ratings (<code>AuthService.onboardUser</code>):</strong> In <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/auth/auth.service.ts"><code>auth.service.ts</code></a>, choosing a <code>SkillTier</code> maps to fixed server-controlled starting ratings (<code>BEGINNER: 1000</code>, <code>INTERMEDIATE: 1200</code>, <code>ADVANCED: 1450</code>, <code>PRO: 1700</code>) for both <code>singlesRating</code> and <code>doublesRating</code>.</li>
+      <li><strong>Step 3 — Atomic Walk-In Guest Claim (<code>AuthService.claimGuest</code>):</strong> Real badminton sessions have walk-in players without accounts yet. Later, when they sign up, <code>claimGuest</code> runs inside <code>prisma.$transaction</code>: it finds the <code>RoomParticipant</code> by <code>guestClaimCode</code>, rejects with <code>409 Conflict</code> if <code>userId !== null</code> (already claimed), then links <code>userId</code> and nulls out <code>guestClaimCode</code> in one atomic step.</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-title">What Would Break Without This?</div>
+      If the Expo app wrote straight to Supabase PostgreSQL via PostgREST, a malicious user with a REST client could set their own rating to <code>9999</code>, claim someone else's guest history twice in a race condition, or forge match wins. Centralizing writes in NestJS makes cheating impossible from the client.
+    </div>
+
+    <div class="callout interview">
+      <div class="callout-title">Say This Out Loud in an Interview</div>
+      <p id="sample-1" style="margin-bottom: 0.6rem;">Ready to practice? Try explaining why we put NestJS in front of Supabase before clicking reveal.</p>
+      <button class="reveal-btn" data-reveal-target="ans-1">Show Sample Interview Answer</button>
+      <div id="ans-1" class="reveal-panel">
+        "We use Supabase Auth for login, so clients send a signed JWT on each request. Our NestJS guard verifies that HS256 signature statelessly using <code>timingSafeEqual</code>—no session table lookup needed. Then NestJS acts as the exclusive write boundary to Postgres via Prisma so clients can never bypass rating math, Redlock checks, or transactional invariants like atomic guest-profile claiming."
+      </div>
+    </div>
+
+    <h2>3. Retrieval Practice (No Peeking!)</h2>
+    <div id="quiz-score" class="quiz-score"></div>
+
+    <div class="quiz-card" data-answer="1" data-explain="Putting all mutations behind NestJS + Prisma guarantees server invariants like rating math, locks, and sequence checks cannot be bypassed by a tampered client.">
+      <div class="quiz-q">1. Why does the mobile app never write straight to Postgres?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because Postgres cannot handle mobile traffic</button>
+        <button class="quiz-option">B. So server enforces locks and ratings</button>
+        <button class="quiz-option">C. Because Supabase blocks every phone request</button>
+        <button class="quiz-option">D. So queries run without internet access</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="2" data-explain="SupabaseJwtGuard checks the HMAC-SHA256 signature using timingSafeEqual and verifies payload.exp without hitting the database.">
+      <div class="quiz-q">2. What prevents forged tokens inside <code>SupabaseJwtGuard</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Checking user passwords inside the local database</button>
+        <button class="quiz-option">B. Storing every active session inside Node memory</button>
+        <button class="quiz-option">C. Verifying HMAC signatures with timingSafeEqual and expiry</button>
+        <button class="quiz-option">D. Encrypting every JSON response with AES keys</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="0" data-explain="Wrapping the lookup, userId === null check, and update inside prisma.$transaction stops two accounts from claiming the same guest code concurrently.">
+      <div class="quiz-q">3. How does Walk-in Guest claim prevent double claiming?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Inside a Prisma transaction checking null userId</button>
+        <button class="quiz-option">B. Inside browser storage using local cache keys</button>
+        <button class="quiz-option">C. Inside Socket.IO rooms using broadcast events</button>
+        <button class="quiz-option">D. Inside Redis queues using sixty second delays</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <p style="margin-top: 1.5rem;">
+      <strong>Primary Source to Read:</strong>
+      <a href="https://docs.nestjs.com/guards" target="_blank" rel="noreferrer">NestJS Documentation — Guards &amp; ExecutionContext</a> &amp; <a href="../../adr/0002-nestjs-prisma-api-boundary.md">ADR-0002</a>.
+    </p>
+
+    <div class="mentor-box">
+      <strong>Stuck on anything?</strong> Ask your AI mentor in chat: <em>"Why does timingSafeEqual matter for JWTs?"</em> or <em>"Explain Prisma $transaction with an analogy."</em>
+    </div>
+
+    <div class="footer-nav">
+      <a href="../reference/esmash-interview-cheatsheet.html">&larr; Cheat Sheet</a>
+      <a href="./0002-rooms-courts-and-realtime-broadcasts.html">Lesson 2: Rooms &amp; Real-Time &rarr;</a>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

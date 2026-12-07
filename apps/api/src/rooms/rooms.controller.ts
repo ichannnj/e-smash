@@ -14,6 +14,11 @@ import {
 export class RoomsController {
   constructor(private readonly roomsService: RoomsService) {}
 
+  @Get()
+  listRooms(@CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.listRooms(user.supabaseAuthId);
+  }
+
   @Post()
   createRoom(@CurrentAuthUser() user: AuthUser, @Body() body: CreateRoomInput) {
     return this.roomsService.createRoom(user.supabaseAuthId, body);
@@ -36,6 +41,16 @@ export class RoomsController {
     @Body() body: AddCourtInput,
   ) {
     return this.roomsService.addCourt(roomId, user.supabaseAuthId, body);
+  }
+
+  @Post(":id/courts/:courtId/launch")
+  launchMatchOnCourt(
+    @Param("id") roomId: string,
+    @Param("courtId") courtId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: { matchId: string },
+  ) {
+    return this.roomsService.launchMatchOnCourt(roomId, courtId, user.supabaseAuthId, body.matchId);
   }
 
   @Patch(":id/participants/:participantId/role")
