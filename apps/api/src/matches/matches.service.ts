@@ -19,6 +19,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { RedlockService } from "../redis/redlock.service";
 import { RoomsService } from "../rooms/rooms.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
+import { StatsService } from "../stats/stats.service";
 import { MatchesConfirmQueue } from "./matches.confirm-queue";
 
 const UMPIRE_LOCK_TTL_MS = 15 * 60 * 1000;
@@ -32,6 +33,7 @@ export class MatchesService implements OnModuleInit {
     private readonly confirmQueue: MatchesConfirmQueue,
     private readonly roomsService: RoomsService,
     private readonly roomsGateway: RoomsGateway,
+    private readonly statsService: StatsService,
   ) {}
 
   onModuleInit(): void {
@@ -342,15 +344,30 @@ export class MatchesService implements OnModuleInit {
         });
       }
 
-      return completed;
+      await this.statsService.recordCompletedMatch(tx, {
+        id: completed.id,
+        roomId: completed.roomId,
+        matchType: completed.matchType,
+        winningTeam: completed.winningTeam,
+        players: match.players,
+      });
+
+      return { completed, players: match.players };
     });
 
     if (finalized) {
+      await this.statsService.updateLeaderboards({
+        id: finalized.completed.id,
+        roomId: finalized.completed.roomId,
+        matchType: finalized.completed.matchType,
+        winningTeam: finalized.completed.winningTeam,
+        players: finalized.players,
+      });
       await this.redlock.releaseLock(this.umpireLockKey(matchId), "").catch(() => false);
-      const snapshot = await this.roomsService.getRoomSnapshot(finalized.roomId);
-      this.roomsGateway.emitRoomSnapshot(finalized.roomId, snapshot);
+      const snapshot = await this.roomsService.getRoomSnapshot(finalized.completed.roomId);
+      this.roomsGateway.emitRoomSnapshot(finalized.completed.roomId, snapshot);
     }
 
-    return finalized;
+    return finalized?.completed ?? null;
   }
 }

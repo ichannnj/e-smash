@@ -7,6 +7,7 @@ import { RedisModule } from "./redis/redis.module";
 import { RoomsModule } from "./rooms/rooms.module";
 import { QueueModule } from "./queue/queue.module";
 import { MatchesModule } from "./matches/matches.module";
+import { StatsModule } from "./stats/stats.module";
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { MatchesModule } from "./matches/matches.module";
     RoomsModule,
     QueueModule,
     MatchesModule,
+    StatsModule,
   ],
 })
 export class AppModule {}
