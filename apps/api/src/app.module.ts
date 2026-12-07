@@ -6,6 +6,7 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { RedisModule } from "./redis/redis.module";
 import { RoomsModule } from "./rooms/rooms.module";
 import { QueueModule } from "./queue/queue.module";
+import { MatchesModule } from "./matches/matches.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { QueueModule } from "./queue/queue.module";
     AuthModule,
     RoomsModule,
     QueueModule,
+    MatchesModule,
   ],
 })
 export class AppModule {}
