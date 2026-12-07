@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum SkillTier {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  PRO
+}
+
+enum RoomVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum RoomStatus {
+  OPEN
+  ACTIVE
+  ENDED
+}
+
+enum ParticipantRole {
+  HOST_QM
+  CO_QM
+  PLAYER
+}
+
+enum ParticipantQueueStatus {
+  WAITING
+  ON_DECK
+  PLAYING
+  PAUSED
+  LEFT
+}
+
+enum MatchFormat {
+  SINGLE_SET_21
+  SINGLE_SET_30
+  BWF_BEST_OF_3
+}
+
+enum MatchType {
+  SINGLES
+  DOUBLES
+}
+
+enum MatchStatus {
+  UP_NEXT
+  LIVE
+  PENDING_CONFIRM
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id             String    @id @default(uuid())
+  supabaseAuthId String    @unique
+  username       String    @unique
+  displayName    String
+  avatarUrl      String?
+  skillTier      SkillTier @default(BEGINNER)
+  singlesRating  Int       @default(1200)
+  doublesRating  Int       @default(1200)
+  singlesRd      Float     @default(350)
+  doublesRd      Float     @default(350)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  participants   RoomParticipant[]
+  matchPlayers   MatchPlayer[]
+  umpiredMatches Match[]           @relation("MatchUmpire")
+}
+
+model Room {
+  id              String         @id @default(uuid())
+  code            String         @unique
+  name            String
+  venueName       String?
+  latitude        Float?
+  longitude       Float?
+  visibility      RoomVisibility @default(PUBLIC)
+  isRanked        Boolean        @default(true)
+  defaultFormat   MatchFormat    @default(SINGLE_SET_21)
+  preferredType   MatchType      @default(DOUBLES)
+  allowMixedModes Boolean        @default(true)
+  status          RoomStatus     @default(OPEN)
+  hostUserId      String
+  createdAt       DateTime       @default(now())
+  endedAt         DateTime?
+
+  courts          Court[]
+  participants    RoomParticipant[]
+  matches         Match[]
+}
+
+model Court {
+  id             String  @id @default(uuid())
+  roomId         String
+  label          String
+  sortOrder      Int
+  currentMatchId String? @unique
+
+  room         Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  currentMatch Match? @relation("ActiveCourtMatch", fields: [currentMatchId], references: [id])
+}
+
+model RoomParticipant {
+  id              String                 @id @default(uuid())
+  roomId          String
+  userId          String?
+  guestName       String?
+  guestClaimCode  String?                @unique
+  guestTier       SkillTier?
+  effectiveRating Int                    @default(1200)
+  role            ParticipantRole        @default(PLAYER)
+  queueStatus     ParticipantQueueStatus @default(WAITING)
+  gamesPlayed     Int                    @default(0)
+  sessionWins     Int                    @default(0)
+  sessionLosses   Int                    @default(0)
+  queuedSince     DateTime               @default(now())
+  joinedAt        DateTime               @default(now())
+
+  room         Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id])
+  matchEntries MatchPlayer[]
+
+  @@unique([roomId, userId])
+  @@index([roomId, queueStatus, queuedSince])
+}
+
+model Match {
+  id              String      @id @default(uuid())
+  roomId          String
+  courtId         String?
+  matchType       MatchType
+  format          MatchFormat
+  status          MatchStatus @default(UP_NEXT)
+  isQmOverridden  Boolean     @default(false)
+  umpireUserId    String?
+  umpireLockedAt  DateTime?
+  winningTeam     Int?
+  setsJson        Json        @default("[]")
+  currentSet      Int         @default(1)
+  confirmDeadline DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime    @default(now())
+
+  room          Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  activeOnCourt Court?        @relation("ActiveCourtMatch")
+  umpire        User?         @relation("MatchUmpire", fields: [umpireUserId], references: [id])
+  players       MatchPlayer[]
+  scoreEvents   ScoreEvent[]
+
+  @@index([roomId, status])
+  @@index([completedAt])
+}
+
+model MatchPlayer {
+  id              String          @id @default(uuid())
+  matchId         String
+  participantId   String
+  userId          String?
+  team            Int
+  ratingBefore    Int
+  ratingAfter     Int?
+  ratingDelta     Int?
+  confirmedResult Boolean         @default(false)
+
+  match       Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  participant RoomParticipant @relation(fields: [participantId], references: [id])
+  user        User?           @relation(fields: [userId], references: [id])
+
+  @@unique([matchId, participantId])
+  @@index([userId, matchId])
+}
+
+model ScoreEvent {
+  id          String   @id @default(uuid())
+  matchId     String
+  sequence    Int
+  setNumber   Int
+  scoringTeam Int
+  team1Score  Int
+  team2Score  Int
+  isUndo      Boolean  @default(false)
+  actorUserId String
+  createdAt   DateTime @default(now())
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, sequence])
+}
+
+model HeadToHead {
+  id           String    @id @default(uuid())
+  playerAId    String
+  playerBId    String
+  matchType    MatchType
+  playerAWins  Int       @default(0)
+  playerBWins  Int       @default(0)
+  lastMatchId  String?
+  lastPlayedAt DateTime?
+
+  @@unique([playerAId, playerBId, matchType])
+  @@index([playerAId])
+  @@index([playerBId])
+}

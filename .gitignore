@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Cache
+dist/
+dist-web/
+build/
+.turbo/
+.expo/
+*.tsbuildinfo
+coverage/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Generated & Local
+.claude/
+.DS_Store
+*.log
+tmp/

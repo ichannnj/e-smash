@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, staging, pre-production, main]
+  push:
+    branches: [dev, staging, pre-production, main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  branch-guard:
+    name: Branch & PR Guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce promotion matrix
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "Checking PR: $HEAD_REF -> $BASE_REF"
+          valid=false
+          case "$BASE_REF" in
+            main)
+              if [[ "$HEAD_REF" == "pre-production" || "$HEAD_REF" == hotfix/* || "$HEAD_REF" == release-please--branches--main* ]]; then
+                valid=true
+              fi
+              ;;
+            pre-production)
+              if [[ "$HEAD_REF" == "staging" || "$HEAD_REF" == hotfix/* || "$HEAD_REF" == "main" ]]; then
+                valid=true
+              fi
+              ;;
+            staging)
+              if [[ "$HEAD_REF" == "dev" || "$HEAD_REF" == hotfix/* || "$HEAD_REF" == "pre-production" ]]; then
+                valid=true
+              fi
+              ;;
+            dev)
+              if [[ "$HEAD_REF" =~ ^(feat|fix|chore|docs|refactor|test|ci|hotfix|dependabot)/ || "$HEAD_REF" == "staging" ]]; then
+                valid=true
+              fi
+              ;;
+          esac
+
+          if [[ "$valid" != "true" ]]; then
+            echo "::error::Invalid PR promotion path '$HEAD_REF' -> '$BASE_REF'. See docs/adr/0001-environment-branching-promotion.md."
+            exit 1
+          fi
+
+          if [[ "$BASE_REF" == "dev" ]]; then
+            if ! [[ "$PR_TITLE" =~ ^(feat|fix|chore|docs|refactor|test|ci|perf|build|revert)(\([a-z0-9._-]+\))?!?:[[:space:]].+ ]]; then
+              echo "::error::PR title targeting 'dev' must follow Conventional Commits (e.g., 'feat(api): add matchmaking heap'). Got: '$PR_TITLE'"
+              exit 1
+            fi
+          fi
+
+  quality:
+    name: Lint, Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate & generate Prisma client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/esmash_ci
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/esmash_ci
+        run: |
+          pnpm --filter api exec prisma validate
+          pnpm --filter api exec prisma generate
+
+      - name: Run Turborepo lint, typecheck, test, build
+        run: pnpm turbo lint typecheck test build
+
+      - name: Verify Expo Web export
+        run: pnpm --filter mobile exec npx expo export --platform web --output-dir /tmp/esmash-web-check
+
+  integration-e2e:
+    name: API Integration & E2E (Postgres + Redis)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: esmash_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d esmash_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/esmash_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/esmash_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client & push test schema
+        run: |
+          pnpm --filter api exec prisma generate
+          pnpm --filter api exec prisma db push
+
+      - name: Build shared package & run API E2E tests
+        run: |
+          pnpm --filter @esmash/shared build
+          pnpm --filter api test:e2e
+
+  security:
+    name: Secret Scan & Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high

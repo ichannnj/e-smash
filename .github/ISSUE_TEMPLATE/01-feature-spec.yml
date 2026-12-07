@@ -1,0 +1,26 @@
+name: Feature Spec / RFC
+description: Propose a new feature or architectural specification (use /to-spec to author)
+title: "spec: "
+labels: ["type:spec", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Goal
+      description: What user or system problem does this solve? Use canonical terms from GLOSSARY.md.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Observable behaviors and edge cases that define "done".
+    validations:
+      required: true
+  - type: textarea
+    id: architecture
+    attributes:
+      label: DSA, Concurrency & Scale Notes
+      description: State machines, Redis locks/ZSETs, Big-O budgets, or Prisma schema impacts.
+    validations:
+      required: false

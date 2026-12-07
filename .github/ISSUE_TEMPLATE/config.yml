@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Architecture & Plan
+    url: https://github.com/ichannnj/e-smash/blob/main/plan.md
+    about: Read the system architecture, DSA blueprint, and roadmap before opening an issue.

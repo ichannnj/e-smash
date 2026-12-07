@@ -1,0 +1,75 @@
+name: CD — Mobile & Expo Web
+
+on:
+  push:
+    branches: [dev, staging, pre-production, main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/cd-mobile-web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: cd-mobile-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  export-and-publish:
+    name: Export Web & Publish EAS Channel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Resolve EAS channel
+        id: channel
+        run: |
+          case "${{ github.ref_name }}" in
+            main)           CH="production" ;;
+            pre-production) CH="pre-production" ;;
+            staging)        CH="staging" ;;
+            *)              CH="development" ;;
+          esac
+          echo "name=$CH" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies & build shared package
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @esmash/shared build
+
+      - name: Export Expo Web bundle
+        run: pnpm --filter mobile exec npx expo export --platform web --output-dir apps/mobile/dist-web
+
+      - name: Upload Expo Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: expo-web-${{ steps.channel.outputs.name }}
+          path: apps/mobile/dist-web
+          retention-days: 7
+
+      - name: Publish EAS Update (when EXPO_TOKEN is configured)
+        if: ${{ secrets.EXPO_TOKEN != '' }}
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Push OTA update to environment channel
+        if: ${{ secrets.EXPO_TOKEN != '' }}
+        working-directory: apps/mobile
+        run: npx eas-cli update --branch "${{ steps.channel.outputs.name }}" --non-interactive --message "${{ github.event.head_commit.message }}"
+
+      - name: Notice when EXPO_TOKEN is not yet provisioned
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        run: |
+          echo "::notice::Expo Web exported cleanly for '${{ steps.channel.outputs.name }}'. Add EXPO_TOKEN secret to enable automated EAS Updates."

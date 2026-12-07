@@ -1,0 +1,13 @@
+if [ "${ESMASH_ALLOW_PROTECTED_PUSH:-0}" != "1" ]; then
+  while read -r _local_ref _local_sha remote_ref _remote_sha; do
+    case "$remote_ref" in
+      refs/heads/main|refs/heads/pre-production|refs/heads/staging|refs/heads/dev)
+        echo "Blocked direct push to protected branch '$remote_ref'."
+        echo "Open a Pull Request instead, or set ESMASH_ALLOW_PROTECTED_PUSH=1 for intentional bootstrap/release sync."
+        exit 1
+        ;;
+    esac
+  done
+fi
+
+pnpm turbo typecheck test --affected

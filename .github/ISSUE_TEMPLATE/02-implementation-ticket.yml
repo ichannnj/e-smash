@@ -1,0 +1,32 @@
+name: Implementation Ticket
+description: Tracer-bullet implementation task decomposed from a spec (use /to-tickets)
+title: "feat: "
+labels: ["type:ticket", "needs-triage"]
+body:
+  - type: input
+    id: parent
+    attributes:
+      label: Parent Spec / Epic
+      placeholder: "#1"
+  - type: input
+    id: blocked_by
+    attributes:
+      label: Blocked By
+      placeholder: "None (or #2, #3)"
+  - type: textarea
+    id: scope
+    attributes:
+      label: Vertical Slice & TDD Seams
+      description: Exact slice to implement and the unit/e2e tests that prove it works.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Definition of Done
+      value: |
+        - [ ] Unit / E2E tests added and passing
+        - [ ] `pnpm turbo lint typecheck test build` passes
+        - [ ] PR merged to `dev`
+    validations:
+      required: true

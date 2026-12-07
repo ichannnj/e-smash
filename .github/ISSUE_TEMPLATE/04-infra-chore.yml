@@ -1,0 +1,23 @@
+name: Infra / CI / Chore
+description: CI/CD, Docker, tooling, or dependency maintenance task
+title: "chore: "
+labels: ["type:chore", "needs-triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - area:ci
+        - area:infra
+        - area:api
+        - area:mobile
+        - area:shared
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Task Details & Verification
+    validations:
+      required: true

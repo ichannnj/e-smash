@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a defect, race condition, or regression
+title: "fix: "
+labels: ["type:bug", "needs-triage"]
+body:
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - local
+        - dev
+        - staging
+        - pre-production
+        - production
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Minimal deterministic steps or failing test case.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / ScoreEvent Sequence / Stack Trace
+    validations:
+      required: false
