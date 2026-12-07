@@ -7,7 +7,9 @@ import {
 import { randomInt } from "crypto";
 import {
   MatchFormat,
+  MatchStatus,
   MatchType,
+  ParticipantQueueStatus,
   ParticipantRole,
   RoomStatus,
   RoomVisibility,
@@ -42,6 +44,24 @@ export class RoomsService {
     private readonly prisma: PrismaService,
     private readonly gateway: RoomsGateway,
   ) {}
+
+  async listRooms(supabaseAuthId: string) {
+    const user = await this.requireUser(supabaseAuthId);
+    return this.prisma.room.findMany({
+      where: {
+        status: { in: [RoomStatus.OPEN, RoomStatus.ACTIVE] },
+        OR: [
+          { visibility: RoomVisibility.PUBLIC },
+          { participants: { some: { userId: user.id } } },
+        ],
+      },
+      include: {
+        _count: { select: { courts: true, participants: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    });
+  }
 
   async createRoom(supabaseAuthId: string, input: CreateRoomInput) {
     const courtCount = input.courtCount ?? 1;
@@ -123,22 +143,40 @@ export class RoomsService {
   }
 
   async getRoomSnapshot(roomId: string) {
+    const playerUserSelect = {
+      id: true,
+      displayName: true,
+      avatarUrl: true,
+      singlesRating: true,
+      doublesRating: true,
+    } as const;
+
     const room = await this.prisma.room.findUnique({
       where: { id: roomId },
       include: {
-        courts: { orderBy: { sortOrder: "asc" } },
+        courts: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            currentMatch: {
+              include: {
+                players: { include: { user: { select: playerUserSelect } } },
+              },
+            },
+          },
+        },
         participants: {
           orderBy: { queuedSince: "asc" },
           include: {
-            user: {
-              select: {
-                id: true,
-                displayName: true,
-                avatarUrl: true,
-                singlesRating: true,
-                doublesRating: true,
-              },
-            },
+            user: { select: playerUserSelect },
+          },
+        },
+        matches: {
+          where: {
+            status: { in: [MatchStatus.UP_NEXT, MatchStatus.LIVE, MatchStatus.PENDING_CONFIRM] },
+          },
+          orderBy: { createdAt: "asc" },
+          include: {
+            players: { include: { user: { select: playerUserSelect } } },
           },
         },
       },
@@ -147,6 +185,53 @@ export class RoomsService {
       throw new NotFoundException("Room not found");
     }
     return room;
+  }
+
+  async launchMatchOnCourt(
+    roomId: string,
+    courtId: string,
+    requesterUserId: string,
+    matchId: string,
+  ) {
+    const requester = await this.requireParticipant(roomId, requesterUserId);
+    if (requester.role !== ParticipantRole.HOST_QM && requester.role !== ParticipantRole.CO_QM) {
+      throw new ForbiddenException("Only HOST_QM or CO_QM can launch matches");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const court = await tx.court.findFirst({ where: { id: courtId, roomId } });
+      if (!court) throw new NotFoundException("Court not found in room");
+      if (court.currentMatchId) {
+        throw new BadRequestException("Court already has an active match");
+      }
+
+      const match = await tx.match.findFirst({
+        where: { id: matchId, roomId, status: MatchStatus.UP_NEXT },
+        include: { players: true },
+      });
+      if (!match) throw new NotFoundException("UP_NEXT match not found");
+
+      await tx.match.update({
+        where: { id: matchId },
+        data: { courtId, status: MatchStatus.LIVE, startedAt: new Date() },
+      });
+      await tx.court.update({
+        where: { id: courtId },
+        data: { currentMatchId: matchId },
+      });
+
+      const participantIds = match.players.map((p) => p.participantId);
+      if (participantIds.length > 0) {
+        await tx.roomParticipant.updateMany({
+          where: { id: { in: participantIds } },
+          data: { queueStatus: ParticipantQueueStatus.PLAYING },
+        });
+      }
+    });
+
+    const snapshot = await this.getRoomSnapshot(roomId);
+    this.gateway.emitRoomSnapshot(roomId, snapshot);
+    return snapshot;
   }
 
   async addCourt(roomId: string, requesterUserId: string, input: AddCourtInput) {

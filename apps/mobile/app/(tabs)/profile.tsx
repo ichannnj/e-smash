@@ -1,0 +1,45 @@
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useAuthStore } from "../../src/stores/authStore";
+
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { user, signOut } = useAuthStore();
+
+  const handleSignOut = () => {
+    signOut();
+    router.replace("/(auth)/login");
+  };
+
+  return (
+    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-4 py-6">
+      <View className="mx-auto w-full max-w-md gap-5">
+        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <Text className="text-xl font-bold text-slate-50">{user?.displayName ?? "Player"}</Text>
+          <Text className="text-sm text-slate-400">@{user?.username}</Text>
+          <View className="mt-4 flex-row gap-3">
+            <View className="flex-1 rounded-xl bg-slate-950 p-3">
+              <Text className="text-xs text-slate-400">Doubles ELO</Text>
+              <Text className="mt-1 text-xl font-extrabold text-emerald-400">
+                {user?.doublesRating ?? 1200}
+              </Text>
+            </View>
+            <View className="flex-1 rounded-xl bg-slate-950 p-3">
+              <Text className="text-xs text-slate-400">Singles ELO</Text>
+              <Text className="mt-1 text-xl font-extrabold text-sky-400">
+                {user?.singlesRating ?? 1200}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={handleSignOut}
+          className="items-center rounded-xl border border-rose-500/40 bg-rose-500/10 py-3.5"
+        >
+          <Text className="text-sm font-bold text-rose-400">Switch Player / Sign Out</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}

@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
 import { ReleaseUmpireDto, ScorePointDto, UndoPointDto } from "./dto/matches.dto";
@@ -8,6 +8,11 @@ import { MatchesService } from "./matches.service";
 @UseGuards(SupabaseJwtGuard)
 export class MatchesController {
   constructor(private readonly matchesService: MatchesService) {}
+
+  @Get(":matchId")
+  getMatch(@Param("matchId") matchId: string) {
+    return this.matchesService.getMatch(matchId);
+  }
 
   @Post(":matchId/umpire/claim")
   claimUmpire(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {

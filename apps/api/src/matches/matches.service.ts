@@ -57,6 +57,35 @@ export class MatchesService implements OnModuleInit {
     return user.id;
   }
 
+  async getMatch(matchId: string) {
+    const match = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      include: {
+        players: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                displayName: true,
+                avatarUrl: true,
+                singlesRating: true,
+                doublesRating: true,
+              },
+            },
+          },
+        },
+        scoreEvents: { orderBy: { sequence: "desc" }, take: 1 },
+      },
+    });
+    if (!match) {
+      throw new NotFoundException("Match not found");
+    }
+    return {
+      ...match,
+      currentSequence: match.scoreEvents[0]?.sequence ?? 0,
+    };
+  }
+
   async claimUmpire(matchId: string, supabaseAuthId: string) {
     const userId = await this.resolveUserId(supabaseAuthId);
     const match = await this.prisma.match.findUnique({ where: { id: matchId } });
@@ -340,8 +369,29 @@ export class MatchesService implements OnModuleInit {
       if (participantIds.length > 0) {
         await tx.roomParticipant.updateMany({
           where: { id: { in: participantIds } },
-          data: { queueStatus: "WAITING" },
+          data: { queueStatus: "WAITING", gamesPlayed: { increment: 1 } },
         });
+      }
+
+      if (completed.winningTeam === 1 || completed.winningTeam === 2) {
+        const winnerPids = match.players
+          .filter((p) => p.team === completed.winningTeam)
+          .map((p) => p.participantId);
+        const loserPids = match.players
+          .filter((p) => p.team !== completed.winningTeam)
+          .map((p) => p.participantId);
+        if (winnerPids.length > 0) {
+          await tx.roomParticipant.updateMany({
+            where: { id: { in: winnerPids } },
+            data: { sessionWins: { increment: 1 } },
+          });
+        }
+        if (loserPids.length > 0) {
+          await tx.roomParticipant.updateMany({
+            where: { id: { in: loserPids } },
+            data: { sessionLosses: { increment: 1 } },
+          });
+        }
       }
 
       await this.statsService.recordCompletedMatch(tx, {
