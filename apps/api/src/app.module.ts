@@ -5,6 +5,7 @@ import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RedisModule } from "./redis/redis.module";
 import { RoomsModule } from "./rooms/rooms.module";
+import { QueueModule } from "./queue/queue.module";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { RoomsModule } from "./rooms/rooms.module";
     HealthModule,
     AuthModule,
     RoomsModule,
+    QueueModule,
   ],
 })
 export class AppModule {}
