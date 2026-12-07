@@ -15,6 +15,9 @@
 3. **Distributed Concurrency & Idempotency:** Guard court launches and umpire claims with atomic Redis Lua CAS locks + fencing tokens. Guard live scoring taps with monotonic `ScoreEvent.sequence` checks (`expectedSequence`).
 4. **Complexity-Bounded DSA:** Keep matchmaking (`Min-Heap` + bounded $k=8$ 2v2 search), `ZSET` leaderboards, and canonical `HeadToHead` (`min(A,B), max(A,B)`) lookups within their documented Big-O budgets in [plan.md](file:///home/ichannnj/orca/e-smash/plan.md).
 5. **Vocabulary Consistency:** Use canonical terms from [GLOSSARY.md](file:///home/ichannnj/orca/e-smash/GLOSSARY.md) across code, Prisma models, tests, and GitHub issues.
+6. **UI Styling (Always NativeWind):** For every UI component and screen developed, **ALWAYS use NativeWind** (`className` Tailwind utilities) for styling.
+7. **File Size Discipline (~350 LOC Max):** Keep every source file concise and modular, targeting **around 350 lines of code or fewer per file**; split larger files into focused components, hooks, or services.
+8. **Knowledge Graph Auto-Update (Graphify):** Whenever any code file is created, edited, deleted, or the file structure changes, **ALWAYS run `pnpm graph:update`** (or `GRAPHIFY_FORCE=1 graphify update .` after deletions/refactors) before finishing the task so `graphify-out/` stays current. When `graphify-out/graph.json` exists, prefer `graphify query "<question>"` / `graphify path` / `graphify explain` for codebase lookups to save tokens.
 
 ---
 
