@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SkillTier } from "@esmash/shared";
 import { useAuthStore } from "../../src/stores/authStore";
 
@@ -13,6 +14,7 @@ const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const onboard = useAuthStore((s) => s.onboard);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -42,111 +44,140 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-5 py-8">
-      <View className="mx-auto w-full max-w-md gap-5">
+    <ScrollView
+      className="flex-1 bg-[#080C16]"
+      contentContainerClassName="flex-grow justify-center px-5 pb-8 md:px-8"
+      keyboardShouldPersistTaps="handled"
+    >
+      <View
+        className="mx-auto w-full max-w-md gap-6 md:max-w-3xl"
+        style={{ paddingTop: Math.max(insets.top, 16) + 12 }}
+      >
         <View>
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-lime-400">
+          <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
             Player Setup / 01
           </Text>
-          <Text className="mt-1 text-3xl font-extrabold text-slate-50">Build your profile</Text>
-          <Text className="mt-1 text-xs text-slate-400">
+          <Text className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl">
+            Build your profile
+          </Text>
+          <Text className="mt-1.5 text-[14px] text-[#8E9BB0]">
             Choose a starting tier. Match results adjust your ELO.
           </Text>
         </View>
 
-        <View className="gap-3.5">
-          <View>
-            <Text className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Display Name
-            </Text>
-            <TextInput
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder="Alex Rivera"
-              placeholderTextColor="#64748b"
-              className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
-            />
-          </View>
+        <View className="gap-6 md:flex-row md:items-start md:gap-8">
+          <View className="gap-4 md:flex-1">
+            <View>
+              <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E9BB0]">
+                Display Name
+              </Text>
+              <TextInput
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder="Alex Rivera"
+                placeholderTextColor="#CBD5E1"
+                className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
+              />
+            </View>
 
-          <View>
-            <Text className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Username
-            </Text>
-            <TextInput
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              placeholder="@alexrally"
-              placeholderTextColor="#64748b"
-              className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
-            />
-          </View>
-        </View>
+            <View>
+              <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E9BB0]">
+                Username
+              </Text>
+              <TextInput
+                value={username}
+                onChangeText={setUsername}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="@alexrally"
+                placeholderTextColor="#CBD5E1"
+                className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
+              />
+            </View>
 
-        <View className="gap-2.5">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-slate-50">Skill tier</Text>
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
-              Starting ELO
-            </Text>
-          </View>
+            {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
 
-          {TIERS.map((item) => {
-            const selected = skillTier === item.tier;
-            return (
+            <View className="hidden md:flex pt-2 gap-3">
               <Pressable
-                key={item.tier}
-                onPress={() => setSkillTier(item.tier)}
-                className={`flex-row items-center justify-between rounded-2xl border p-4 ${
-                  selected
-                    ? "border-emerald-500 bg-emerald-500/10"
-                    : "border-slate-800 bg-slate-900"
-                }`}
+                disabled={saving}
+                onPress={handleSubmit}
+                className="items-center rounded-xl bg-[#10B981] py-4 active:bg-[#059669]"
               >
-                <View className="flex-row items-center gap-3">
-                  <View
-                    className={`h-5 w-5 items-center justify-center rounded-full border ${
-                      selected ? "border-lime-400" : "border-slate-600"
-                    }`}
-                  >
-                    {selected ? <View className="h-2.5 w-2.5 rounded-full bg-lime-400" /> : null}
-                  </View>
-                  <View>
-                    <Text className="text-sm font-bold text-slate-100">{item.label}</Text>
-                    <Text className="text-xs text-slate-400">{item.desc}</Text>
-                  </View>
-                </View>
-                <View
-                  className={`rounded-lg px-2.5 py-1 ${
-                    selected ? "bg-lime-400/15" : "bg-sky-500/10"
+                <Text className="text-[15px] font-bold text-[#04120D]">
+                  {saving ? "Saving..." : "Enter the Court  →"}
+                </Text>
+              </Pressable>
+              <Text className="text-center text-[12.5px] text-[#8E9BB0]">
+                You can update your profile anytime.
+              </Text>
+            </View>
+          </View>
+
+          <View className="gap-3 md:flex-1">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[20px] font-extrabold text-white">Skill tier</Text>
+              <Text className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#38BDF8]">
+                Starting ELO
+              </Text>
+            </View>
+
+            {TIERS.map((item) => {
+              const selected = skillTier === item.tier;
+              return (
+                <Pressable
+                  key={item.tier}
+                  onPress={() => setSkillTier(item.tier)}
+                  className={`flex-row items-center justify-between rounded-[16px] border px-4 py-4 ${
+                    selected ? "border-[#10B981] bg-[#0D231C]" : "border-[#1E293B] bg-[#0F1623]"
                   }`}
                 >
-                  <Text
-                    className={`text-xs font-bold ${selected ? "text-lime-400" : "text-sky-400"}`}
+                  <View className="flex-row items-center gap-3.5">
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-full border-[1.5px] ${
+                        selected ? "border-[#A3E635]" : "border-slate-500"
+                      }`}
+                    >
+                      {selected ? <View className="h-3 w-3 rounded-full bg-[#A3E635]" /> : null}
+                    </View>
+                    <View>
+                      <Text className="text-[16px] font-bold text-white">{item.label}</Text>
+                      <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">{item.desc}</Text>
+                    </View>
+                  </View>
+                  <View
+                    className={`rounded-lg px-3 py-1.5 ${
+                      selected ? "bg-[#243B1B]" : "bg-[#0E2439]"
+                    }`}
                   >
-                    {item.elo} ELO
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
+                    <Text
+                      className={`text-[11.5px] font-bold tracking-wider ${
+                        selected ? "text-[#A3E635]" : "text-[#38BDF8]"
+                      }`}
+                    >
+                      {item.elo} ELO
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
+        <View className="gap-3.5 pt-2 md:hidden">
+          <Pressable
+            disabled={saving}
+            onPress={handleSubmit}
+            className="items-center rounded-xl bg-[#10B981] py-4 active:bg-[#059669]"
+          >
+            <Text className="text-[15px] font-bold text-[#04120D]">
+              {saving ? "Saving..." : "Enter the Court  →"}
+            </Text>
+          </Pressable>
 
-        <Pressable
-          disabled={saving}
-          onPress={handleSubmit}
-          className="items-center rounded-xl bg-emerald-500 py-4 active:bg-emerald-600"
-        >
-          <Text className="text-sm font-bold text-slate-950">
-            {saving ? "Saving..." : "Enter the Court →"}
+          <Text className="text-center text-[12.5px] text-[#8E9BB0]">
+            You can update your profile anytime.
           </Text>
-        </Pressable>
-
-        <Text className="text-center text-[11px] text-slate-500">
-          You can update your profile anytime.
-        </Text>
+        </View>
       </View>
     </ScrollView>
   );

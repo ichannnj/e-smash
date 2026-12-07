@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Lock, RotateCcw, Unlock } from "lucide-react-native";
+import { ChevronLeft, Lock, RotateCcw, Unlock } from "lucide-react-native";
 import type { MatchView } from "@esmash/shared";
+import { CourtWireframe, ShuttlecockLogo } from "../../../src/components/LoginArtwork";
 import { apiFetch } from "../../../src/lib/api";
 import { useAuthStore } from "../../../src/stores/authStore";
 
@@ -25,12 +26,13 @@ export default function LiveScoreboardScreen() {
   const [lockToken, setLockToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(60);
 
   const matchQuery = useQuery({
     queryKey: ["match", matchId],
     queryFn: () => apiFetch<MatchView>(`/matches/${matchId}`),
     enabled: Boolean(matchId),
-    refetchInterval: 3000,
+    refetchInterval: 2500,
   });
 
   const match = matchQuery.data;
@@ -41,6 +43,20 @@ export default function LiveScoreboardScreen() {
   };
   const currentSeq = match?.currentSequence ?? 0;
   const isUmpire = Boolean(match?.umpireUserId && match.umpireUserId === user?.id);
+
+  useEffect(() => {
+    if (match?.status !== "PENDING_CONFIRM" || !match.confirmDeadline) return;
+    const update = () => {
+      const diff = Math.max(
+        0,
+        Math.ceil((new Date(match.confirmDeadline!).getTime() - Date.now()) / 1000),
+      );
+      setSecondsLeft(diff);
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [match?.status, match?.confirmDeadline]);
 
   const runAction = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -55,21 +71,46 @@ export default function LiveScoreboardScreen() {
     }
   };
 
+  const servingTeam: 1 | 2 = activeSet.team1Score >= activeSet.team2Score ? 1 : 2;
+
   return (
-    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-4 py-6">
-      <View className="mx-auto w-full max-w-md gap-5">
-        <View className="flex-row items-center justify-between">
-          <Pressable onPress={() => router.back()} className="rounded-xl bg-slate-900 p-2.5">
-            <ArrowLeft size={18} color="#f8fafc" />
-          </Pressable>
-          <View className="items-center">
-            <Text className="text-sm font-bold text-slate-100">
-              {match?.matchType ?? "DOUBLES"} · Set {match?.currentSet ?? 1}
-            </Text>
-            <Text className="text-xs text-slate-400">Seq #{currentSeq}</Text>
+    <ScrollView
+      className="flex-1 bg-[#080C16]"
+      contentContainerClassName="flex-grow px-4 py-6 md:px-8 md:py-10"
+    >
+      <View className="mx-auto w-full max-w-md gap-5 md:max-w-4xl md:gap-6">
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <Pressable onPress={() => router.back()} className="rounded-xl p-1">
+                <ChevronLeft size={20} color="#F8FAFC" />
+              </Pressable>
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+                Live Umpire
+              </Text>
+            </View>
+            <View
+              className={`rounded-md px-2.5 py-1 ${
+                match?.status === "PENDING_CONFIRM" ? "bg-[#291F0E]" : "bg-[#243B1B]"
+              }`}
+            >
+              <Text
+                className={`text-[10px] font-bold uppercase tracking-wider ${
+                  match?.status === "PENDING_CONFIRM" ? "text-[#F59E0B]" : "text-[#A3E635]"
+                }`}
+              >
+                {match?.status === "PENDING_CONFIRM" ? "PENDING" : (match?.status ?? "LIVE")}
+              </Text>
+            </View>
           </View>
-          <View className="rounded-full bg-slate-900 px-3 py-1.5">
-            <Text className="text-xs font-bold text-emerald-400">{match?.status ?? "LIVE"}</Text>
+          <View className="md:flex-row md:items-baseline md:justify-between">
+            <Text className="text-3xl font-black tracking-tight text-white md:text-4xl">
+              Live Match
+            </Text>
+            <Text className="text-sm text-[#8E9BB0]">
+              {match?.matchType === "SINGLES" ? "Singles" : "Doubles"} ·{" "}
+              {match?.format ? match.format.replaceAll("_", " ") : "Single Set to 21"}
+            </Text>
           </View>
         </View>
 
@@ -80,47 +121,40 @@ export default function LiveScoreboardScreen() {
               runAction(async () => {
                 const res = await apiFetch<{ lockToken: string }>(
                   `/matches/${matchId}/umpire/claim`,
-                  {
-                    method: "POST",
-                  },
+                  { method: "POST" },
                 );
                 setLockToken(res.lockToken);
               })
             }
-            className="flex-row items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 py-3"
+            className="flex-row items-center justify-between rounded-2xl border border-[#78350F] bg-[#291F0E] px-4 py-3.5"
           >
-            <Lock size={16} color="#f59e0b" />
-            <Text className="text-sm font-bold text-amber-400">Claim Umpire Lock</Text>
+            <View className="flex-row items-center gap-2.5">
+              <Lock size={15} color="#F59E0B" />
+              <Text className="text-xs font-bold text-[#FCD34D]">Tap to Claim Umpire Lock</Text>
+            </View>
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+              Claim
+            </Text>
           </Pressable>
         ) : (
-          <View className="flex-row items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5">
-            <Text className="text-xs font-bold text-emerald-400">Umpire: You · Locked</Text>
-            <Pressable
-              disabled={busy}
-              onPress={() =>
-                runAction(async () => {
-                  await apiFetch(`/matches/${matchId}/umpire/release`, {
-                    method: "POST",
-                    body: JSON.stringify({ lockToken: lockToken ?? undefined }),
-                  });
-                  setLockToken(null);
-                })
-              }
-              className="flex-row items-center gap-1"
-            >
-              <Unlock size={14} color="#94a3b8" />
-              <Text className="text-xs font-semibold text-slate-300">Release</Text>
-            </Pressable>
+          <View className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-4 py-3.5">
+            <View className="flex-row items-center gap-2.5">
+              <Lock size={15} color="#38BDF8" />
+              <Text className="text-xs font-bold text-white">Umpire: You · Locked</Text>
+            </View>
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+              Exclusive
+            </Text>
           </View>
         )}
 
         {error ? (
-          <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5">
-            <Text className="text-xs text-rose-300">{error}</Text>
+          <View className="rounded-xl border border-[#6B2133] bg-[#2A1219] px-4 py-2.5">
+            <Text className="text-xs text-[#F87171]">{error}</Text>
           </View>
         ) : null}
 
-        <View className="flex-row gap-3">
+        <View className="flex-row gap-3 md:gap-6">
           <Pressable
             disabled={busy || match?.status !== "LIVE"}
             onPress={() =>
@@ -131,17 +165,38 @@ export default function LiveScoreboardScreen() {
                 }),
               )
             }
-            className="flex-1 items-center rounded-2xl border border-emerald-500/40 bg-slate-900 py-10 active:bg-slate-800"
+            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#164438] bg-[#0B221B] px-3 py-6 active:bg-[#0D2A21] md:px-6 md:py-10"
           >
-            <Text className="px-2 text-center text-xs font-bold text-slate-300">
+            <View className="pointer-events-none absolute inset-x-0 top-14 items-center opacity-50">
+              <CourtWireframe />
+            </View>
+            <Text className="self-start text-[10px] font-bold uppercase tracking-widest text-[#A3E635] md:text-xs">
+              Team 1
+            </Text>
+            <Text
+              className="mt-1 self-start text-sm font-bold text-white md:text-lg"
+              numberOfLines={1}
+            >
               {teamNames(match, 1)}
             </Text>
-            <Text className="my-4 text-7xl font-black text-emerald-400">
+            <Text className="my-6 text-7xl font-black text-[#A3E635] md:my-8 md:text-8xl">
               {activeSet.team1Score}
             </Text>
-            <Text className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-              +1 Point
-            </Text>
+            <View className="mb-4 h-7 justify-center">
+              {servingTeam === 1 ? (
+                <View className="flex-row items-center gap-1.5 rounded-lg bg-[#243B1B] px-3 py-1">
+                  <ShuttlecockLogo size={12} />
+                  <Text className="text-[10px] font-bold uppercase tracking-widest text-[#A3E635]">
+                    Serving
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View className="w-full items-center border-t border-[#164438] pt-3.5">
+              <Text className="text-xs font-bold uppercase tracking-widest text-[#A3E635] md:text-sm">
+                +1 Point
+              </Text>
+            </View>
           </Pressable>
 
           <Pressable
@@ -154,60 +209,153 @@ export default function LiveScoreboardScreen() {
                 }),
               )
             }
-            className="flex-1 items-center rounded-2xl border border-sky-500/40 bg-slate-900 py-10 active:bg-slate-800"
+            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0F1623] px-3 py-6 active:bg-[#131D2E] md:px-6 md:py-10"
           >
-            <Text className="px-2 text-center text-xs font-bold text-slate-300">
+            <View className="pointer-events-none absolute inset-x-0 top-14 items-center opacity-35">
+              <CourtWireframe />
+            </View>
+            <Text className="self-start text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] md:text-xs">
+              Team 2
+            </Text>
+            <Text
+              className="mt-1 self-start text-sm font-bold text-white md:text-lg"
+              numberOfLines={1}
+            >
               {teamNames(match, 2)}
             </Text>
-            <Text className="my-4 text-7xl font-black text-sky-400">{activeSet.team2Score}</Text>
-            <Text className="text-xs font-bold uppercase tracking-wider text-sky-300">
-              +1 Point
+            <Text className="my-6 text-7xl font-black text-white md:my-8 md:text-8xl">
+              {activeSet.team2Score}
             </Text>
+            <View className="mb-4 h-7 justify-center">
+              {servingTeam === 2 ? (
+                <View className="flex-row items-center gap-1.5 rounded-lg bg-[#0E2439] px-3 py-1">
+                  <ShuttlecockLogo size={12} />
+                  <Text className="text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                    Serving
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View className="w-full items-center border-t border-[#1E293B] pt-3.5">
+              <Text className="text-xs font-bold uppercase tracking-widest text-[#38BDF8] md:text-sm">
+                +1 Point
+              </Text>
+            </View>
           </Pressable>
         </View>
 
-        <Pressable
-          disabled={busy || currentSeq === 0 || match?.status === "COMPLETED"}
-          onPress={() =>
-            runAction(() =>
-              apiFetch(`/matches/${matchId}/undo`, {
-                method: "POST",
-                body: JSON.stringify({ expectedSequence: currentSeq }),
-              }),
-            )
-          }
-          className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 py-3.5"
-        >
-          <RotateCcw size={16} color="#f8fafc" />
-          <Text className="text-sm font-bold text-slate-100">Undo Last Point</Text>
-        </Pressable>
+        <View className="items-center rounded-2xl border border-[#1E293B] bg-[#0F1623] py-3.5">
+          <Text className="text-xs font-medium tracking-wide text-[#8E9BB0] md:text-sm">
+            Set {match?.currentSet ?? 1} · Target 21 · Cap 30 · Sync Seq #{currentSeq}
+          </Text>
+        </View>
 
-        {match?.status === "PENDING_CONFIRM" ? (
-          <View className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-5 gap-3">
-            <Text className="text-base font-extrabold text-amber-300">
-              Match Point Reached · Team {match.winningTeam} Wins!
-            </Text>
-            <Text className="text-xs text-slate-300">
-              60s Confirmation Window active (BullMQ auto-confirm). Confirm now to update ELO &
-              Leaderboards.
-            </Text>
+        <View className="gap-2.5 md:flex-row">
+          <Pressable
+            disabled={busy || currentSeq === 0 || match?.status === "COMPLETED"}
+            onPress={() =>
+              runAction(() =>
+                apiFetch(`/matches/${matchId}/undo`, {
+                  method: "POST",
+                  body: JSON.stringify({ expectedSequence: currentSeq }),
+                }),
+              )
+            }
+            className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#6B2133] bg-[#2A1219] py-3.5 md:flex-1"
+          >
+            <RotateCcw size={15} color="#F87171" />
+            <Text className="text-sm font-bold text-[#F87171]">Undo Last Point</Text>
+          </Pressable>
+
+          {isUmpire ? (
+            <Pressable
+              disabled={busy}
+              onPress={() =>
+                runAction(async () => {
+                  await apiFetch(`/matches/${matchId}/umpire/release`, {
+                    method: "POST",
+                    body: JSON.stringify({ lockToken: lockToken ?? undefined }),
+                  });
+                  setLockToken(null);
+                })
+              }
+              className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#1E293B] bg-[#0F1623] py-3.5 md:flex-1"
+            >
+              <Unlock size={15} color="#8E9BB0" />
+              <Text className="text-sm font-bold text-white">Release Umpire</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      <Modal visible={match?.status === "PENDING_CONFIRM"} transparent animationType="slide">
+        <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
+          <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-3 md:rounded-3xl md:border md:p-6">
+            <View className="h-1 w-10 self-center rounded-full bg-[#334155] md:hidden" />
+
+            <View className="self-start rounded-md bg-[#291F0E] px-2.5 py-1">
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                Match Point Reached
+              </Text>
+            </View>
+
+            <View className="flex-row items-baseline justify-between">
+              <View>
+                <Text className="text-2xl font-black text-white">
+                  Team {match?.winningTeam ?? 1} Wins
+                </Text>
+                <Text className="mt-0.5 text-sm font-bold text-[#A3E635]">
+                  {teamNames(match, (match?.winningTeam as 1 | 2) ?? 1)}
+                </Text>
+              </View>
+              <Text className="text-3xl font-black text-[#A3E635]">
+                {activeSet.team1Score}–{activeSet.team2Score}
+              </Text>
+            </View>
+
+            <View className="gap-2 rounded-2xl border border-[#1E293B] bg-[#080C16] p-4">
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                60s Confirmation Window
+              </Text>
+              <Text className="text-sm font-bold text-white">
+                Auto-confirming in {secondsLeft}s
+              </Text>
+              <View className="h-1.5 w-full overflow-hidden rounded-full bg-[#1E293B]">
+                <View
+                  className="h-full rounded-full bg-[#F59E0B]"
+                  style={{ width: `${Math.min(100, Math.max(0, (secondsLeft / 60) * 100))}%` }}
+                />
+              </View>
+            </View>
+
+            <Pressable
+              disabled={busy}
+              onPress={() =>
+                runAction(() => apiFetch(`/matches/${matchId}/confirm`, { method: "POST" }))
+              }
+              className="items-center rounded-2xl bg-[#10B981] py-3.5"
+            >
+              <Text className="text-sm font-bold text-[#04120D]">Confirm Result Now</Text>
+            </Pressable>
+
             <Pressable
               disabled={busy}
               onPress={() =>
                 runAction(() =>
-                  apiFetch(`/matches/${matchId}/confirm`, {
+                  apiFetch(`/matches/${matchId}/undo`, {
                     method: "POST",
+                    body: JSON.stringify({ expectedSequence: currentSeq }),
                   }),
                 )
               }
-              className="flex-row items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3.5"
+              className="flex-row items-center justify-center gap-1.5 py-2"
             >
-              <CheckCircle2 size={18} color="#020617" />
-              <Text className="text-sm font-bold text-slate-950">Confirm Result Now</Text>
+              <RotateCcw size={14} color="#F87171" />
+              <Text className="text-xs font-bold text-[#F87171]">Undo Winning Point</Text>
             </Pressable>
           </View>
-        ) : null}
-      </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }

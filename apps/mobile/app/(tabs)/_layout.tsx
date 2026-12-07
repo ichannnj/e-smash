@@ -1,50 +1,76 @@
+import { useWindowDimensions, View } from "react-native";
 import { Tabs } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
+import { DesktopNavBar } from "../../src/components/DesktopNavBar";
 
 export default function TabsLayout() {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: "#0f172a",
-          borderTopColor: "#1e293b",
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarActiveTintColor: "#10b981",
-        tabBarInactiveTintColor: "#94a3b8",
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Home",
-          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+    <View className="flex-1 bg-[#080C16]">
+      {isDesktop ? <DesktopNavBar /> : null}
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: isDesktop
+            ? { display: "none" }
+            : {
+                backgroundColor: "#0A0F1C",
+                borderTopColor: "#1E293B",
+                height: 66,
+                paddingBottom: 8,
+                paddingTop: 6,
+              },
+          tabBarActiveTintColor: "#A3E635",
+          tabBarInactiveTintColor: "#8E9BB0",
         }}
-      />
-      <Tabs.Screen
-        name="stats"
-        options={{
-          title: "Beat List",
-          tabBarIcon: ({ color, size }) => <Swords size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="leaderboards"
-        options={{
-          title: "Rankings",
-          tabBarIcon: ({ color, size }) => <Trophy size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Profile",
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: "Home",
+            tabBarIcon: ({ color, size, focused }) => (
+              <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <Home size={size - 2} color={color} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="stats"
+          options={{
+            title: "Stats",
+            tabBarIcon: ({ color, size, focused }) => (
+              <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <Swords size={size - 2} color={color} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="leaderboards"
+          options={{
+            title: "Rankings",
+            tabBarIcon: ({ color, size, focused }) => (
+              <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <Trophy size={size - 2} color={color} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: "Profile",
+            tabBarIcon: ({ color, size, focused }) => (
+              <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <User size={size - 2} color={color} />
+              </View>
+            ),
+          }}
+        />
+      </Tabs>
+    </View>
   );
 }

@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, QrCode, X } from "lucide-react-native";
+import { Plus, Scan } from "lucide-react-native";
 import type { MatchFormat, MatchType, RoomSnapshot, RoomSummary } from "@esmash/shared";
+import { HostSessionModal } from "../../src/components/HostSessionModal";
+import { CourtWireframe, PlayerAvatar } from "../../src/components/LoginArtwork";
 import { apiFetch } from "../../src/lib/api";
 import { useAuthStore } from "../../src/stores/authStore";
 
-const FORMATS: Array<{ key: MatchFormat; label: string }> = [
-  { key: "SINGLE_SET_21", label: "21-pt Single Set" },
-  { key: "SINGLE_SET_30", label: "30-pt" },
-  { key: "BWF_BEST_OF_3", label: "Best of 3" },
-];
-
 export default function HomeHubScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
@@ -81,238 +79,185 @@ export default function HomeHubScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-4 py-6">
-      <View className="mx-auto w-full max-w-md gap-5">
-        <View className="gap-2">
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-emerald-400">
-            Player Dashboard
-          </Text>
-          <Text className="text-2xl font-black text-slate-50">
-            Hey, {user?.displayName?.split(" ")[0] ?? "Player"}
-          </Text>
-          <Text className="text-xs text-slate-400">@{user?.username ?? "player"}</Text>
-          <View className="mt-1 flex-row gap-2">
-            <View className="rounded-lg border border-lime-400/25 bg-lime-400/10 px-2.5 py-1">
-              <Text className="text-xs font-bold text-lime-400">
-                Doubles {user?.doublesRating ?? 1200} ELO
-              </Text>
+    <ScrollView
+      className="flex-1 bg-[#080C16]"
+      contentContainerClassName="px-5 pb-8 md:px-8 md:py-8"
+      keyboardShouldPersistTaps="handled"
+    >
+      <View
+        className="mx-auto w-full max-w-md gap-6 md:max-w-6xl"
+        style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+      >
+        <View className="gap-3 md:flex-row md:items-center md:justify-between">
+          <View className="gap-2.5">
+            <View className="flex-row items-center gap-3.5">
+              <PlayerAvatar size={54} />
+              <View>
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1FD18B]">
+                  Player Dashboard
+                </Text>
+                <Text className="mt-0.5 text-[28px] font-black tracking-tight text-white md:text-3xl">
+                  Hey, {user?.displayName?.split(" ")[0] ?? "Player"}
+                </Text>
+              </View>
             </View>
-            <View className="rounded-lg border border-sky-400/25 bg-sky-400/10 px-2.5 py-1">
-              <Text className="text-xs font-bold text-sky-400">
-                Singles {user?.singlesRating ?? 1200} ELO
-              </Text>
-            </View>
-          </View>
-        </View>
 
-        <View className="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-4 gap-3">
-          <View>
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-lime-400">
-              Quick Entry
+            <Text className="text-[13.5px] font-medium text-[#8E9BB0]">
+              @{user?.username ?? "player"}
             </Text>
-            <Text className="mt-0.5 text-xl font-extrabold text-slate-50">Join a Room</Text>
-            <Text className="text-xs text-slate-400">Enter a code or scan courtside.</Text>
-          </View>
-          <View className="flex-row gap-2">
-            <TextInput
-              value={joinCode}
-              onChangeText={setJoinCode}
-              autoCapitalize="characters"
-              maxLength={6}
-              placeholder="SMASH7"
-              placeholderTextColor="#64748b"
-              className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm font-bold tracking-widest text-slate-100"
-            />
-            <View className="items-center justify-center rounded-xl border border-slate-800 bg-slate-950 px-3.5">
-              <QrCode size={18} color="#a3e635" />
+
+            <View className="flex-row gap-2.5">
+              <View className="rounded-lg bg-[#243B1B] px-3 py-1.5">
+                <Text className="text-[11.5px] font-bold tracking-wider text-[#A3E635]">
+                  Doubles {user?.doublesRating ?? 1200} ELO
+                </Text>
+              </View>
+              <View className="rounded-lg bg-[#0E2439] px-3 py-1.5">
+                <Text className="text-[11.5px] font-bold tracking-wider text-[#38BDF8]">
+                  Singles {user?.singlesRating ?? 1200} ELO
+                </Text>
+              </View>
             </View>
           </View>
+
           <Pressable
-            disabled={busy}
-            onPress={handleJoin}
-            className="items-center rounded-xl bg-emerald-500 py-3.5 active:bg-emerald-600"
+            onPress={() => setCreateOpen(true)}
+            className="hidden md:flex flex-row items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 py-3 active:bg-[#059669]"
           >
-            <Text className="text-sm font-bold text-slate-950">Join →</Text>
+            <Plus size={16} color="#04120D" />
+            <Text className="text-sm font-bold text-[#04120D]">Host New Session</Text>
           </Pressable>
         </View>
 
-        <Pressable
-          onPress={() => setCreateOpen(true)}
-          className="flex-row items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900 py-3.5 active:bg-slate-800"
-        >
-          <Plus size={16} color="#f8fafc" />
-          <Text className="text-sm font-bold text-slate-100">Host New Session</Text>
-        </Pressable>
-
-        {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
-
-        <View className="gap-3">
-          <Text className="text-lg font-extrabold text-slate-50">Active & Recent Rooms</Text>
-          {(roomsQuery.data ?? []).map((room) => (
-            <Pressable
-              key={room.id}
-              onPress={() => router.push(`/room/${room.id}`)}
-              className="rounded-2xl border border-slate-800 bg-slate-900 p-4 gap-2.5 active:bg-slate-800"
-            >
-              <View className="flex-row items-center justify-between">
-                <View className="rounded-md bg-lime-400/15 px-2 py-0.5">
-                  <Text className="text-[10px] font-bold uppercase text-lime-400">
-                    {room.status}
-                  </Text>
-                </View>
-                <View className="rounded-md bg-sky-400/10 px-2 py-0.5">
-                  <Text className="text-[11px] font-bold tracking-wider text-sky-400">
-                    {room.code}
-                  </Text>
-                </View>
+        <View className="gap-5 lg:flex-row lg:items-start lg:gap-8">
+          <View className="gap-4 lg:w-[380px]">
+            <View className="relative overflow-hidden rounded-[20px] border border-[#164438] bg-[#0B221B] p-5">
+              <View className="pointer-events-none absolute inset-0 opacity-75">
+                <CourtWireframe />
               </View>
+
               <View>
-                <Text className="text-base font-bold text-slate-100">{room.name}</Text>
-                <Text className="text-xs text-slate-400">{room.venueName ?? "Club Hall"}</Text>
-              </View>
-              <View className="flex-row items-center justify-between pt-1">
-                <Text className="text-xs text-slate-400">
-                  {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1} Players
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
+                  Quick Entry
                 </Text>
-                <Text className="text-xs font-bold text-lime-400">Enter Lobby →</Text>
+                <Text className="mt-1.5 text-[26px] font-black tracking-tight text-white">
+                  Join a Room
+                </Text>
+                <Text className="mt-1 text-[13.5px] text-[#94A3B8]">
+                  Enter a code or scan courtside.
+                </Text>
               </View>
-            </Pressable>
-          ))}
-        </View>
-      </View>
 
-      <Modal visible={createOpen} transparent animationType="slide">
-        <View className="flex-1 justify-end bg-black/75">
-          <View className="mx-auto w-full max-w-md rounded-t-3xl border-t border-slate-800 bg-slate-900 p-5 gap-4">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-[11px] font-bold uppercase tracking-widest text-lime-400">
-                  Room Setup
-                </Text>
-                <Text className="text-xl font-extrabold text-slate-50">Host New Session</Text>
+              <View className="mt-4 flex-row gap-2.5">
+                <TextInput
+                  value={joinCode}
+                  onChangeText={setJoinCode}
+                  autoCapitalize="characters"
+                  maxLength={6}
+                  placeholder="SMASH7"
+                  placeholderTextColor="#CBD5E1"
+                  className="flex-1 rounded-xl border border-[#1E293B] bg-[#080C16] px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
+                />
+                <Pressable
+                  onPress={() => setError("QR scanner is available on native mobile builds.")}
+                  className="h-[52px] w-[52px] items-center justify-center rounded-xl border border-[#1E293B] bg-[#0D1320] active:bg-slate-800"
+                >
+                  <Scan size={20} color="#A3E635" />
+                </Pressable>
               </View>
-              <Pressable onPress={() => setCreateOpen(false)} className="p-1">
-                <X size={20} color="#94a3b8" />
+
+              <Pressable
+                disabled={busy}
+                onPress={handleJoin}
+                className="mt-3.5 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
+              >
+                <Text className="text-[15px] font-bold text-[#04120D]">Join →</Text>
               </Pressable>
             </View>
 
-            <View className="gap-3">
-              <TextInput
-                value={roomName}
-                onChangeText={setRoomName}
-                placeholder="Room Name"
-                placeholderTextColor="#64748b"
-                className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-slate-100"
-              />
-              <TextInput
-                value={venueName}
-                onChangeText={setVenueName}
-                placeholder="Venue"
-                placeholderTextColor="#64748b"
-                className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-slate-100"
-              />
-            </View>
+            <Pressable
+              onPress={() => setCreateOpen(true)}
+              className="flex-row items-center justify-center gap-2 rounded-xl border border-[#1E293B] bg-[#0F1623] py-3.5 active:bg-slate-800 md:hidden"
+            >
+              <Plus size={16} color="#FFFFFF" />
+              <Text className="text-[14.5px] font-bold text-white">Host New Session</Text>
+            </Pressable>
 
-            <View className="gap-1.5">
-              <Text className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Court Count
-              </Text>
-              <View className="flex-row gap-2">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <Pressable
-                    key={n}
-                    onPress={() => setCourtCount(n)}
-                    className={`flex-1 items-center rounded-xl border py-2.5 ${
-                      courtCount === n
-                        ? "border-emerald-500 bg-emerald-500/15"
-                        : "border-slate-800 bg-slate-950"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        courtCount === n ? "text-lime-400" : "text-slate-300"
-                      }`}
-                    >
-                      {n}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+            {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
+          </View>
 
-            <View className="gap-1.5">
-              <Text className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Scoring Format
-              </Text>
-              <View className="flex-row gap-2">
-                {FORMATS.map((f) => (
-                  <Pressable
-                    key={f.key}
-                    onPress={() => setDefaultFormat(f.key)}
-                    className={`flex-1 items-center rounded-xl border py-2.5 ${
-                      defaultFormat === f.key
-                        ? "border-emerald-500 bg-emerald-500/15"
-                        : "border-slate-800 bg-slate-950"
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-bold ${
-                        defaultFormat === f.key ? "text-lime-400" : "text-slate-300"
-                      }`}
-                    >
-                      {f.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-
-            <View className="flex-row gap-2">
-              {(["DOUBLES", "SINGLES"] as MatchType[]).map((mode) => (
+          <View className="gap-3.5 lg:flex-1">
+            <Text className="text-[22px] font-black tracking-tight text-white">
+              Active &amp; Recent Rooms
+            </Text>
+            <View className="gap-3.5 md:flex-row md:flex-wrap">
+              {(roomsQuery.data ?? []).map((room) => (
                 <Pressable
-                  key={mode}
-                  onPress={() => setPreferredType(mode)}
-                  className={`flex-1 items-center rounded-xl border py-2.5 ${
-                    preferredType === mode
-                      ? "border-emerald-500 bg-emerald-500/15"
-                      : "border-slate-800 bg-slate-950"
-                  }`}
+                  key={room.id}
+                  onPress={() => router.push(`/room/${room.id}`)}
+                  className="rounded-[18px] border border-[#1E293B] bg-[#0F1623] p-5 active:bg-slate-800 md:w-[48.5%]"
                 >
-                  <Text
-                    className={`text-xs font-bold ${
-                      preferredType === mode ? "text-lime-400" : "text-slate-300"
-                    }`}
-                  >
-                    {mode === "DOUBLES" ? "Doubles" : "Singles"}
-                  </Text>
+                  <View className="flex-row items-center justify-between">
+                    <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
+                      <Text className="text-[10.5px] font-bold uppercase tracking-wider text-[#A3E635]">
+                        {room.status}
+                      </Text>
+                    </View>
+                    <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
+                      <Text className="text-[11px] font-bold tracking-wider text-[#38BDF8]">
+                        {room.code}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View className="mt-3.5">
+                    <Text className="text-[18px] font-extrabold text-white">{room.name}</Text>
+                    <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">
+                      {room.venueName ?? "Club Hall"}
+                    </Text>
+                  </View>
+
+                  <View className="my-3.5 h-[1px] bg-[#1E293B]" />
+
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[12.5px] text-[#8E9BB0]">
+                      {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1} Players
+                    </Text>
+                    <Text className="text-[13px] font-bold text-[#A3E635]">Enter Lobby →</Text>
+                  </View>
                 </Pressable>
               ))}
             </View>
 
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-sm font-bold text-slate-100">Ranked</Text>
-                <Text className="text-xs text-slate-400">Match results update player ELO.</Text>
-              </View>
-              <Switch
-                value={isRanked}
-                onValueChange={setIsRanked}
-                trackColor={{ false: "#1e293b", true: "#10b981" }}
-              />
-            </View>
-
             <Pressable
-              disabled={busy}
-              onPress={handleCreate}
-              className="items-center rounded-xl bg-emerald-500 py-3.5"
+              onPress={() => setError("Enter your walk-in guest claim code in Join a Room.")}
             >
-              <Text className="text-sm font-bold text-slate-950">
-                {busy ? "Creating..." : "Create Session →"}
+              <Text className="mt-2 text-center text-[13px] font-semibold text-[#38BDF8] lg:text-left">
+                Have a Walk-in Guest Claim Code?
               </Text>
             </Pressable>
           </View>
         </View>
-      </Modal>
+      </View>
+
+      <HostSessionModal
+        visible={createOpen}
+        onClose={() => setCreateOpen(false)}
+        roomName={roomName}
+        setRoomName={setRoomName}
+        venueName={venueName}
+        setVenueName={setVenueName}
+        courtCount={courtCount}
+        setCourtCount={setCourtCount}
+        defaultFormat={defaultFormat}
+        setDefaultFormat={setDefaultFormat}
+        preferredType={preferredType}
+        setPreferredType={setPreferredType}
+        isRanked={isRanked}
+        setIsRanked={setIsRanked}
+        busy={busy}
+        onCreate={handleCreate}
+      />
     </ScrollView>
   );
 }
