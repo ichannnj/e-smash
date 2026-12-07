@@ -1,0 +1,55 @@
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { ParticipantRole } from "@prisma/client";
+import { CurrentAuthUser } from "../auth/current-user.decorator";
+import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
+import {
+  RoomsService,
+  type AddCourtInput,
+  type CreateRoomInput,
+  type JoinRoomInput,
+} from "./rooms.service";
+
+@Controller("rooms")
+@UseGuards(SupabaseJwtGuard)
+export class RoomsController {
+  constructor(private readonly roomsService: RoomsService) {}
+
+  @Post()
+  createRoom(@CurrentAuthUser() user: AuthUser, @Body() body: CreateRoomInput) {
+    return this.roomsService.createRoom(user.supabaseAuthId, body);
+  }
+
+  @Post("join")
+  joinRoom(@CurrentAuthUser() user: AuthUser, @Body() body: JoinRoomInput) {
+    return this.roomsService.joinRoom(user.supabaseAuthId, body);
+  }
+
+  @Get(":id")
+  getRoomSnapshot(@Param("id") roomId: string) {
+    return this.roomsService.getRoomSnapshot(roomId);
+  }
+
+  @Post(":id/courts")
+  addCourt(
+    @Param("id") roomId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: AddCourtInput,
+  ) {
+    return this.roomsService.addCourt(roomId, user.supabaseAuthId, body);
+  }
+
+  @Patch(":id/participants/:participantId/role")
+  delegateRole(
+    @Param("id") roomId: string,
+    @Param("participantId") participantId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: { role: ParticipantRole },
+  ) {
+    return this.roomsService.delegateRole(roomId, user.supabaseAuthId, participantId, body.role);
+  }
+
+  @Post(":id/end")
+  endRoom(@Param("id") roomId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.endRoom(roomId, user.supabaseAuthId);
+  }
+}
