@@ -3,6 +3,7 @@ import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify
 import { createHmac } from "crypto";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/prisma/prisma.service";
+import { RoomsGateway } from "../src/rooms/rooms.gateway";
 
 function signTestJwt(sub: string, secret: string): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -112,5 +113,141 @@ describe("Rooms (e2e)", () => {
     expect(updatedPlayer.role).toBe("CO_QM");
 
     await prisma.room.delete({ where: { id: created.id } });
+  });
+
+  it("enforces PRIVATE room visibility on listings, snapshots, and WebSocket room:join", async () => {
+    const hostToken = signTestJwt(hostAuthId, jwtSecret);
+    const playerToken = signTestJwt(playerAuthId, jwtSecret);
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { name: "Private Smash", courtCount: 1, visibility: "PRIVATE" },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const created = createRes.json();
+    expect(created.visibility).toBe("PRIVATE");
+
+    // Non-participant cannot see PRIVATE room in listings
+    const listRes = await app.inject({
+      method: "GET",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    expect(listRes.statusCode).toBe(200);
+    expect(listRes.json().some((r: { id: string }) => r.id === created.id)).toBe(false);
+
+    // Non-participant gets 403 on snapshot read
+    const snapshotForbidden = await app.inject({
+      method: "GET",
+      url: `/rooms/${created.id}`,
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    expect(snapshotForbidden.statusCode).toBe(403);
+
+    // Non-participant is rejected by RoomsGateway room:join
+    const gateway = app.get(RoomsGateway);
+    const mockJoin = jest.fn().mockResolvedValue(undefined);
+    await expect(
+      gateway.handleJoinRoom(
+        { handshake: { auth: { token: playerToken }, headers: {} }, join: mockJoin } as never,
+        { roomId: created.id },
+      ),
+    ).rejects.toThrow("Private room access denied");
+    expect(mockJoin).not.toHaveBeenCalled();
+
+    // Host (participant) can join via RoomsGateway
+    await expect(
+      gateway.handleJoinRoom(
+        { handshake: { auth: { token: hostToken }, headers: {} }, join: mockJoin } as never,
+        { roomId: created.id },
+      ),
+    ).resolves.toEqual({ joined: `room:${created.id}` });
+    expect(mockJoin).toHaveBeenCalledWith(`room:${created.id}`);
+
+    await prisma.room.delete({ where: { id: created.id } });
+  });
+
+  it("transitions OPEN -> ACTIVE on first match launch, allows ACTIVE joins, and rejects ENDED", async () => {
+    const hostToken = signTestJwt(hostAuthId, jwtSecret);
+    const playerToken = signTestJwt(playerAuthId, jwtSecret);
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { name: "Active Room Test", courtCount: 1, preferredType: "SINGLES" },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const room = createRes.json();
+    expect(room.status).toBe("OPEN");
+
+    // Create an UP_NEXT match and launch it onto Court 1
+    const hostParticipant = room.participants[0];
+    const guestParticipant = await prisma.roomParticipant.create({
+      data: {
+        roomId: room.id,
+        guestName: "Guest Opponent",
+        effectiveRating: 1200,
+      },
+    });
+
+    const match = await prisma.match.create({
+      data: {
+        roomId: room.id,
+        matchType: "SINGLES",
+        format: "SINGLE_SET_21",
+        status: "UP_NEXT",
+        players: {
+          create: [
+            {
+              participantId: hostParticipant.id,
+              userId: hostParticipant.userId,
+              team: 1,
+              ratingBefore: 1200,
+            },
+            { participantId: guestParticipant.id, team: 2, ratingBefore: 1200 },
+          ],
+        },
+      },
+    });
+
+    const launchRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/courts/${room.courts[0].id}/launch`,
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { matchId: match.id },
+    });
+    expect(launchRes.statusCode).toBe(201);
+    expect(launchRes.json().status).toBe("ACTIVE");
+
+    // Latecomer can join ACTIVE room via 6-char code
+    const lateJoinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${playerToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(lateJoinRes.statusCode).toBe(201);
+    expect(lateJoinRes.json().participants).toHaveLength(3);
+
+    // End room and verify ENDED room rejects joins
+    const endRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/end`,
+      headers: { authorization: `Bearer ${hostToken}` },
+    });
+    expect(endRes.statusCode).toBe(201);
+
+    const endedJoinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${playerToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(endedJoinRes.statusCode).toBe(400);
+
+    await prisma.matchPlayer.deleteMany({ where: { match: { roomId: room.id } } });
+    await prisma.match.deleteMany({ where: { roomId: room.id } });
+    await prisma.room.delete({ where: { id: room.id } });
   });
 });

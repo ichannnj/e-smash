@@ -24,6 +24,7 @@ export default function HomeHubScreen() {
   const [courtCount, setCourtCount] = useState(3);
   const [defaultFormat, setDefaultFormat] = useState<MatchFormat>("SINGLE_SET_21");
   const [preferredType, setPreferredType] = useState<MatchType>("DOUBLES");
+  const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [isRanked, setIsRanked] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +66,7 @@ export default function HomeHubScreen() {
           courtCount,
           defaultFormat,
           preferredType,
+          visibility,
           isRanked,
         }),
       });
@@ -73,6 +75,23 @@ export default function HomeHubScreen() {
       router.push(`/room/${snapshot.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create room");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEnterRoom = async (room: RoomSummary) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await apiFetch<RoomSnapshot>("/rooms/join", {
+        method: "POST",
+        body: JSON.stringify({ joinCode: room.code }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      router.push(`/room/${room.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not enter room");
     } finally {
       setBusy(false);
     }
@@ -194,7 +213,8 @@ export default function HomeHubScreen() {
               {(roomsQuery.data ?? []).map((room) => (
                 <Pressable
                   key={room.id}
-                  onPress={() => router.push(`/room/${room.id}`)}
+                  onPress={() => handleEnterRoom(room)}
+                  disabled={busy}
                   className="rounded-[18px] border border-[#1E293B] bg-[#0F1623] p-5 active:bg-slate-800 md:w-[48.5%]"
                 >
                   <View className="flex-row items-center justify-between">
@@ -253,6 +273,8 @@ export default function HomeHubScreen() {
         setDefaultFormat={setDefaultFormat}
         preferredType={preferredType}
         setPreferredType={setPreferredType}
+        visibility={visibility}
+        setVisibility={setVisibility}
         isRanked={isRanked}
         setIsRanked={setIsRanked}
         busy={busy}
