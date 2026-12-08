@@ -6,7 +6,9 @@ Canonical ubiquitous language for ESmash. Use these exact terms in code, schemas
 
 ## Core Entities & Roles
 
-- **Room**: A badminton session space (public or private, ranked or casual) identified by a unique 6-character join code (e.g., `SMASH7`) and containing courts, participants, and matches.
+- **Club**: A persistent friendly league or recurring playing group (`PUBLIC` or `PRIVATE`) identified by a unique invite code, hosting recurring **Room** sessions and accumulating cross-session member stats, ratings, and rivalries. _Avoid_: Group Chat, GC, Crew, League (as entity name).
+- **ClubMember**: A `User`'s persistent membership in a **Club** (`ACTIVE` or `LEFT`), carrying cumulative **Club** stats (`clubWins`, `clubLosses`, `clubGamesPlayed`, `clubSinglesRating`, `clubDoublesRating`) and `ClubRole` (`OWNER`, `ADMIN`, `MEMBER`) across all sessions in that **Club**.
+- **Room**: A single badminton session space (standalone or hosted inside a **Club**; `PUBLIC` or `PRIVATE`, ranked or casual) identified by a unique 6-character join code (e.g., `SMASH7`) and containing courts, participants, and matches. _Avoid_: Session (as entity name).
 - **Court**: A physical playing court inside a `Room` (`label`, `sortOrder`), holding at most one `currentMatchId` at any time.
 - **Queuemaster (QM)**: The session organizer (`HOST_QM`) or delegated co-organizer (`CO_QM`) with authority to configure courts, override `UP_NEXT` matches, launch matches onto courts, and unlock/override umpires.
 - **RoomParticipant**: A player enrolled in a `Room` (either an authenticated `User` or a **Walk-in Guest** with `guestName` and `guestClaimCode`), carrying session stats (`gamesPlayed`, `sessionWins`, `sessionLosses`, `queuedSince`) and `queueStatus`.
@@ -37,6 +39,7 @@ Canonical ubiquitous language for ESmash. Use these exact terms in code, schemas
 ## Ratings, Leaderboards & Rivalry
 
 - **Glicko-2 / ELO Hybrid**: Dual rating system tracking `singlesRating`/`singlesRd` and `doublesRating`/`doublesRd` independently, with K-factor decay and capped margin-of-victory dampener.
-- **Session Leaderboard**: Live per-room standings stored in Redis `ZSET`, including Walk-in Guests.
+- **Session Leaderboard**: Live per-**Room** standings including **Walk-in Guests**.
+- **Club Leaderboard**: Cumulative cross-session standings for a **Club** across all its **Room** sessions (`ACTIVE` and `LEFT` **ClubMembers**).
 - **Weekly Leaderboard**: Global ISO-week standings across `isRanked = true` rooms for Singles and Doubles (requiring a minimum ranked match threshold).
-- **HeadToHead (Beat List)**: Materialized rivalry record keyed by canonical lexicographical pair (`playerAId < playerBId`) and `matchType`, updated atomically inside the `COMPLETED` transaction for `O(1)` `"I defeated this guy"` lookups.
+- **HeadToHead (Beat List)**: Materialized rivalry record keyed by canonical lexicographical pair (`playerAId < playerBId`), `matchType`, and optional **Club** scope (global for ranked rooms, plus per-**Club** for Club sessions), updated atomically inside the `COMPLETED` transaction for `O(1)` `"I defeated this guy"` lookups.
