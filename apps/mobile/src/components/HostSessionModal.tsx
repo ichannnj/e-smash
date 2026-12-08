@@ -21,6 +21,8 @@ interface HostSessionModalProps {
   setDefaultFormat: (v: MatchFormat) => void;
   preferredType: MatchType;
   setPreferredType: (v: MatchType) => void;
+  visibility: "PUBLIC" | "PRIVATE";
+  setVisibility: (v: "PUBLIC" | "PRIVATE") => void;
   isRanked: boolean;
   setIsRanked: (v: boolean) => void;
   busy: boolean;
@@ -40,6 +42,8 @@ export function HostSessionModal({
   setDefaultFormat,
   preferredType,
   setPreferredType,
+  visibility,
+  setVisibility,
   isRanked,
   setIsRanked,
   busy,
@@ -114,6 +118,33 @@ export function HostSessionModal({
                     }`}
                   >
                     {n}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E9BB0]">
+              Visibility
+            </Text>
+            <View className="flex-row gap-2">
+              {(["PUBLIC", "PRIVATE"] as const).map((v) => (
+                <Pressable
+                  key={v}
+                  onPress={() => setVisibility(v)}
+                  className={`flex-1 items-center rounded-xl border py-3 ${
+                    visibility === v
+                      ? "border-[#10B981] bg-[#0D231C]"
+                      : "border-[#1E293B] bg-[#080C16]"
+                  }`}
+                >
+                  <Text
+                    className={`text-[12px] font-bold ${
+                      visibility === v ? "text-[#A3E635]" : "text-slate-200"
+                    }`}
+                  >
+                    {v === "PUBLIC" ? "Public (Open)" : "Private (Invite Only)"}
                   </Text>
                 </Pressable>
               ))}

@@ -115,8 +115,8 @@ export class RoomsService {
     if (!room) {
       throw new NotFoundException("Room not found");
     }
-    if (room.status !== RoomStatus.OPEN) {
-      throw new BadRequestException("Room is not open");
+    if (room.status === RoomStatus.ENDED) {
+      throw new BadRequestException("Room has ended");
     }
 
     const existing = await this.prisma.roomParticipant.findUnique({
@@ -142,7 +142,7 @@ export class RoomsService {
     return snapshot;
   }
 
-  async getRoomSnapshot(roomId: string) {
+  async getRoomSnapshot(roomId: string, requesterSupabaseAuthId?: string) {
     const playerUserSelect = {
       id: true,
       displayName: true,
@@ -184,6 +184,13 @@ export class RoomsService {
     if (!room) {
       throw new NotFoundException("Room not found");
     }
+    if (requesterSupabaseAuthId && room.visibility === RoomVisibility.PRIVATE) {
+      const user = await this.requireUser(requesterSupabaseAuthId);
+      const isParticipant = room.participants.some((p) => p.userId === user.id);
+      if (!isParticipant) {
+        throw new ForbiddenException("Private room access denied");
+      }
+    }
     return room;
   }
 
@@ -218,6 +225,11 @@ export class RoomsService {
       await tx.court.update({
         where: { id: courtId },
         data: { currentMatchId: matchId },
+      });
+
+      await tx.room.updateMany({
+        where: { id: roomId, status: RoomStatus.OPEN },
+        data: { status: RoomStatus.ACTIVE },
       });
 
       const participantIds = match.players.map((p) => p.participantId);

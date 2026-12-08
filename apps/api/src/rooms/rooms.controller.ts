@@ -30,8 +30,8 @@ export class RoomsController {
   }
 
   @Get(":id")
-  getRoomSnapshot(@Param("id") roomId: string) {
-    return this.roomsService.getRoomSnapshot(roomId);
+  getRoomSnapshot(@Param("id") roomId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.getRoomSnapshot(roomId, user.supabaseAuthId);
   }
 
   @Post(":id/courts")
