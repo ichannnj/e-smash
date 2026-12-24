@@ -18,10 +18,11 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "./rooms.gateway";
 import { RoomCourtService, type AddCourtInput } from "./room-court.service";
+import { RoomGuestsService, type AddGuestInput } from "./room-guests.service";
 import { RoomMembershipService, type JoinRoomInput } from "./room-membership.service";
 import { fetchRoomSnapshot, requireRoomParticipant, requireRoomUser } from "./room-snapshot.helper";
 
-export type { AddCourtInput, JoinRoomInput };
+export type { AddCourtInput, AddGuestInput, JoinRoomInput };
 
 const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -41,15 +42,18 @@ export interface CreateRoomInput {
 export class RoomsService {
   private readonly courtService: RoomCourtService;
   private readonly membershipService: RoomMembershipService;
+  private readonly guestsService: RoomGuestsService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: RoomsGateway,
     @Optional() courtService?: RoomCourtService,
     @Optional() membershipService?: RoomMembershipService,
+    @Optional() guestsService?: RoomGuestsService,
   ) {
     this.courtService = courtService ?? new RoomCourtService(prisma, gateway);
     this.membershipService = membershipService ?? new RoomMembershipService(prisma, gateway);
+    this.guestsService = guestsService ?? new RoomGuestsService(prisma, gateway);
   }
 
   async listRooms(supabaseAuthId: string) {
@@ -168,6 +172,10 @@ export class RoomsService {
 
   leaveRoom(roomId: string, supabaseAuthId: string) {
     return this.membershipService.leaveRoom(roomId, supabaseAuthId);
+  }
+
+  addGuest(roomId: string, supabaseAuthId: string, input: AddGuestInput) {
+    return this.guestsService.addGuest(roomId, supabaseAuthId, input);
   }
 
   async endRoom(roomId: string, requesterUserId: string) {

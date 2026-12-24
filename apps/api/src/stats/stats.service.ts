@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type MatchType } from "@prisma/client";
-import { randomUUID } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedisService } from "../redis/redis.service";
+import { getIsoWeekKey, upsertHeadToHeadPairs } from "./head-to-head.helper";
 import { computeTeamEloDeltas } from "./rating";
 
 export interface CompletedMatchPlayerInput {
@@ -23,25 +23,12 @@ export interface CompletedMatchInput {
   isRanked?: boolean;
 }
 
-function getIsoWeekKey(date = new Date()): string {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-}
-
 @Injectable()
 export class StatsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
   ) {}
-
-  sessionLeaderboardKey(roomId: string): string {
-    return `leaderboard:session:${roomId}`;
-  }
 
   weeklyLeaderboardKey(date = new Date()): string {
     return `leaderboard:weekly:${getIsoWeekKey(date)}`;
@@ -128,7 +115,15 @@ export class StatsService {
       });
     }
 
-    await this.upsertHeadToHead(tx, match, team1, team2, match.clubId!, now);
+    await upsertHeadToHeadPairs(tx, {
+      matchId: match.id,
+      matchType: match.matchType,
+      winningTeam: match.winningTeam,
+      team1,
+      team2,
+      clubId: match.clubId!,
+      now,
+    });
   }
 
   private async recordGlobalTrack(
@@ -179,68 +174,15 @@ export class StatsService {
       }
     }
 
-    await this.upsertHeadToHead(tx, match, team1, team2, null, now);
-  }
-
-  private async upsertHeadToHead(
-    tx: Prisma.TransactionClient,
-    match: CompletedMatchInput,
-    team1: CompletedMatchPlayerInput[],
-    team2: CompletedMatchPlayerInput[],
-    clubId: string | null,
-    now: Date,
-  ): Promise<void> {
-    for (const p1 of team1) {
-      if (!p1.userId) continue;
-      for (const p2 of team2) {
-        if (!p2.userId) continue;
-
-        const [playerAId, playerBId] =
-          p1.userId < p2.userId ? [p1.userId, p2.userId] : [p2.userId, p1.userId];
-        const p1Won = match.winningTeam === 1;
-        const aWon = p1.userId === playerAId ? p1Won : !p1Won;
-        const aDelta = aWon ? 1 : 0;
-        const bDelta = aWon ? 0 : 1;
-
-        if (clubId) {
-          await tx.$executeRaw`
-            INSERT INTO "HeadToHead" (
-              "id", "playerAId", "playerBId", "matchType", "clubId",
-              "playerAWins", "playerBWins", "lastMatchId", "lastPlayedAt"
-            )
-            VALUES (
-              ${randomUUID()}, ${playerAId}, ${playerBId},
-              CAST(${match.matchType} AS "MatchType"), ${clubId},
-              ${aDelta}, ${bDelta}, ${match.id}, ${now}
-            )
-            ON CONFLICT ("playerAId", "playerBId", "matchType", "clubId") WHERE "clubId" IS NOT NULL
-            DO UPDATE SET
-              "playerAWins" = "HeadToHead"."playerAWins" + ${aDelta},
-              "playerBWins" = "HeadToHead"."playerBWins" + ${bDelta},
-              "lastMatchId" = ${match.id},
-              "lastPlayedAt" = ${now}
-          `;
-        } else {
-          await tx.$executeRaw`
-            INSERT INTO "HeadToHead" (
-              "id", "playerAId", "playerBId", "matchType", "clubId",
-              "playerAWins", "playerBWins", "lastMatchId", "lastPlayedAt"
-            )
-            VALUES (
-              ${randomUUID()}, ${playerAId}, ${playerBId},
-              CAST(${match.matchType} AS "MatchType"), NULL,
-              ${aDelta}, ${bDelta}, ${match.id}, ${now}
-            )
-            ON CONFLICT ("playerAId", "playerBId", "matchType") WHERE "clubId" IS NULL
-            DO UPDATE SET
-              "playerAWins" = "HeadToHead"."playerAWins" + ${aDelta},
-              "playerBWins" = "HeadToHead"."playerBWins" + ${bDelta},
-              "lastMatchId" = ${match.id},
-              "lastPlayedAt" = ${now}
-          `;
-        }
-      }
-    }
+    await upsertHeadToHeadPairs(tx, {
+      matchId: match.id,
+      matchType: match.matchType,
+      winningTeam: match.winningTeam,
+      team1,
+      team2,
+      clubId: null,
+      now,
+    });
   }
 
   async updateLeaderboards(match: CompletedMatchInput): Promise<void> {
@@ -253,22 +195,17 @@ export class StatsService {
       return;
     }
 
-    const client = this.redis.getClient();
-    const sessionKey = this.sessionLeaderboardKey(match.roomId);
-    const weeklyKey = this.weeklyLeaderboardKey();
+    if (!match.isRanked) {
+      return;
+    }
 
+    const client = this.redis.getClient();
+    const weeklyKey = this.weeklyLeaderboardKey();
     const pipeline = client.pipeline();
     for (const w of winners) {
-      pipeline.zincrby(sessionKey, 1, w.userId!);
-      if (match.isRanked) {
-        pipeline.zincrby(weeklyKey, 1, w.userId!);
-      }
+      pipeline.zincrby(weeklyKey, 1, w.userId!);
     }
     await pipeline.exec();
-  }
-
-  async getSessionLeaderboard(roomId: string, limit = 20) {
-    return this.readLeaderboard(this.sessionLeaderboardKey(roomId), limit);
   }
 
   async getWeeklyLeaderboard(limit = 20) {

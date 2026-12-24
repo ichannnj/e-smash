@@ -5,6 +5,7 @@ import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
 import {
   RoomsService,
   type AddCourtInput,
+  type AddGuestInput,
   type CreateRoomInput,
   type JoinRoomInput,
 } from "./rooms.service";
@@ -61,6 +62,15 @@ export class RoomsController {
     @Body() body: { role: ParticipantRole },
   ) {
     return this.roomsService.delegateRole(roomId, user.supabaseAuthId, participantId, body.role);
+  }
+
+  @Post(":id/guests")
+  addGuest(
+    @Param("id") roomId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: AddGuestInput,
+  ) {
+    return this.roomsService.addGuest(roomId, user.supabaseAuthId, body);
   }
 
   @Post(":id/end")

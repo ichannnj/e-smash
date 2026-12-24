@@ -1,14 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { ClubMemberStatus, RoomVisibility } from "@prisma/client";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { requireRoomUser } from "../rooms/room-snapshot.helper";
+import { requireClubAccess } from "./club-access.helper";
 
 @Injectable()
 export class ClubStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getLeaderboard(clubId: string, supabaseAuthId: string) {
-    await this.requireClubAccess(clubId, supabaseAuthId);
+    await requireClubAccess(this.prisma, clubId, supabaseAuthId);
 
     const members = await this.prisma.clubMember.findMany({
       where: { clubId },
@@ -44,7 +43,7 @@ export class ClubStatsService {
   }
 
   async getHeadToHead(clubId: string, supabaseAuthId: string) {
-    const user = await this.requireClubAccess(clubId, supabaseAuthId);
+    const { user } = await requireClubAccess(this.prisma, clubId, supabaseAuthId);
 
     const rows = await this.prisma.headToHead.findMany({
       where: {
@@ -85,26 +84,5 @@ export class ClubStatsService {
         lastPlayedAt: r.lastPlayedAt,
       };
     });
-  }
-
-  private async requireClubAccess(clubId: string, supabaseAuthId: string) {
-    const user = await requireRoomUser(this.prisma, supabaseAuthId);
-    const club = await this.prisma.club.findUnique({
-      where: { id: clubId },
-      select: { visibility: true },
-    });
-    if (!club) {
-      throw new NotFoundException("Club not found");
-    }
-    if (club.visibility === RoomVisibility.PRIVATE) {
-      const member = await this.prisma.clubMember.findUnique({
-        where: { clubId_userId: { clubId, userId: user.id } },
-        select: { status: true },
-      });
-      if (!member || member.status !== ClubMemberStatus.ACTIVE) {
-        throw new ForbiddenException("This club is private");
-      }
-    }
-    return user;
   }
 }

@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
+import { ClubActivityService } from "./club-activity.service";
+import { ClubRecapService } from "./club-recap.service";
 import { ClubStatsService } from "./club-stats.service";
 import {
   ClubsService,
@@ -15,6 +17,8 @@ export class ClubsController {
   constructor(
     private readonly clubsService: ClubsService,
     private readonly clubStatsService: ClubStatsService,
+    private readonly clubActivityService: ClubActivityService,
+    private readonly clubRecapService: ClubRecapService,
   ) {}
 
   @Get()
@@ -45,6 +49,24 @@ export class ClubsController {
   @Get(":id/head-to-head")
   getClubHeadToHead(@Param("id") clubId: string, @CurrentAuthUser() user: AuthUser) {
     return this.clubStatsService.getHeadToHead(clubId, user.supabaseAuthId);
+  }
+
+  @Get(":id/activity")
+  getClubActivity(
+    @Param("id") clubId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Query("limit") limit?: string,
+  ) {
+    return this.clubActivityService.getActivity(clubId, user.supabaseAuthId, limit);
+  }
+
+  @Get(":id/recap/:roomId")
+  getClubRecap(
+    @Param("id") clubId: string,
+    @Param("roomId") roomId: string,
+    @CurrentAuthUser() user: AuthUser,
+  ) {
+    return this.clubRecapService.getRecap(clubId, roomId, user.supabaseAuthId);
   }
 
   @Post(":id/leave")

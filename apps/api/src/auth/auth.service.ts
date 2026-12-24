@@ -1,12 +1,8 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHmac } from "crypto";
 import { SkillTier } from "@prisma/client";
+import { GuestClaimService } from "../guests/guest-claim.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 export interface OnboardUserDto {
@@ -36,6 +32,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly guestClaimService: GuestClaimService,
   ) {}
 
   async issueDevToken(dto: DevTokenDto): Promise<{ accessToken: string }> {
@@ -102,28 +99,6 @@ export class AuthService {
   }
 
   async claimGuest(supabaseAuthId: string, guestClaimCode: string) {
-    const user = await this.getMe(supabaseAuthId);
-
-    return this.prisma.$transaction(async (tx) => {
-      const participant = await tx.roomParticipant.findUnique({
-        where: { guestClaimCode },
-      });
-
-      if (!participant) {
-        throw new NotFoundException("Invalid guest claim code");
-      }
-      if (participant.userId !== null) {
-        throw new ConflictException("Guest profile already claimed");
-      }
-
-      return tx.roomParticipant.update({
-        where: { id: participant.id },
-        data: {
-          userId: user.id,
-          guestClaimCode: null,
-          effectiveRating: user.doublesRating,
-        },
-      });
-    });
+    return this.guestClaimService.claimGuest(supabaseAuthId, guestClaimCode);
   }
 }

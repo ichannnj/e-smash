@@ -120,22 +120,19 @@ export class QueueService {
       );
     }
 
-    const participantByUserId = new Map(
-      waiting.filter((p) => p.userId !== null && p.user !== null).map((p) => [p.userId!, p]),
-    );
+    const participantByKey = new Map(waiting.map((p) => [p.id, p]));
     const candidates: CandidatePlayer[] = selectCandidates(
-      waiting
-        .filter((p) => p.userId !== null && p.user !== null)
-        .map((p) => ({
-          userId: p.userId!,
-          rating: room.clubId
+      waiting.map((p) => ({
+        userId: p.id,
+        rating:
+          room.clubId || !p.user
             ? p.effectiveRating
             : matchType === MatchType.DOUBLES
-              ? p.user!.doublesRating
-              : p.user!.singlesRating,
-          queuedSinceMs: p.queuedSince.getTime(),
-          gamesPlayed: p.gamesPlayed,
-        })),
+              ? p.user.doublesRating
+              : p.user.singlesRating,
+        queuedSinceMs: p.queuedSince.getTime(),
+        gamesPlayed: p.gamesPlayed,
+      })),
       candidateWindow,
     );
 
@@ -145,7 +142,7 @@ export class QueueService {
         ? findBestDoublesMatch(candidates, history, Date.now())
         : findBestSinglesMatch(candidates, history, Date.now());
 
-    const assignedUserIds = [...assignment.team1, ...assignment.team2].map((p) => p.userId);
+    const assignedParticipantIds = [...assignment.team1, ...assignment.team2].map((p) => p.userId);
 
     const match = await this.prisma.$transaction(async (tx) => {
       const created = await tx.match.create({
@@ -157,14 +154,14 @@ export class QueueService {
           players: {
             create: [
               ...assignment.team1.map((p) => ({
-                userId: p.userId,
-                participantId: participantByUserId.get(p.userId)!.id,
+                userId: participantByKey.get(p.userId)!.userId,
+                participantId: p.userId,
                 ratingBefore: p.rating,
                 team: 1,
               })),
               ...assignment.team2.map((p) => ({
-                userId: p.userId,
-                participantId: participantByUserId.get(p.userId)!.id,
+                userId: participantByKey.get(p.userId)!.userId,
+                participantId: p.userId,
                 ratingBefore: p.rating,
                 team: 2,
               })),
@@ -175,7 +172,7 @@ export class QueueService {
       });
 
       await tx.roomParticipant.updateMany({
-        where: { roomId, userId: { in: assignedUserIds } },
+        where: { roomId, id: { in: assignedParticipantIds } },
         data: { queueStatus: ParticipantQueueStatus.ON_DECK },
       });
 
@@ -313,18 +310,14 @@ export class QueueService {
   }
 
   private buildHistory(
-    matches: { players: { userId: string | null; team: number }[] }[],
+    matches: { players: { participantId: string; team: number }[] }[],
   ): RecentMatchHistory {
     const partnerCounts = new Map<string, number>();
     const opponentCounts = new Map<string, number>();
 
     for (const match of matches) {
-      const team1 = match.players
-        .filter((p) => p.team === 1 && p.userId !== null)
-        .map((p) => p.userId!);
-      const team2 = match.players
-        .filter((p) => p.team === 2 && p.userId !== null)
-        .map((p) => p.userId!);
+      const team1 = match.players.filter((p) => p.team === 1).map((p) => p.participantId);
+      const team2 = match.players.filter((p) => p.team === 2).map((p) => p.participantId);
 
       for (const team of [team1, team2]) {
         if (team.length === 2) {

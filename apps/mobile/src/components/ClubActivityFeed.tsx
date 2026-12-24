@@ -1,0 +1,51 @@
+import { Text, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
+import type { ClubActivityEntry } from "@esmash/shared";
+import { apiFetch } from "../lib/api";
+
+interface ClubActivityFeedProps {
+  clubId: string;
+}
+
+export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
+  const activityQuery = useQuery({
+    queryKey: ["club", clubId, "activity"],
+    queryFn: () => apiFetch<ClubActivityEntry[]>(`/clubs/${clubId}/activity?limit=10`),
+    enabled: Boolean(clubId),
+  });
+
+  const events = activityQuery.data ?? [];
+
+  return (
+    <View className="gap-2">
+      <Text className="text-sm font-bold text-white">Session Activity</Text>
+      {activityQuery.isError ? (
+        <Text className="text-xs text-rose-400">
+          {activityQuery.error instanceof Error
+            ? activityQuery.error.message
+            : "Could not load activity feed"}
+        </Text>
+      ) : events.length === 0 ? (
+        <Text className="text-xs text-slate-500">No club session activity yet.</Text>
+      ) : (
+        events.map((event) => (
+          <View key={event.id} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="flex-1 text-xs font-semibold text-slate-200">{event.summary}</Text>
+              <Text className="text-[10px] uppercase tracking-wide text-slate-500">
+                {event.type === "SESSION_CREATED"
+                  ? "Created"
+                  : event.type === "SESSION_STARTED"
+                    ? "Started"
+                    : "Ended"}
+              </Text>
+            </View>
+            <Text className="mt-1 text-[10px] text-slate-500">
+              {new Date(event.occurredAt).toLocaleString()}
+            </Text>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
