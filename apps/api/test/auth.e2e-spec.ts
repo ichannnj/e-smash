@@ -17,8 +17,10 @@ function signTestJwt(sub: string, secret: string): string {
 describe("AuthController (e2e)", () => {
   let app: NestFastifyApplication;
   let prisma: PrismaService;
-  const secret = process.env.SUPABASE_JWT_SECRET ?? "dev-jwt-secret";
+  const secret = process.env.SUPABASE_JWT_SECRET as string;
   const supaId = `e2e-supa-${Date.now()}`;
+  const duplicateSupaId = `e2e-supa-dup-${Date.now()}`;
+  const username = `smash_${Date.now()}`;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -32,7 +34,9 @@ describe("AuthController (e2e)", () => {
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { supabaseAuthId: supaId } });
+    await prisma.user.deleteMany({
+      where: { supabaseAuthId: { in: [supaId, duplicateSupaId] } },
+    });
     await app.close();
   });
 
@@ -40,21 +44,32 @@ describe("AuthController (e2e)", () => {
     await request(app.getHttpServer()).get("/auth/me").expect(401);
   });
 
-  it("POST /auth/onboarding seeds SkillTier rating and GET /auth/me returns user", async () => {
+  it("GET /auth/me returns 404 before onboarding", async () => {
     const token = signTestJwt(supaId, secret);
+    await request(app.getHttpServer())
+      .get("/auth/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(404);
+  });
+
+  it("POST /auth/onboarding seeds SkillTier rating, stores avatar, and GET /auth/me returns user", async () => {
+    const token = signTestJwt(supaId, secret);
+    const avatarUrl = "https://example.com/avatar.png";
 
     const onboardRes = await request(app.getHttpServer())
       .post("/auth/onboarding")
       .set("Authorization", `Bearer ${token}`)
       .send({
-        username: `smash_${Date.now()}`,
+        username,
         displayName: "Lin Dan",
         skillTier: "PRO",
+        avatarUrl,
       })
       .expect(201);
 
     expect(onboardRes.body.doublesRating).toBe(1700);
     expect(onboardRes.body.skillTier).toBe("PRO");
+    expect(onboardRes.body.avatarUrl).toBe(avatarUrl);
 
     const meRes = await request(app.getHttpServer())
       .get("/auth/me")
@@ -62,5 +77,38 @@ describe("AuthController (e2e)", () => {
       .expect(200);
 
     expect(meRes.body.supabaseAuthId).toBe(supaId);
+  });
+
+  it("returns 409 Conflict when another user claims an existing username", async () => {
+    const token = signTestJwt(duplicateSupaId, secret);
+
+    const res = await request(app.getHttpServer())
+      .post("/auth/onboarding")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ username, displayName: "Duplicate", skillTier: "BEGINNER" })
+      .expect(409);
+
+    expect(res.body.message).toBe("Username is already taken");
+  });
+
+  it("does not reset ratings or skill tier when onboarding is submitted again", async () => {
+    const token = signTestJwt(supaId, secret);
+
+    const res = await request(app.getHttpServer())
+      .post("/auth/onboarding")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        username: `${username}_changed`,
+        displayName: "Changed Name",
+        skillTier: "BEGINNER",
+        avatarUrl: "https://example.com/other.png",
+      })
+      .expect(201);
+
+    expect(res.body.username).toBe(username);
+    expect(res.body.displayName).toBe("Lin Dan");
+    expect(res.body.skillTier).toBe("PRO");
+    expect(res.body.singlesRating).toBe(1700);
+    expect(res.body.doublesRating).toBe(1700);
   });
 });

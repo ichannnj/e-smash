@@ -90,7 +90,9 @@ jobs:
         run: pnpm turbo lint typecheck test build
 
       - name: Verify Expo Web export
-        run: pnpm --filter mobile exec npx expo export --platform web --output-dir /tmp/esmash-web-check
+        run: |
+          pnpm --filter mobile exec npx expo export --platform web --output-dir /tmp/esmash-web-check
+          test -f /tmp/esmash-web-check/auth/callback.html
 
   integration-e2e:
     name: API Integration & E2E (Postgres + Redis)
@@ -149,6 +151,9 @@ jobs:
   security:
     name: Secret Scan & Dependency Audit
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
