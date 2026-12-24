@@ -96,6 +96,7 @@ jobs:
           --health-retries=10
     env:
       HAS_HOSTED_TARGET: ${{ secrets.DIRECT_URL != '' && vars.API_URL != '' }}
+      HAS_DEPLOY_WEBHOOK: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -122,7 +123,7 @@ jobs:
           pnpm --filter api exec prisma db seed -- --environment staging
 
       - name: Trigger staging deploy webhook (when configured)
-        if: env.HAS_HOSTED_TARGET == 'true' && secrets.API_DEPLOY_WEBHOOK_URL != ''
+        if: env.HAS_HOSTED_TARGET == 'true' && env.HAS_DEPLOY_WEBHOOK == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
           IMAGE_TAG: ${{ needs.build-image.outputs.tag }}-${{ github.sha }}
@@ -192,6 +193,7 @@ jobs:
           --health-retries=10
     env:
       HAS_HOSTED_TARGET: ${{ secrets.DIRECT_URL != '' && vars.API_URL != '' }}
+      HAS_DEPLOY_WEBHOOK: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -218,7 +220,7 @@ jobs:
           pnpm --filter api exec prisma migrate status
 
       - name: Trigger pre-production deploy webhook (when configured)
-        if: env.HAS_HOSTED_TARGET == 'true' && secrets.API_DEPLOY_WEBHOOK_URL != ''
+        if: env.HAS_HOSTED_TARGET == 'true' && env.HAS_DEPLOY_WEBHOOK == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
           IMAGE_TAG: ${{ needs.build-image.outputs.tag }}-${{ github.sha }}
