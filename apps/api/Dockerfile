@@ -5,10 +5,10 @@ RUN corepack enable
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
-RUN pnpm install --frozen-lockfile --filter api...
+RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false --filter api...
 
 FROM deps AS build
 COPY tsconfig.base.json ./

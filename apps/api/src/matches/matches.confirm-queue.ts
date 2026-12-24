@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Queue, Worker, type ConnectionOptions } from "bullmq";
 
 export interface MatchConfirmJobData {
@@ -12,6 +12,8 @@ function parseRedisConnection(): ConnectionOptions {
   return {
     host: url.hostname,
     port: Number(url.port || 6379),
+    family: 0,
+    ...(url.protocol === "rediss:" ? { tls: {} } : {}),
     ...(url.password ? { password: decodeURIComponent(url.password) } : {}),
     ...(url.username ? { username: decodeURIComponent(url.username) } : {}),
   };
@@ -19,6 +21,7 @@ function parseRedisConnection(): ConnectionOptions {
 
 @Injectable()
 export class MatchesConfirmQueue implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(MatchesConfirmQueue.name);
   private readonly queue: Queue<MatchConfirmJobData>;
   private worker: Worker<MatchConfirmJobData> | null = null;
   private onFinalize: ((matchId: string) => Promise<void>) | null = null;
@@ -26,6 +29,9 @@ export class MatchesConfirmQueue implements OnModuleInit, OnModuleDestroy {
   constructor() {
     this.queue = new Queue<MatchConfirmJobData>(MATCH_CONFIRM_QUEUE, {
       connection: parseRedisConnection(),
+    });
+    this.queue.on("error", (error) => {
+      this.logger.warn(`BullMQ queue error: ${error.message}`);
     });
   }
 
@@ -43,6 +49,9 @@ export class MatchesConfirmQueue implements OnModuleInit, OnModuleDestroy {
       },
       { connection: parseRedisConnection() },
     );
+    this.worker.on("error", (error) => {
+      this.logger.warn(`BullMQ worker error: ${error.message}`);
+    });
   }
 
   async scheduleAutoConfirm(matchId: string, delayMs = 60_000): Promise<void> {

@@ -6,6 +6,11 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "msgpackr-extract"
+    ]
+  },
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
