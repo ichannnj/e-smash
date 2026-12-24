@@ -8,6 +8,7 @@ import {
   type AddGuestInput,
   type CreateRoomInput,
   type JoinRoomInput,
+  type UpdateRoomInput,
 } from "./rooms.service";
 
 @Controller("rooms")
@@ -71,6 +72,15 @@ export class RoomsController {
     @Body() body: AddGuestInput,
   ) {
     return this.roomsService.addGuest(roomId, user.supabaseAuthId, body);
+  }
+
+  @Patch(":id")
+  updateRoom(
+    @Param("id") roomId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: UpdateRoomInput,
+  ) {
+    return this.roomsService.updateRoom(roomId, user.supabaseAuthId, body);
   }
 
   @Post(":id/end")
