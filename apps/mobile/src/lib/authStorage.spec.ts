@@ -47,9 +47,11 @@ describe("LargeSecureStore", () => {
 
     await store.setItem("sb-session", oversizedPayload);
 
-    // Ciphertext in AsyncStorage should not equal plaintext
-    expect(asyncMap.get("sb-session")).toBeDefined();
-    expect(asyncMap.get("sb-session")).not.toContain("aaaa");
+    // Ciphertext in AsyncStorage should be hex-encoded and not contain plaintext
+    const ciphertext = asyncMap.get("sb-session")!;
+    expect(ciphertext).toBeDefined();
+    expect(ciphertext).not.toContain("access_token");
+    expect(ciphertext).not.toContain("61".repeat(20));
     // Key in SecureStore should be 64 hex chars (256-bit)
     expect(secureMap.get("sb-session")).toHaveLength(64);
 
