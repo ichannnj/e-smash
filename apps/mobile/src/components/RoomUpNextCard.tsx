@@ -23,6 +23,7 @@ interface RoomUpNextCardProps {
   isQm: boolean;
   busy: boolean;
   runAction: (fn: () => Promise<unknown>) => Promise<void>;
+  onManualQueue?: () => void;
 }
 
 export function RoomUpNextCard({
@@ -32,6 +33,7 @@ export function RoomUpNextCard({
   isQm,
   busy,
   runAction,
+  onManualQueue,
 }: RoomUpNextCardProps) {
   return (
     <View className="gap-3.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4">
@@ -118,6 +120,15 @@ export function RoomUpNextCard({
             >
               <Text className="text-xs font-bold text-white">Generate Match</Text>
             </Pressable>
+            {onManualQueue ? (
+              <Pressable
+                disabled={busy}
+                onPress={onManualQueue}
+                className="items-center rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5"
+              >
+                <Text className="text-xs font-bold text-[#94A3B8]">Manual</Text>
+              </Pressable>
+            ) : null}
             {firstUpNext ? (
               <>
                 <Pressable className="flex-row items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5">

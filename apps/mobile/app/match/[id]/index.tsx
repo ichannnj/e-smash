@@ -250,24 +250,24 @@ export default function LiveScoreboardScreen() {
           </Text>
         </View>
 
-        <View className="gap-2.5 md:flex-row">
-          <Pressable
-            disabled={busy || currentSeq === 0 || match?.status === "COMPLETED"}
-            onPress={() =>
-              runAction(() =>
-                apiFetch(`/matches/${matchId}/undo`, {
-                  method: "POST",
-                  body: JSON.stringify({ expectedSequence: currentSeq }),
-                }),
-              )
-            }
-            className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#6B2133] bg-[#2A1219] py-3.5 md:flex-1"
-          >
-            <RotateCcw size={15} color="#F87171" />
-            <Text className="text-sm font-bold text-[#F87171]">Undo Last Point</Text>
-          </Pressable>
+        {isUmpire ? (
+          <View className="gap-2.5 md:flex-row">
+            <Pressable
+              disabled={busy || currentSeq === 0 || match?.status === "COMPLETED"}
+              onPress={() =>
+                runAction(() =>
+                  apiFetch(`/matches/${matchId}/undo`, {
+                    method: "POST",
+                    body: JSON.stringify({ expectedSequence: currentSeq }),
+                  }),
+                )
+              }
+              className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#6B2133] bg-[#2A1219] py-3.5 md:flex-1"
+            >
+              <RotateCcw size={15} color="#F87171" />
+              <Text className="text-sm font-bold text-[#F87171]">Undo Last Point</Text>
+            </Pressable>
 
-          {isUmpire ? (
             <Pressable
               disabled={busy}
               onPress={() =>
@@ -284,11 +284,15 @@ export default function LiveScoreboardScreen() {
               <Unlock size={15} color="#8E9BB0" />
               <Text className="text-sm font-bold text-white">Release Umpire</Text>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </View>
 
-      <Modal visible={match?.status === "PENDING_CONFIRM"} transparent animationType="slide">
+      <Modal
+        visible={isUmpire && match?.status === "PENDING_CONFIRM"}
+        transparent
+        animationType="slide"
+      >
         <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
           <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-3 md:rounded-3xl md:border md:p-6">
             <View className="h-1 w-10 self-center rounded-full bg-[#334155] md:hidden" />

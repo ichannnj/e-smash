@@ -55,6 +55,7 @@ export function setRoomSocketToken(token: string | null): void {
 export function disconnectRoomSocket(): void {
   activeRoomId = null;
   if (socket) {
+    socket.removeAllListeners();
     socket.disconnect();
     socket = null;
   }
