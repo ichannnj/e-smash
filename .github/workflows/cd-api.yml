@@ -22,6 +22,9 @@ jobs:
   build-and-deploy-api:
     name: Build & Publish API Image
     runs-on: ubuntu-latest
+    env:
+      HAS_DIRECT_URL: ${{ secrets.DIRECT_URL != '' }}
+      HAS_DEPLOY_WEBHOOK: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,18 +61,28 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Setup pnpm for migrations (when DIRECT_URL secret is configured)
+        if: env.HAS_DIRECT_URL == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js for migrations (when DIRECT_URL secret is configured)
+        if: env.HAS_DIRECT_URL == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
       - name: Run Prisma migrations (when DIRECT_URL secret is configured)
-        if: ${{ secrets.DIRECT_URL != '' }}
+        if: env.HAS_DIRECT_URL == 'true'
         env:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL || secrets.DIRECT_URL }}
         run: |
-          corepack enable
           pnpm install --frozen-lockfile
           pnpm --filter api exec prisma migrate deploy
 
       - name: Trigger environment deploy webhook (when configured)
-        if: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
+        if: env.HAS_DEPLOY_WEBHOOK == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
           ENV_NAME: ${{ steps.env.outputs.name }}
@@ -80,6 +93,6 @@ jobs:
             -d "{\"environment\":\"$ENV_NAME\",\"image\":\"ghcr.io/${{ github.repository_owner }}/e-smash-api:$IMAGE_TAG\"}"
 
       - name: Notice when cloud deploy secrets are not yet provisioned
-        if: ${{ secrets.DIRECT_URL == '' || secrets.API_DEPLOY_WEBHOOK_URL == '' }}
+        if: env.HAS_DIRECT_URL != 'true' || env.HAS_DEPLOY_WEBHOOK != 'true'
         run: |
           echo "::notice::GHCR image pushed for '${{ steps.env.outputs.name }}'. Configure DIRECT_URL and API_DEPLOY_WEBHOOK_URL secrets to enable automated DB migrations and hosting rollout."
