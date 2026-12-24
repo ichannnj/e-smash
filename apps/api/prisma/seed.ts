@@ -1,11 +1,12 @@
-import { PrismaClient, SkillTier } from "@prisma/client";
+import { ParticipantQueueStatus, PrismaClient, SkillTier } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 function parseEnvironmentArg(argv: string[]): string {
   const idx = argv.indexOf("--environment");
-  if (idx !== -1 && argv[idx + 1]) {
-    return argv[idx + 1].trim().toLowerCase();
+  const envArg = idx !== -1 ? argv[idx + 1] : undefined;
+  if (envArg) {
+    return envArg.trim().toLowerCase();
   }
   return (process.env.SEED_ENV ?? process.env.NODE_ENV ?? "development").toLowerCase();
 }
@@ -60,6 +61,9 @@ async function seedStaging(): Promise<void> {
   }
 
   const host = users[0];
+  if (!host) {
+    throw new Error("QA host user could not be seeded");
+  }
 
   const club = await prisma.club.upsert({
     where: { inviteCode: "QACLUB" },
@@ -68,7 +72,7 @@ async function seedStaging(): Promise<void> {
       name: "ESmash QA Club",
       inviteCode: "QACLUB",
       visibility: "PUBLIC",
-      createdById: host.id,
+      createdByUserId: host.id,
       members: {
         create: {
           userId: host.id,
@@ -89,7 +93,7 @@ async function seedStaging(): Promise<void> {
       status: "OPEN",
       isRanked: true,
       clubId: club.id,
-      createdById: host.id,
+      hostUserId: host.id,
       courts: {
         create: [
           { label: "Court 1", sortOrder: 1 },
@@ -100,7 +104,7 @@ async function seedStaging(): Promise<void> {
         create: users.map((u, idx) => ({
           userId: u.id,
           role: idx === 0 ? "HOST_QM" : "PLAYER",
-          queueStatus: "QUEUED",
+          queueStatus: ParticipantQueueStatus.WAITING,
         })),
       },
     },
