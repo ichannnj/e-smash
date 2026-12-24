@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { LeaderboardEntry, RoomSummary, SessionLeaderboardEntry } from "@esmash/shared";
+import { LeaderboardShareModal } from "../../src/components/LeaderboardShareModal";
 import { PlayerAvatar } from "../../src/components/LoginArtwork";
 import { apiFetch } from "../../src/lib/api";
+import { PlayerSearchTrie } from "../../src/lib/playerSearchTrie";
+import { useAuthStore } from "../../src/stores/authStore";
 
 function getWeekBadge(): string {
   const now = new Date();
@@ -24,10 +27,14 @@ interface DisplayRow {
   rating: number;
   subtitle: string;
   isGuest?: boolean;
+  isMe?: boolean;
 }
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
+  const currentUser = useAuthStore((s) => s.user);
+  const [search, setSearch] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const { roomId: initialRoomId } = useLocalSearchParams<{ roomId?: string }>();
   const [tab, setTab] = useState<"weekly" | "session">(initialRoomId ? "session" : "weekly");
   const [selectedRoomId, setSelectedRoomId] = useState(initialRoomId ?? "");
@@ -71,6 +78,7 @@ export default function LeaderboardsScreen() {
     name: entry.user?.displayName ?? "Player",
     rating: entry.user?.doublesRating ?? 1200,
     subtitle: `${entry.wins} wins`,
+    isMe: Boolean(currentUser?.id && entry.userId === currentUser.id),
   }));
   const sessionRows: DisplayRow[] = (sessionQuery.data ?? []).map((entry) => ({
     key: entry.participantId,
@@ -79,9 +87,24 @@ export default function LeaderboardsScreen() {
     rating: entry.effectiveRating,
     subtitle: `${entry.wins}W · ${entry.losses}L · ${entry.gamesPlayed} games`,
     isGuest: entry.isGuest,
+    isMe: Boolean(
+      !entry.isGuest &&
+      ((currentUser?.id && entry.userId === currentUser.id) ||
+        (currentUser?.displayName && entry.displayName === currentUser.displayName)),
+    ),
   }));
 
-  const entries = tab === "weekly" ? weeklyRows : sessionRows;
+  const allEntries = tab === "weekly" ? weeklyRows : sessionRows;
+  const myEntry = allEntries.find((e) => e.isMe) ?? null;
+  const searchTrie = useMemo(() => {
+    const trie = new PlayerSearchTrie<DisplayRow>();
+    for (const entry of allEntries) {
+      trie.insert(entry.name, entry);
+    }
+    return trie;
+  }, [allEntries]);
+  const normalizedSearch = search.trim().toLowerCase();
+  const entries = normalizedSearch ? searchTrie.search(normalizedSearch) : allEntries;
   const first = entries[0];
   const second = entries[1];
   const third = entries[2];
@@ -186,12 +209,30 @@ export default function LeaderboardsScreen() {
               ? "Weekly Global · Doubles"
               : `Session Live · ${selectedRoom?.name ?? "Doubles"}`}
           </Text>
-          <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#A3E635]">
-              {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
-            </Text>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => setShareOpen(true)}
+              className="rounded-md border border-[#10B981]/40 bg-[#0C261D] px-2.5 py-1"
+            >
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
+                Share
+              </Text>
+            </Pressable>
+            <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#A3E635]">
+                {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
+              </Text>
+            </View>
           </View>
         </View>
+
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search player..."
+          placeholderTextColor="#475569"
+          className="rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5 text-sm text-white"
+        />
 
         {error ? (
           <View className="items-center rounded-2xl border border-rose-500/30 p-6">
@@ -202,8 +243,19 @@ export default function LeaderboardsScreen() {
         ) : entries.length > 0 ? (
           <View className="flex-row items-end gap-2.5 md:gap-4">
             {second ? (
-              <View className="flex-1 items-center gap-1.5 rounded-2xl border border-[#1E293B] bg-[#0F1623] p-3.5 md:p-5">
-                <Text className="text-xs font-bold text-[#10B981]">#2</Text>
+              <View
+                className={`flex-1 items-center gap-1.5 rounded-2xl border p-3.5 md:p-5 ${
+                  second.isMe ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#0F1623]"
+                }`}
+              >
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-xs font-bold text-[#10B981]">#2</Text>
+                  {second.isMe ? (
+                    <Text className="rounded bg-[#10B981] px-1.5 py-0.5 text-[9px] font-black text-[#04120D]">
+                      YOU
+                    </Text>
+                  ) : null}
+                </View>
                 <PlayerAvatar size={44} />
                 <Text className="mt-1 text-sm font-bold text-white md:text-base" numberOfLines={1}>
                   {second.name}
@@ -216,8 +268,19 @@ export default function LeaderboardsScreen() {
             ) : null}
 
             {first ? (
-              <View className="flex-1 items-center gap-1.5 rounded-2xl border border-[#4A3718] bg-[#1D1710] px-3.5 py-5 md:px-5 md:py-7">
-                <Text className="text-xs font-bold text-[#F59E0B]">#1</Text>
+              <View
+                className={`flex-1 items-center gap-1.5 rounded-2xl border px-3.5 py-5 md:px-5 md:py-7 ${
+                  first.isMe ? "border-[#10B981] bg-[#0C261D]" : "border-[#4A3718] bg-[#1D1710]"
+                }`}
+              >
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-xs font-bold text-[#F59E0B]">#1</Text>
+                  {first.isMe ? (
+                    <Text className="rounded bg-[#10B981] px-1.5 py-0.5 text-[9px] font-black text-[#04120D]">
+                      YOU
+                    </Text>
+                  ) : null}
+                </View>
                 <PlayerAvatar size={50} />
                 <Text className="mt-1 text-base font-bold text-white md:text-lg" numberOfLines={1}>
                   {first.name}
@@ -230,8 +293,19 @@ export default function LeaderboardsScreen() {
             ) : null}
 
             {third ? (
-              <View className="flex-1 items-center gap-1.5 rounded-2xl border border-[#1E293B] bg-[#0F1623] p-3.5 md:p-5">
-                <Text className="text-xs font-bold text-[#8E9BB0]">#3</Text>
+              <View
+                className={`flex-1 items-center gap-1.5 rounded-2xl border p-3.5 md:p-5 ${
+                  third.isMe ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#0F1623]"
+                }`}
+              >
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-xs font-bold text-[#8E9BB0]">#3</Text>
+                  {third.isMe ? (
+                    <Text className="rounded bg-[#10B981] px-1.5 py-0.5 text-[9px] font-black text-[#04120D]">
+                      YOU
+                    </Text>
+                  ) : null}
+                </View>
                 <PlayerAvatar size={44} />
                 <Text className="mt-1 text-sm font-bold text-white md:text-base" numberOfLines={1}>
                   {third.name}
@@ -302,6 +376,19 @@ export default function LeaderboardsScreen() {
           </View>
         ) : null}
       </View>
+      <LeaderboardShareModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={
+          tab === "weekly"
+            ? `Weekly Global · ${getWeekBadge()}`
+            : `Session Live · ${selectedRoom?.name ?? "Room"}`
+        }
+        playerName={myEntry?.name ?? currentUser?.displayName ?? "Player"}
+        rank={myEntry?.rank ?? null}
+        rating={myEntry?.rating ?? currentUser?.doublesRating ?? 1200}
+        subtitle={myEntry?.subtitle ?? "ESmash Competitor"}
+      />
     </ScrollView>
   );
 }

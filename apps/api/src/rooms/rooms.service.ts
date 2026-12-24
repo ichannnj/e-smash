@@ -38,6 +38,15 @@ export interface CreateRoomInput {
   clubId?: string;
 }
 
+export interface UpdateRoomInput {
+  name?: string;
+  venueName?: string | null;
+  visibility?: RoomVisibility;
+  defaultFormat?: MatchFormat;
+  preferredType?: MatchType;
+  allowMixedModes?: boolean;
+}
+
 @Injectable()
 export class RoomsService {
   private readonly courtService: RoomCourtService;
@@ -61,10 +70,7 @@ export class RoomsService {
     return this.prisma.room.findMany({
       where: {
         status: { in: [RoomStatus.OPEN, RoomStatus.ACTIVE] },
-        OR: [
-          { visibility: RoomVisibility.PUBLIC },
-          { participants: { some: { userId: user.id } } },
-        ],
+        participants: { some: { userId: user.id } },
       },
       include: {
         _count: { select: { courts: true, participants: true } },
@@ -176,6 +182,29 @@ export class RoomsService {
 
   addGuest(roomId: string, supabaseAuthId: string, input: AddGuestInput) {
     return this.guestsService.addGuest(roomId, supabaseAuthId, input);
+  }
+
+  async updateRoom(roomId: string, requesterUserId: string, input: UpdateRoomInput) {
+    const requester = await requireRoomParticipant(this.prisma, roomId, requesterUserId);
+    if (requester.role !== ParticipantRole.HOST_QM && requester.role !== ParticipantRole.CO_QM) {
+      throw new ForbiddenException("Only HOST_QM or CO_QM can edit room settings");
+    }
+
+    await this.prisma.room.update({
+      where: { id: roomId },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.venueName !== undefined ? { venueName: input.venueName } : {}),
+        ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+        ...(input.defaultFormat !== undefined ? { defaultFormat: input.defaultFormat } : {}),
+        ...(input.preferredType !== undefined ? { preferredType: input.preferredType } : {}),
+        ...(input.allowMixedModes !== undefined ? { allowMixedModes: input.allowMixedModes } : {}),
+      },
+    });
+
+    const snapshot = await this.getRoomSnapshot(roomId);
+    this.gateway.emitRoomSnapshot(roomId, snapshot);
+    return snapshot;
   }
 
   async endRoom(roomId: string, requesterUserId: string) {
