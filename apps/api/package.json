@@ -9,7 +9,12 @@
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "prisma:status": "prisma migrate status",
+    "prisma:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.ts"
   },
   "dependencies": {
     "@esmash/shared": "workspace:*",
@@ -38,6 +43,7 @@
     "socket.io-client": "^4.8.4",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.6",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.2"
   }
 }

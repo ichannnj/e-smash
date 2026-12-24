@@ -6,6 +6,8 @@ on:
     paths:
       - "apps/mobile/**"
       - "packages/shared/**"
+      - "tests/e2e-web/**"
+      - "playwright.config.ts"
       - "pnpm-lock.yaml"
       - ".github/workflows/cd-mobile-web.yml"
   workflow_dispatch:
@@ -18,9 +20,30 @@ permissions:
   contents: read
 
 jobs:
-  export-and-publish:
-    name: Export Web & Publish EAS Channel
+  prepare:
+    name: Resolve Environment & Channel
     runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.channel.outputs.name }}
+      env_name: ${{ steps.channel.outputs.env_name }}
+    steps:
+      - name: Resolve EAS channel & GitHub Environment
+        id: channel
+        run: |
+          case "${{ github.ref_name }}" in
+            main)           CH="production";     ENV_NAME="production" ;;
+            pre-production) CH="pre-production"; ENV_NAME="pre-production" ;;
+            staging)        CH="staging";        ENV_NAME="staging" ;;
+            *)              CH="development";    ENV_NAME="development" ;;
+          esac
+          echo "name=$CH" >> "$GITHUB_OUTPUT"
+          echo "env_name=$ENV_NAME" >> "$GITHUB_OUTPUT"
+
+  export-smoke-and-publish:
+    name: Export Web, Playwright @smoke & EAS Update
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: ${{ needs.prepare.outputs.env_name }}
     env:
       EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'http://localhost:3000' }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
@@ -37,17 +60,6 @@ jobs:
           node-version: "24"
           cache: "pnpm"
 
-      - name: Resolve EAS channel
-        id: channel
-        run: |
-          case "${{ github.ref_name }}" in
-            main)           CH="production" ;;
-            pre-production) CH="pre-production" ;;
-            staging)        CH="staging" ;;
-            *)              CH="development" ;;
-          esac
-          echo "name=$CH" >> "$GITHUB_OUTPUT"
-
       - name: Install dependencies & build shared package
         run: |
           pnpm install --frozen-lockfile
@@ -59,25 +71,48 @@ jobs:
       - name: Upload Expo Web build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: expo-web-${{ steps.channel.outputs.name }}
+          name: expo-web-${{ needs.prepare.outputs.channel }}
           path: apps/mobile/dist-web
           retention-days: 7
 
-      - name: Publish EAS Update (when EXPO_TOKEN is configured)
+      - name: Install Playwright Chromium & run @smoke suite
+        env:
+          BASE_URL: ${{ vars.WEB_BASE_URL || '' }}
+          API_URL: ${{ vars.API_URL || '' }}
+        run: |
+          npx playwright install chromium --with-deps
+          npx playwright test --grep "@smoke"
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ needs.prepare.outputs.channel }}
+          path: playwright-report
+          retention-days: 7
+
+      - name: Setup EAS CLI (when EXPO_TOKEN is configured)
         if: env.HAS_EXPO_TOKEN == 'true'
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Push OTA update to environment channel
+      - name: Publish or republish EAS Update
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: apps/mobile
         env:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-        run: npx eas-cli update --branch "${{ steps.channel.outputs.name }}" --non-interactive --message "$COMMIT_MESSAGE"
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+        run: |
+          if [[ "$CHANNEL" == "production" ]]; then
+            npx eas-cli update:republish --source-branch pre-production --destination-channel production --non-interactive || \
+              npx eas-cli update --branch production --non-interactive --message "$COMMIT_MESSAGE"
+          else
+            npx eas-cli update --branch "$CHANNEL" --non-interactive --message "$COMMIT_MESSAGE"
+          fi
 
       - name: Notice when EXPO_TOKEN is not yet provisioned
         if: env.HAS_EXPO_TOKEN != 'true'
         run: |
-          echo "::notice::Expo Web exported cleanly for '${{ steps.channel.outputs.name }}'. Add EXPO_TOKEN secret to enable automated EAS Updates."
+          echo "::notice::Expo Web exported & Playwright @smoke passed for '${{ needs.prepare.outputs.channel }}'. Add EXPO_TOKEN secret to enable automated EAS Updates."
