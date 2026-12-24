@@ -131,3 +131,22 @@ export interface HeadToHeadEntry {
   lastMatchId: string | null;
   lastPlayedAt: string | null;
 }
+
+export interface ClubLeaderboardEntry {
+  rank: number;
+  clubMemberId: string;
+  clubId: string;
+  userId: string;
+  role: "OWNER" | "ADMIN" | "MEMBER";
+  status: "ACTIVE" | "LEFT";
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  clubSinglesRating: number;
+  clubDoublesRating: number;
+  user: UserSummary | null;
+}
+
+export interface ClubHeadToHeadEntry extends HeadToHeadEntry {
+  clubId: string;
+}

@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, Play, Plus } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../src/lib/api";
+import { ClubStatsPanels } from "../../src/components/ClubStatsPanels";
 
 interface ClubMemberItem {
   id: string;
@@ -202,6 +203,8 @@ export default function ClubDetailScreen() {
               ))
             )}
           </View>
+
+          <ClubStatsPanels clubId={club.id} />
 
           <View className="gap-2">
             <Text className="text-sm font-bold text-white">Members ({club.members.length})</Text>
