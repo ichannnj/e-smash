@@ -34,6 +34,20 @@ export class QueueController {
     return this.queueService.generateUpNext(roomId, user.supabaseAuthId, dto.matchType);
   }
 
+  @Post("manual")
+  manualUpNext(
+    @Param("roomId") roomId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body()
+    body: {
+      matchType: "SINGLES" | "DOUBLES";
+      team1ParticipantIds: string[];
+      team2ParticipantIds: string[];
+    },
+  ) {
+    return this.queueService.manualUpNext(roomId, user.supabaseAuthId, body);
+  }
+
   @Patch("up-next/:matchId")
   overrideUpNext(
     @Param("roomId") roomId: string,

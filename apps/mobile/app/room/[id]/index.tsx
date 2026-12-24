@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Copy, Plus } from "lucide-react-native";
+import { ChevronLeft, Copy, Plus, Settings } from "lucide-react-native";
 import type { MatchView, RoomSnapshot, SessionLeaderboardEntry } from "@esmash/shared";
 import { RoomQueueSection } from "../../../src/components/RoomQueueSection";
+import { RoomManualQueueModal } from "../../../src/components/RoomManualQueueModal";
+import { RoomSettingsModal } from "../../../src/components/RoomSettingsModal";
 import { RoomUpNextCard } from "../../../src/components/RoomUpNextCard";
 import { apiFetch } from "../../../src/lib/api";
 import { connectRoomSocket } from "../../../src/sockets/roomSocket";
@@ -25,6 +27,8 @@ export default function RoomLobbyScreen() {
   const { snapshot, isConnected, setSnapshot } = useRoomStore();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [manualQueueOpen, setManualQueueOpen] = useState(false);
 
   const roomQuery = useQuery({
     queryKey: ["room", roomId],
@@ -155,6 +159,33 @@ export default function RoomLobbyScreen() {
               </View>
               {isQm ? (
                 <View className="flex-row items-center gap-2">
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => setSettingsOpen(true)}
+                    className="flex-row items-center gap-1 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3 py-2"
+                  >
+                    <Settings size={13} color="#94A3B8" />
+                    <Text className="text-xs font-bold text-[#94A3B8]">Settings</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() =>
+                      runAction(() =>
+                        apiFetch(`/rooms/${roomId}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({
+                            preferredType:
+                              snapshot?.preferredType === "DOUBLES" ? "SINGLES" : "DOUBLES",
+                          }),
+                        }),
+                      )
+                    }
+                    className="rounded-xl border border-[#1E293B] bg-[#0F1623] px-3 py-2"
+                  >
+                    <Text className="text-xs font-bold text-[#94A3B8]">
+                      {snapshot?.preferredType === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
+                    </Text>
+                  </Pressable>
                   <Pressable
                     disabled={busy}
                     onPress={() =>
@@ -303,6 +334,7 @@ export default function RoomLobbyScreen() {
               isQm={isQm}
               busy={busy}
               runAction={runAction}
+              onManualQueue={() => setManualQueueOpen(true)}
             />
 
             {(leaderboardQuery.data?.length ?? 0) > 0 ? (
@@ -343,6 +375,37 @@ export default function RoomLobbyScreen() {
           </View>
         </View>
       </View>
+
+      <RoomSettingsModal
+        visible={settingsOpen}
+        busy={busy}
+        room={snapshot}
+        onClose={() => setSettingsOpen(false)}
+        onSave={async (patch) => {
+          await runAction(async () => {
+            await apiFetch(`/rooms/${roomId}`, {
+              method: "PATCH",
+              body: JSON.stringify(patch),
+            });
+            setSettingsOpen(false);
+          });
+        }}
+      />
+      <RoomManualQueueModal
+        visible={manualQueueOpen}
+        busy={busy}
+        room={snapshot}
+        onClose={() => setManualQueueOpen(false)}
+        onSubmit={async (payload) => {
+          await runAction(async () => {
+            await apiFetch(`/rooms/${roomId}/queue/manual`, {
+              method: "POST",
+              body: JSON.stringify(payload),
+            });
+            setManualQueueOpen(false);
+          });
+        }}
+      />
     </ScrollView>
   );
 }

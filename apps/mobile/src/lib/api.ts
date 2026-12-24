@@ -28,7 +28,7 @@ async function sendRequest(
   token: string | null,
 ): Promise<Response> {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(options.headers as Record<string, string> | undefined),
   };
   if (token) {

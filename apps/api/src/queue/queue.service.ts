@@ -4,13 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import {
-  MatchFormat,
-  MatchStatus,
-  MatchType,
-  ParticipantQueueStatus,
-  ParticipantRole,
-} from "@prisma/client";
+import { MatchStatus, MatchType, ParticipantQueueStatus, ParticipantRole } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
 import { RoomsService } from "../rooms/rooms.service";
@@ -149,7 +143,7 @@ export class QueueService {
         data: {
           roomId,
           matchType,
-          format: MatchFormat.SINGLE_SET_21,
+          format: room.defaultFormat,
           status: MatchStatus.UP_NEXT,
           players: {
             create: [
@@ -180,6 +174,109 @@ export class QueueService {
     });
 
     await this.broadcastSnapshot(roomId);
+    return match;
+  }
+
+  async manualUpNext(
+    roomId: string,
+    actorAuthId: string,
+    input: {
+      matchType: MatchType;
+      team1ParticipantIds: string[];
+      team2ParticipantIds: string[];
+    },
+  ) {
+    await this.requireQm(roomId, actorAuthId);
+    const room = await this.prisma.room.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new NotFoundException("Room not found");
+    }
+
+    const expectedPerTeam = input.matchType === MatchType.DOUBLES ? 2 : 1;
+    if (
+      input.team1ParticipantIds.length !== expectedPerTeam ||
+      input.team2ParticipantIds.length !== expectedPerTeam
+    ) {
+      throw new BadRequestException(
+        `${input.matchType} requires ${expectedPerTeam} player(s) per team`,
+      );
+    }
+
+    const allIds = [...input.team1ParticipantIds, ...input.team2ParticipantIds];
+    if (new Set(allIds).size !== allIds.length) {
+      throw new BadRequestException("Players must be distinct across both teams");
+    }
+
+    const participants = await this.prisma.roomParticipant.findMany({
+      where: {
+        roomId,
+        id: { in: allIds },
+        queueStatus: ParticipantQueueStatus.WAITING,
+      },
+      include: { user: true },
+    });
+
+    if (participants.length !== allIds.length) {
+      throw new BadRequestException("All selected players must be active in this room");
+    }
+
+    const byId = new Map(participants.map((p) => [p.id, p]));
+    const ratingFor = (p: (typeof participants)[number]) =>
+      p.user
+        ? input.matchType === MatchType.DOUBLES
+          ? p.user.doublesRating
+          : p.user.singlesRating
+        : 1200;
+
+    const match = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.match.create({
+        data: {
+          roomId,
+          matchType: input.matchType,
+          format: room.defaultFormat,
+          status: MatchStatus.UP_NEXT,
+          players: {
+            create: [
+              ...input.team1ParticipantIds.map((pid) => {
+                const p = byId.get(pid)!;
+                return {
+                  userId: p.userId,
+                  participantId: p.id,
+                  ratingBefore: ratingFor(p),
+                  team: 1,
+                };
+              }),
+              ...input.team2ParticipantIds.map((pid) => {
+                const p = byId.get(pid)!;
+                return {
+                  userId: p.userId,
+                  participantId: p.id,
+                  ratingBefore: ratingFor(p),
+                  team: 2,
+                };
+              }),
+            ],
+          },
+        },
+        include: {
+          players: {
+            include: {
+              user: { select: { id: true, displayName: true, username: true } },
+            },
+          },
+        },
+      });
+
+      await tx.roomParticipant.updateMany({
+        where: { id: { in: allIds } },
+        data: { queueStatus: ParticipantQueueStatus.ON_DECK },
+      });
+
+      return created;
+    });
+
+    const snapshot = await this.roomsService.getRoomSnapshot(roomId);
+    this.roomsGateway.emitRoomSnapshot(roomId, snapshot);
     return match;
   }
 
