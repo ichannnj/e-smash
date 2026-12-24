@@ -37,7 +37,7 @@
 2. **Spec & Ticket:** Author specs with `/to-spec`, slice into vertical tickets with `/to-tickets`, and triage with `/triage`.
 3. **Branch from `dev`:** Pull `dev` and create `feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `chore/<issue>-<slug>`, `docs/<issue>-<slug>`, or `test/<issue>-<slug>`. Reserve `hotfix/*` for urgent fixes from `main`.
 4. **Implement (TDD & Deep Modules):** Build vertical slices with `/tdd` and `/codebase-design`. Load domain skills only when relevant (`esmash-realtime-locking` + `redis-patterns`, `prisma-*` + `supabase-postgres-best-practices`, or `expo-*`).
-5. **Verify & Review:** Run `pnpm verify:ci` (and `pnpm test:e2e` if backend), run `/code-review`, and open a PR to `dev` using `/pr` (`Closes #<issue>`).
+5. **Verify & Review:** Run `pnpm verify:ci` (and `pnpm test:e2e` if backend), format commit messages as Conventional Commits (`type(scope): subject`, e.g., `feat(mobile): ...`, `fix:`, `chore:`) so `.husky/commit-msg` (`commitlint`) passes, run `/code-review`, and open a PR to `dev` using `/pr` (`Closes #<issue>`).
 6. **Promote:** Follow `esmash-release-promotion` (`dev` → `staging` → `pre-production` → `main`), back-merging `hotfix/*` down to `dev`.
 
 ---
