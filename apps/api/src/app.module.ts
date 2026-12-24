@@ -8,6 +8,7 @@ import { RoomsModule } from "./rooms/rooms.module";
 import { QueueModule } from "./queue/queue.module";
 import { MatchesModule } from "./matches/matches.module";
 import { StatsModule } from "./stats/stats.module";
+import { ClubsModule } from "./clubs/clubs.module";
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { StatsModule } from "./stats/stats.module";
     QueueModule,
     MatchesModule,
     StatsModule,
+    ClubsModule,
   ],
 })
 export class AppModule {}
