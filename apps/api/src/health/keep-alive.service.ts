@@ -54,7 +54,7 @@ export class KeepAliveService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const target = `${publicUrl.replace(/\/$/, "")}/health`;
+      const target = `${publicUrl.replace(/\/$/, "")}/health/live`;
       await fetch(target, { signal: AbortSignal.timeout(5000) });
     } catch (error) {
       this.logger.warn(`HTTP keep-alive failed: ${String(error)}`);
