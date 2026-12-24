@@ -3,6 +3,9 @@
     "name": "ESmash",
     "slug": "e-smash",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "scheme": "esmash",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

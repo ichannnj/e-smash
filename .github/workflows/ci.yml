@@ -138,10 +138,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Prisma client & push test schema
+      - name: Generate Prisma client, verify migration diff & deploy
         run: |
           pnpm --filter api exec prisma generate
-          pnpm --filter api exec prisma db push
+          PGPASSWORD=postgres psql -h localhost -U postgres -d esmash_test -c "CREATE DATABASE esmash_shadow;"
+          pnpm --filter api exec prisma migrate diff \
+            --from-migrations ./prisma/migrations \
+            --to-schema-datamodel ./prisma/schema.prisma \
+            --shadow-database-url postgresql://postgres:postgres@localhost:5432/esmash_shadow \
+            --exit-code
+          pnpm --filter api exec prisma migrate deploy
 
       - name: Build shared package & run API E2E tests
         run: |
