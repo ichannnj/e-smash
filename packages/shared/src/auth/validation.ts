@@ -101,9 +101,12 @@ export function canonicalizeDisplayName(raw: string): CanonicalizeResult<string>
     return { ok: false, error: "Display name is required" };
   }
 
-  // eslint-disable-next-line no-control-regex
-  const cleaned = raw
-    .replace(/[\x00-\x1F\x7F]/g, "")
+  const cleaned = [...raw]
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join("")
     .replace(/\s+/g, " ")
     .trim();
 
