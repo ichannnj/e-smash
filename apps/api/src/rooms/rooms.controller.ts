@@ -67,4 +67,9 @@ export class RoomsController {
   endRoom(@Param("id") roomId: string, @CurrentAuthUser() user: AuthUser) {
     return this.roomsService.endRoom(roomId, user.supabaseAuthId);
   }
+
+  @Post(":id/leave")
+  leaveRoom(@Param("id") roomId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.leaveRoom(roomId, user.supabaseAuthId);
+  }
 }

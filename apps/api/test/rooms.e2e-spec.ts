@@ -250,4 +250,175 @@ describe("Rooms (e2e)", () => {
     await prisma.match.deleteMany({ where: { roomId: room.id } });
     await prisma.room.delete({ where: { id: room.id } });
   });
+
+  it("handles mid-session leave, rejoin, ON_DECK cancellation, PLAYING rejection, and HOST_QM CO_QM guard", async () => {
+    const hostToken = signTestJwt(hostAuthId, jwtSecret);
+    const playerToken = signTestJwt(playerAuthId, jwtSecret);
+
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { name: "Leave & Rejoin Room", preferredType: "SINGLES" },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const room = createRes.json();
+
+    // Player joins
+    const joinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${playerToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(joinRes.statusCode).toBe(201);
+
+    const playerParticipant = joinRes
+      .json()
+      .participants.find(
+        (p: { user: { id: string } }) => p.user.id !== room.participants[0].user.id,
+      );
+    const hostUserId = room.participants[0].user.id;
+    const playerUserId = playerParticipant.user.id;
+
+    // Seed session stats to verify preservation
+    await prisma.roomParticipant.update({
+      where: { id: playerParticipant.id },
+      data: { gamesPlayed: 3, sessionWins: 2, sessionLosses: 1 },
+    });
+
+    // 1. HOST_QM cannot leave without an active CO_QM
+    const hostLeaveBlocked = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${hostToken}` },
+    });
+    expect(hostLeaveBlocked.statusCode).toBe(400);
+
+    // 2. Player leaves while WAITING -> LEFT, stats preserved
+    const playerLeaveRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    expect(playerLeaveRes.statusCode).toBe(201);
+    const leftParticipant = playerLeaveRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === playerUserId);
+    expect(leftParticipant.queueStatus).toBe("LEFT");
+    expect(leftParticipant.gamesPlayed).toBe(3);
+    expect(leftParticipant.sessionWins).toBe(2);
+    expect(leftParticipant.sessionLosses).toBe(1);
+
+    // 3. Player rejoins -> WAITING with updated queuedSince, stats preserved
+    const rejoinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${playerToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(rejoinRes.statusCode).toBe(201);
+    const rejoinedParticipant = rejoinRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === playerUserId);
+    expect(rejoinedParticipant.queueStatus).toBe("WAITING");
+    expect(rejoinedParticipant.gamesPlayed).toBe(3);
+    expect(rejoinedParticipant.sessionWins).toBe(2);
+    expect(rejoinedParticipant.sessionLosses).toBe(1);
+    expect(new Date(rejoinedParticipant.queuedSince).getTime()).toBeGreaterThanOrEqual(
+      new Date(leftParticipant.queuedSince).getTime(),
+    );
+
+    // 4. Leaving while ON_DECK cancels UP_NEXT match and restores other player to WAITING
+    const hostParticipant = rejoinRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === hostUserId);
+    const originalHostQueuedSince = hostParticipant.queuedSince;
+
+    const upNextMatch = await prisma.match.create({
+      data: {
+        roomId: room.id,
+        matchType: "SINGLES",
+        format: "SINGLE_SET_21",
+        status: "UP_NEXT",
+        players: {
+          create: [
+            { userId: hostUserId, participantId: hostParticipant.id, team: 1, ratingBefore: 1200 },
+            {
+              userId: playerUserId,
+              participantId: playerParticipant.id,
+              team: 2,
+              ratingBefore: 1200,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.roomParticipant.updateMany({
+      where: { roomId: room.id },
+      data: { queueStatus: "ON_DECK" },
+    });
+
+    const onDeckLeaveRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    expect(onDeckLeaveRes.statusCode).toBe(201);
+
+    const cancelledMatch = await prisma.match.findUnique({ where: { id: upNextMatch.id } });
+    expect(cancelledMatch?.status).toBe("CANCELLED");
+
+    const restoredHost = onDeckLeaveRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === hostUserId);
+    expect(restoredHost.queueStatus).toBe("WAITING");
+    expect(restoredHost.queuedSince).toBe(originalHostQueuedSince);
+
+    // 5. Leaving while PLAYING is rejected
+    await prisma.roomParticipant.update({
+      where: { id: hostParticipant.id },
+      data: { queueStatus: "PLAYING" },
+    });
+    const playingLeaveRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${hostToken}` },
+    });
+    expect(playingLeaveRes.statusCode).toBe(400);
+
+    // 6. Delegate CO_QM to player (after rejoin) -> HOST_QM can now leave
+    await prisma.roomParticipant.update({
+      where: { id: hostParticipant.id },
+      data: { queueStatus: "WAITING" },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${playerToken}` },
+      payload: { joinCode: room.code },
+    });
+    const delegateRes = await app.inject({
+      method: "PATCH",
+      url: `/rooms/${room.id}/participants/${playerParticipant.id}/role`,
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { role: "CO_QM" },
+    });
+    expect(delegateRes.statusCode).toBe(200);
+
+    const hostLeaveAllowed = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${hostToken}` },
+    });
+    expect(hostLeaveAllowed.statusCode).toBe(201);
+    const leftHost = hostLeaveAllowed
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === hostUserId);
+    expect(leftHost.queueStatus).toBe("LEFT");
+
+    await prisma.matchPlayer.deleteMany({ where: { match: { roomId: room.id } } });
+    await prisma.match.deleteMany({ where: { roomId: room.id } });
+    await prisma.room.delete({ where: { id: room.id } });
+  });
 });

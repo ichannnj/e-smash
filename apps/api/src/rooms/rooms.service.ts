@@ -135,6 +135,14 @@ export class RoomsService {
           effectiveRating,
         },
       });
+    } else if (existing.queueStatus === ParticipantQueueStatus.LEFT) {
+      await this.prisma.roomParticipant.update({
+        where: { id: existing.id },
+        data: {
+          queueStatus: ParticipantQueueStatus.WAITING,
+          queuedSince: new Date(),
+        },
+      });
     }
 
     const snapshot = await this.getRoomSnapshot(room.id);
@@ -294,6 +302,87 @@ export class RoomsService {
     await this.prisma.roomParticipant.update({
       where: { id: targetParticipantId },
       data: { role },
+    });
+
+    const snapshot = await this.getRoomSnapshot(roomId);
+    this.gateway.emitRoomSnapshot(roomId, snapshot);
+    return snapshot;
+  }
+
+  async leaveRoom(roomId: string, supabaseAuthId: string) {
+    const user = await this.requireUser(supabaseAuthId);
+    const room = await this.prisma.room.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new NotFoundException("Room not found");
+    }
+    if (room.status === RoomStatus.ENDED) {
+      throw new BadRequestException("Room has ended");
+    }
+
+    const participant = await this.prisma.roomParticipant.findUnique({
+      where: { roomId_userId: { roomId, userId: user.id } },
+    });
+    if (!participant) {
+      throw new NotFoundException("Not a participant in this room");
+    }
+    if (participant.queueStatus === ParticipantQueueStatus.LEFT) {
+      return this.getRoomSnapshot(roomId);
+    }
+    if (participant.queueStatus === ParticipantQueueStatus.PLAYING) {
+      throw new BadRequestException(
+        "Cannot leave while playing in a LIVE or PENDING_CONFIRM match until it completes or is cancelled by a Queuemaster",
+      );
+    }
+    if (participant.role === ParticipantRole.HOST_QM) {
+      const activeCoQm = await this.prisma.roomParticipant.findFirst({
+        where: {
+          roomId,
+          role: ParticipantRole.CO_QM,
+          queueStatus: { not: ParticipantQueueStatus.LEFT },
+          id: { not: participant.id },
+        },
+      });
+      if (!activeCoQm) {
+        throw new BadRequestException(
+          "HOST_QM cannot leave without an active CO_QM. Delegate a CO_QM or end the room first.",
+        );
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (participant.queueStatus === ParticipantQueueStatus.ON_DECK) {
+        const upNextMatches = await tx.match.findMany({
+          where: {
+            roomId,
+            status: MatchStatus.UP_NEXT,
+            players: { some: { userId: user.id } },
+          },
+          include: { players: true },
+        });
+
+        for (const match of upNextMatches) {
+          const otherParticipantIds = match.players
+            .map((p) => p.participantId)
+            .filter((pid) => pid !== participant.id);
+
+          if (otherParticipantIds.length > 0) {
+            await tx.roomParticipant.updateMany({
+              where: { id: { in: otherParticipantIds } },
+              data: { queueStatus: ParticipantQueueStatus.WAITING },
+            });
+          }
+
+          await tx.match.update({
+            where: { id: match.id },
+            data: { status: MatchStatus.CANCELLED },
+          });
+        }
+      }
+
+      await tx.roomParticipant.update({
+        where: { id: participant.id },
+        data: { queueStatus: ParticipantQueueStatus.LEFT },
+      });
     });
 
     const snapshot = await this.getRoomSnapshot(roomId);

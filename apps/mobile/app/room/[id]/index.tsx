@@ -76,6 +76,42 @@ export default function RoomLobbyScreen() {
         <View className="gap-3">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
+              {snapshot && snapshot.status !== "ENDED" ? (
+                !myParticipant || myParticipant.queueStatus === "LEFT" ? (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() =>
+                      runAction(async () => {
+                        const updated = await apiFetch<RoomSnapshot>("/rooms/join", {
+                          method: "POST",
+                          body: JSON.stringify({ joinCode: snapshot.code }),
+                        });
+                        setSnapshot(updated);
+                      })
+                    }
+                    className="rounded-xl bg-[#10B981] px-3 py-1.5"
+                  >
+                    <Text className="text-xs font-bold text-[#080C16]">
+                      {myParticipant?.queueStatus === "LEFT" ? "Rejoin Queue" : "Join Queue"}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() =>
+                      runAction(async () => {
+                        const updated = await apiFetch<RoomSnapshot>(`/rooms/${roomId}/leave`, {
+                          method: "POST",
+                        });
+                        setSnapshot(updated);
+                      })
+                    }
+                    className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 px-3 py-1.5"
+                  >
+                    <Text className="text-xs font-bold text-[#F87171]">Leave Queue</Text>
+                  </Pressable>
+                )
+              ) : null}
               <Pressable onPress={() => router.back()} className="rounded-xl p-1">
                 <ChevronLeft size={20} color="#F8FAFC" />
               </Pressable>
