@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/api/**"
       - "packages/shared/**"
+      - "tests/load/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/cd-api.yml"
   workflow_dispatch:
@@ -19,12 +20,12 @@ permissions:
   packages: write
 
 jobs:
-  build-and-deploy-api:
+  build-image:
     name: Build & Publish API Image
     runs-on: ubuntu-latest
-    env:
-      HAS_DIRECT_URL: ${{ secrets.DIRECT_URL != '' }}
-      HAS_DEPLOY_WEBHOOK: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
+    outputs:
+      tag: ${{ steps.env.outputs.tag }}
+      name: ${{ steps.env.outputs.name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,18 +62,225 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Setup pnpm for migrations (when DIRECT_URL secret is configured)
+  deploy-staging:
+    name: Deploy & QA Gate (staging)
+    needs: build-image
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: cd-api-staging
+      cancel-in-progress: false
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: esmash_staging
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d esmash_staging"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      HAS_HOSTED_TARGET: ${{ secrets.DIRECT_URL != '' && vars.API_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Install dependencies & build API
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @esmash/shared build
+          pnpm --filter api exec prisma generate
+          pnpm --filter api build
+
+      - name: Migrate & seed hosted staging (when configured)
+        if: env.HAS_HOSTED_TARGET == 'true'
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL || secrets.DIRECT_URL }}
+        run: |
+          pnpm --filter api exec prisma migrate deploy
+          pnpm --filter api exec prisma db seed -- --environment staging
+
+      - name: Trigger staging deploy webhook (when configured)
+        if: env.HAS_HOSTED_TARGET == 'true' && secrets.API_DEPLOY_WEBHOOK_URL != ''
+        env:
+          WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
+          IMAGE_TAG: ${{ needs.build-image.outputs.tag }}-${{ github.sha }}
+        run: |
+          curl -fsSL -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"environment\":\"staging\",\"image\":\"ghcr.io/${{ github.repository_owner }}/e-smash-api:$IMAGE_TAG\"}"
+
+      - name: Boot ephemeral staging parity API (when hosted target is not configured)
+        if: env.HAS_HOSTED_TARGET != 'true'
+        env:
+          NODE_ENV: staging
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/esmash_staging
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/esmash_staging
+          REDIS_URL: redis://localhost:6379
+          PORT: "3000"
+        run: |
+          pnpm --filter api exec prisma migrate deploy
+          pnpm --filter api exec prisma db seed -- --environment staging
+          nohup node apps/api/dist/main.js > /tmp/api-staging.log 2>&1 &
+
+      - name: Poll /health/ready & run k6 staging smoke gate
+        env:
+          TARGET_API_URL: ${{ vars.API_URL || 'http://127.0.0.1:3000' }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$TARGET_API_URL/health/ready" > /dev/null; then
+              echo "Staging API ready"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$TARGET_API_URL/health/ready"
+          API_URL="$TARGET_API_URL" k6 run tests/load/smoke.k6.js
+
+  deploy-pre-production:
+    name: Deploy & RC Load Gate (pre-production)
+    needs: build-image
+    if: github.ref == 'refs/heads/pre-production'
+    runs-on: ubuntu-latest
+    environment: pre-production
+    concurrency:
+      group: cd-api-pre-production
+      cancel-in-progress: false
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: esmash_preprod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d esmash_preprod"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      HAS_HOSTED_TARGET: ${{ secrets.DIRECT_URL != '' && vars.API_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Install dependencies & build API
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @esmash/shared build
+          pnpm --filter api exec prisma generate
+          pnpm --filter api build
+
+      - name: Verify migration status & deploy hosted pre-prod (when configured)
+        if: env.HAS_HOSTED_TARGET == 'true'
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL || secrets.DIRECT_URL }}
+        run: |
+          pnpm --filter api exec prisma migrate deploy
+          pnpm --filter api exec prisma migrate status
+
+      - name: Trigger pre-production deploy webhook (when configured)
+        if: env.HAS_HOSTED_TARGET == 'true' && secrets.API_DEPLOY_WEBHOOK_URL != ''
+        env:
+          WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
+          IMAGE_TAG: ${{ needs.build-image.outputs.tag }}-${{ github.sha }}
+        run: |
+          curl -fsSL -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"environment\":\"pre-production\",\"image\":\"ghcr.io/${{ github.repository_owner }}/e-smash-api:$IMAGE_TAG\"}"
+
+      - name: Boot ephemeral pre-prod parity API (when hosted target is not configured)
+        if: env.HAS_HOSTED_TARGET != 'true'
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/esmash_preprod
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/esmash_preprod
+          REDIS_URL: redis://localhost:6379
+          SUPABASE_URL: https://example.supabase.co
+          PORT: "3000"
+        run: |
+          pnpm --filter api exec prisma migrate deploy
+          pnpm --filter api exec prisma migrate status
+          nohup node apps/api/dist/main.js > /tmp/api-preprod.log 2>&1 &
+
+      - name: Poll /health/ready & run k6 RC load + WebSocket gate
+        env:
+          TARGET_API_URL: ${{ vars.API_URL || 'http://127.0.0.1:3000' }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$TARGET_API_URL/health/ready" > /dev/null; then
+              echo "Pre-production API ready"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$TARGET_API_URL/health/ready"
+          API_URL="$TARGET_API_URL" k6 run tests/load/rc-load.k6.js
+
+  deploy-production:
+    name: Deploy & Verify (production)
+    needs: build-image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: cd-api-production
+      cancel-in-progress: false
+    env:
+      HAS_DIRECT_URL: ${{ secrets.DIRECT_URL != '' }}
+      HAS_DEPLOY_WEBHOOK: ${{ secrets.API_DEPLOY_WEBHOOK_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm & Node.js (when DIRECT_URL is configured)
         if: env.HAS_DIRECT_URL == 'true'
         uses: pnpm/action-setup@v4
 
-      - name: Setup Node.js for migrations (when DIRECT_URL secret is configured)
-        if: env.HAS_DIRECT_URL == 'true'
+      - if: env.HAS_DIRECT_URL == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: "pnpm"
 
-      - name: Run Prisma migrations (when DIRECT_URL secret is configured)
+      - name: Run Prisma migrations & status check
         if: env.HAS_DIRECT_URL == 'true'
         env:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
@@ -80,19 +288,33 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter api exec prisma migrate deploy
+          pnpm --filter api exec prisma migrate status
 
-      - name: Trigger environment deploy webhook (when configured)
+      - name: Trigger production deploy webhook
         if: env.HAS_DEPLOY_WEBHOOK == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.API_DEPLOY_WEBHOOK_URL }}
-          ENV_NAME: ${{ steps.env.outputs.name }}
-          IMAGE_TAG: ${{ steps.env.outputs.tag }}-${{ github.sha }}
+          IMAGE_TAG: ${{ needs.build-image.outputs.tag }}-${{ github.sha }}
         run: |
           curl -fsSL -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
-            -d "{\"environment\":\"$ENV_NAME\",\"image\":\"ghcr.io/${{ github.repository_owner }}/e-smash-api:$IMAGE_TAG\"}"
+            -d "{\"environment\":\"production\",\"image\":\"ghcr.io/${{ github.repository_owner }}/e-smash-api:$IMAGE_TAG\"}"
 
-      - name: Notice when cloud deploy secrets are not yet provisioned
+      - name: Verify production /health/ready
+        if: vars.API_URL != ''
+        env:
+          TARGET_API_URL: ${{ vars.API_URL }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$TARGET_API_URL/health/ready" > /dev/null; then
+              echo "Production API ready"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$TARGET_API_URL/health/ready"
+
+      - name: Notice when production secrets are not yet provisioned
         if: env.HAS_DIRECT_URL != 'true' || env.HAS_DEPLOY_WEBHOOK != 'true'
         run: |
-          echo "::notice::GHCR image pushed for '${{ steps.env.outputs.name }}'. Configure DIRECT_URL and API_DEPLOY_WEBHOOK_URL secrets to enable automated DB migrations and hosting rollout."
+          echo "::notice::GHCR production image pushed. Configure DIRECT_URL, API_DEPLOY_WEBHOOK_URL, and API_URL in the 'production' GitHub Environment."
