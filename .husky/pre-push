@@ -10,4 +10,4 @@ if [ "${ESMASH_ALLOW_PROTECTED_PUSH:-0}" != "1" ]; then
   done
 fi
 
-pnpm turbo typecheck test --affected
+pnpm turbo typecheck test --affected --output-logs=errors-only --ui=stream
