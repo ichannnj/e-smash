@@ -16,6 +16,7 @@ import {
 export interface VerifiedSupabaseToken {
   supabaseAuthId: string;
   email?: string;
+  iat?: number;
 }
 
 const ASYMMETRIC_ALGORITHMS = ["ES256", "RS256"] as const;
@@ -77,6 +78,7 @@ export class SupabaseTokenVerifier implements OnModuleInit {
     return {
       supabaseAuthId: payload.sub,
       email: typeof payload.email === "string" ? payload.email : undefined,
+      iat: typeof payload.iat === "number" ? payload.iat : undefined,
     };
   }
 

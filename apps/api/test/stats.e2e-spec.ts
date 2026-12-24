@@ -53,7 +53,7 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
     });
     winnerId = winner.id;
     loserId = loser.id;
-    winnerSub = winner.supabaseAuthId;
+    winnerSub = winner.supabaseAuthId!;
 
     const room = await prisma.room.create({
       data: {

@@ -6,6 +6,8 @@ Canonical ubiquitous language for ESmash. Use these exact terms in code, schemas
 
 ## Core Entities & Roles
 
+- **User**: The ESmash player record (`username`, `displayName`, `skillTier`, `avatarUrl`, ratings, and match/club history) mutated strictly through the application API.
+- **Auth Identity**: The external authentication credential and session record (email, password, OAuth links, and refresh tokens) owned by the identity provider; email addresses remain solely in Auth Identity and are not duplicated on `User`.
 - **Club**: A persistent friendly league or recurring playing group (`PUBLIC` or `PRIVATE`) identified by a unique invite code, hosting recurring **Room** sessions and accumulating cross-session member stats, ratings, and rivalries. _Avoid_: Group Chat, GC, Crew, League (as entity name).
 - **ClubMember**: A `User`'s persistent membership in a **Club** (`ACTIVE` or `LEFT`), carrying cumulative **Club** stats (`clubWins`, `clubLosses`, `clubGamesPlayed`, `clubSinglesRating`, `clubDoublesRating`) and `ClubRole` (`OWNER`, `ADMIN`, `MEMBER`) across all sessions in that **Club**.
 - **Room**: A single badminton session space (standalone or hosted inside a **Club**; `PUBLIC` or `PRIVATE`, ranked or casual) identified by a unique 6-character join code (e.g., `SMASH7`) and containing courts, participants, and matches. _Avoid_: Session (as entity name).
