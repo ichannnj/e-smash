@@ -300,6 +300,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.6(@types/react@18.3.32)(react@18.3.1)
+      aes-js:
+        specifier: ^3.1.2
+        version: 3.1.2
       expo:
         specifier: ~52.0.38
         version: 52.0.49(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
@@ -312,6 +315,9 @@ importers:
       expo-router:
         specifier: ~4.0.19
         version: 4.0.22(73b18492ac6d33a60c1a3a0c1aaf437e)
+      expo-secure-store:
+        specifier: ^58.0.4
+        version: 58.0.4(expo@52.0.49(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))
       expo-status-bar:
         specifier: ~2.0.1
         version: 2.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
@@ -339,6 +345,9 @@ importers:
       react-native-css-interop:
         specifier: ^0.1.22
         version: 0.1.22(4036f4a03bd10fe900c7fd93d96244ce)
+      react-native-get-random-values:
+        specifier: ^2.1.0
+        version: 2.1.0(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))
       react-native-safe-area-context:
         specifier: 4.12.0
         version: 4.12.0(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
@@ -361,6 +370,9 @@ importers:
       '@babel/core':
         specifier: ^7.26.10
         version: 7.29.17(supports-color@8.1.1)
+      '@types/aes-js':
+        specifier: ^3.1.4
+        version: 3.1.4
       '@types/jest':
         specifier: ^29.5.14
         version: 29.5.14
@@ -2166,6 +2178,9 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@types/aes-js@3.1.4':
+    resolution: {integrity: sha512-v3D66IptpUqh+pHKVNRxY8yvp2ESSZXe0rTzsGdzUhEwag7ljVfgCllkWv2YgiYXDhWFBrEywll4A5JToyTNFA==}
+
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
 
@@ -2415,6 +2430,9 @@ packages:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
     engines: {node: '>=0.4.0'}
     hasBin: true
+
+  aes-js@3.1.2:
+    resolution: {integrity: sha512-e5pEa2kBnBOgR4Y/p20pskXI74UEz7de8ZGVo58asOtvSVG5YAbJeELPZxOmt+Bnz3rX753YKhfIn4X4l1PPRQ==}
 
   agent-base@7.1.4:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
@@ -3552,6 +3570,11 @@ packages:
       react-native-reanimated:
         optional: true
 
+  expo-secure-store@58.0.4:
+    resolution: {integrity: sha512-NOsccElIP6A/uVli0qLKgM4LJfvJgrz7fFgV72F1dAPgKnYDpiG5ppNK88k1MZxwb1DCDSKYKA+qMI4kxPPzMg==}
+    peerDependencies:
+      expo: '*'
+
   expo-status-bar@2.0.1:
     resolution: {integrity: sha512-AkIPX7jWHRPp83UBZ1iXtVvyr0g+DgBVvIXTtlmPtmUsm8Vq9Bb5IGj86PW8osuFlgoTVAg7HI/+Ok7yEYwiRg==}
     peerDependencies:
@@ -3586,6 +3609,9 @@ packages:
 
   exsolve@1.2.0:
     resolution: {integrity: sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==}
+
+  fast-base64-decode@1.0.0:
+    resolution: {integrity: sha512-qwaScUgUGBYeDNRnbc/KyllVU88Jk1pRHPStuF/lO7B0/RTRLj7U0lkdTAutlBblY08rwZDff6tNU9cjv6j//Q==}
 
   fast-check@3.23.2:
     resolution: {integrity: sha512-h5+1OzzfCC3Ef7VbtKdcv7zsstUQwUDlYpUTvjeUsJAssPgLn7QzbboPtL5ro04Mq0rPOsMzl7q5hIbRs2wD1A==}
@@ -5507,6 +5533,11 @@ packages:
         optional: true
       react-native-svg:
         optional: true
+
+  react-native-get-random-values@2.1.0:
+    resolution: {integrity: sha512-ooSUj9zTICGZ/eDFzNCnC+Pyb0SxE6y2QtC8S8z/BBJY+9dUjjNWD0DgRCSfXuC/c2k9V03xLMF6y/yUYEk4ew==}
+    peerDependencies:
+      react-native: '>=0.81'
 
   react-native-helmet-async@2.0.4:
     resolution: {integrity: sha512-m3CkXWss6B1dd6mCMleLpzDCJJGGaHOLQsUzZv8kAASJmMfmVT4d2fx375iXKTRWT25ThBfae3dECuX5cq/8hg==}
@@ -9177,6 +9208,8 @@ snapshots:
   '@turbo/windows-arm64@2.11.14':
     optional: true
 
+  '@types/aes-js@3.1.4': {}
+
   '@types/babel__core@7.20.5':
     dependencies:
       '@babel/parser': 7.29.17
@@ -9507,6 +9540,8 @@ snapshots:
       acorn: 8.19.0
 
   acorn@8.19.0: {}
+
+  aes-js@3.1.2: {}
 
   agent-base@7.1.4: {}
 
@@ -10730,6 +10765,10 @@ snapshots:
       - supports-color
       - webpack
 
+  expo-secure-store@58.0.4(expo@52.0.49(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)):
+    dependencies:
+      expo: 52.0.49(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
+
   expo-status-bar@2.0.1(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1):
     dependencies:
       react: 18.3.1
@@ -10778,6 +10817,8 @@ snapshots:
   exponential-backoff@3.1.3: {}
 
   exsolve@1.2.0: {}
+
+  fast-base64-decode@1.0.0: {}
 
   fast-check@3.23.2:
     dependencies:
@@ -13110,6 +13151,11 @@ snapshots:
       react-native-svg: 15.16.2(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
     transitivePeerDependencies:
       - supports-color
+
+  react-native-get-random-values@2.1.0(react-native@0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)):
+    dependencies:
+      fast-base64-decode: 1.0.0
+      react-native: 0.76.7(@babel/core@7.29.17(supports-color@8.1.1))(@babel/preset-env@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)
 
   react-native-helmet-async@2.0.4(react@18.3.1):
     dependencies:

@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { validatePassword } from "@esmash/shared";
+import { completePasswordRecovery } from "../../src/auth/session";
+import { mapSupabaseAuthError } from "../../src/components/auth/authError";
+import { useAuthStore } from "../../src/stores/authStore";
+
+export default function ResetPasswordScreen() {
+  const router = useRouter();
+  const status = useAuthStore((s) => s.status);
+  const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
+
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    setError(null);
+    const check = validatePassword(password);
+    if (!check.valid) {
+      setError(check.error);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await completePasswordRecovery(password);
+      setRecoveryPending(false);
+      if (status === "needsOnboarding") {
+        router.replace("/(auth)/onboarding");
+      } else {
+        router.replace("/(tabs)");
+      }
+    } catch (err) {
+      setError(mapSupabaseAuthError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView
+      className="flex-1 bg-[#080C16]"
+      contentContainerClassName="flex-grow justify-center px-5 py-8"
+      keyboardShouldPersistTaps="handled"
+    >
+      <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
+        <Text className="text-2xl font-bold text-white">Set New Password</Text>
+        <Text className="mt-1 text-xs text-slate-400">
+          Choose a password of at least 12 characters.
+        </Text>
+
+        <View className="mb-1.5 mt-5 flex-row items-center justify-between">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            New Password
+          </Text>
+          <Pressable onPress={() => setShowPassword((v) => !v)}>
+            <Text className="text-xs font-medium text-emerald-400">
+              {showPassword ? "Hide" : "Show"}
+            </Text>
+          </Pressable>
+        </View>
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          placeholder="At least 12 characters"
+          placeholderTextColor="#64748B"
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="newPassword"
+          autoComplete="new-password"
+          className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
+        />
+
+        {error ? (
+          <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+            <Text className="text-xs text-rose-300">{error}</Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={() => void handleSave()}
+          disabled={busy}
+          className="rounded-xl bg-emerald-500 py-3.5"
+        >
+          <Text className="text-center text-sm font-bold text-slate-950">
+            {busy ? "Saving..." : "Update Password"}
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
