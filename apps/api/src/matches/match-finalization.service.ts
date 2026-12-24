@@ -48,7 +48,7 @@ export class MatchFinalizationService {
     const finalized = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.findUnique({
         where: { id: matchId },
-        include: { players: true },
+        include: { players: true, room: { select: { clubId: true, isRanked: true } } },
       });
       if (!match || match.status !== "PENDING_CONFIRM") {
         return null;
@@ -104,9 +104,11 @@ export class MatchFinalizationService {
         matchType: completed.matchType,
         winningTeam: completed.winningTeam,
         players: match.players,
+        clubId: match.room.clubId,
+        isRanked: match.room.isRanked,
       });
 
-      return { completed, players: match.players };
+      return { completed, players: match.players, isRanked: match.room.isRanked };
     });
 
     if (finalized) {
@@ -116,6 +118,7 @@ export class MatchFinalizationService {
         matchType: finalized.completed.matchType,
         winningTeam: finalized.completed.winningTeam,
         players: finalized.players,
+        isRanked: finalized.isRanked,
       });
       await this.redlock.releaseLock(umpireLockKey(matchId), "").catch(() => false);
       const snapshot = await this.roomsService.getRoomSnapshot(finalized.completed.roomId);

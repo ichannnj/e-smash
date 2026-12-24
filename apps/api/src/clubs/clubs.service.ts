@@ -100,6 +100,8 @@ export class ClubsService {
             userId: user.id,
             role: ClubRole.OWNER,
             status: ClubMemberStatus.ACTIVE,
+            clubSinglesRating: user.singlesRating,
+            clubDoublesRating: user.doublesRating,
           },
         },
       },
@@ -139,6 +141,8 @@ export class ClubsService {
           userId: user.id,
           role: ClubRole.MEMBER,
           status: ClubMemberStatus.ACTIVE,
+          clubSinglesRating: user.singlesRating,
+          clubDoublesRating: user.doublesRating,
         },
       });
     } else if (existing.status === ClubMemberStatus.LEFT) {

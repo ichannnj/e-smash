@@ -42,18 +42,22 @@ export class RoomMembershipService {
       throw new BadRequestException("Room has ended");
     }
 
+    let clubRatings: { clubSinglesRating: number; clubDoublesRating: number } | null = null;
     if (room.clubId) {
       const club = await this.prisma.club.findUnique({
         where: { id: room.clubId },
         select: { visibility: true },
       });
+      const member = await this.prisma.clubMember.findUnique({
+        where: { clubId_userId: { clubId: room.clubId, userId: user.id } },
+      });
       if (club?.visibility === RoomVisibility.PRIVATE) {
-        const member = await this.prisma.clubMember.findUnique({
-          where: { clubId_userId: { clubId: room.clubId, userId: user.id } },
-        });
         if (!member || member.status !== ClubMemberStatus.ACTIVE) {
           throw new ForbiddenException("This room belongs to a private club");
         }
+      }
+      if (member?.status === ClubMemberStatus.ACTIVE) {
+        clubRatings = member;
       }
     }
 
@@ -62,8 +66,13 @@ export class RoomMembershipService {
     });
 
     if (!existing) {
-      const effectiveRating =
-        room.preferredType === MatchType.SINGLES ? user.singlesRating : user.doublesRating;
+      const effectiveRating = clubRatings
+        ? room.preferredType === MatchType.SINGLES
+          ? clubRatings.clubSinglesRating
+          : clubRatings.clubDoublesRating
+        : room.preferredType === MatchType.SINGLES
+          ? user.singlesRating
+          : user.doublesRating;
 
       await this.prisma.roomParticipant.create({
         data: {

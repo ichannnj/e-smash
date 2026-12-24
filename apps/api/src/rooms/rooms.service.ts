@@ -79,6 +79,7 @@ export class RoomsService {
     const user = await requireRoomUser(this.prisma, supabaseAuthId);
 
     let resolvedVisibility = input.visibility ?? RoomVisibility.PUBLIC;
+    let clubRatings: { clubSinglesRating: number; clubDoublesRating: number } | null = null;
     if (input.clubId) {
       const club = await this.prisma.club.findUnique({ where: { id: input.clubId } });
       if (!club) {
@@ -96,6 +97,7 @@ export class RoomsService {
       if (club.visibility === RoomVisibility.PRIVATE && input.visibility === undefined) {
         resolvedVisibility = RoomVisibility.PRIVATE;
       }
+      clubRatings = member;
     }
 
     const joinCode = await this.generateUniqueJoinCode();
@@ -105,8 +107,13 @@ export class RoomsService {
     }));
 
     const preferredType = input.preferredType ?? MatchType.DOUBLES;
-    const effectiveRating =
-      preferredType === MatchType.SINGLES ? user.singlesRating : user.doublesRating;
+    const effectiveRating = clubRatings
+      ? preferredType === MatchType.SINGLES
+        ? clubRatings.clubSinglesRating
+        : clubRatings.clubDoublesRating
+      : preferredType === MatchType.SINGLES
+        ? user.singlesRating
+        : user.doublesRating;
 
     const room = await this.prisma.room.create({
       data: {

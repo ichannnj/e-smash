@@ -128,7 +128,11 @@ export class QueueService {
         .filter((p) => p.userId !== null && p.user !== null)
         .map((p) => ({
           userId: p.userId!,
-          rating: matchType === MatchType.DOUBLES ? p.user!.doublesRating : p.user!.singlesRating,
+          rating: room.clubId
+            ? p.effectiveRating
+            : matchType === MatchType.DOUBLES
+              ? p.user!.doublesRating
+              : p.user!.singlesRating,
           queuedSinceMs: p.queuedSince.getTime(),
           gamesPlayed: p.gamesPlayed,
         })),
@@ -190,10 +194,13 @@ export class QueueService {
   ) {
     await this.requireQm(roomId, supabaseAuthId);
 
-    const match = await this.prisma.match.findFirst({
-      where: { id: matchId, roomId, status: MatchStatus.UP_NEXT },
-      include: { players: true },
-    });
+    const [match, room] = await Promise.all([
+      this.prisma.match.findFirst({
+        where: { id: matchId, roomId, status: MatchStatus.UP_NEXT },
+        include: { players: true },
+      }),
+      this.prisma.room.findUnique({ where: { id: roomId }, select: { clubId: true } }),
+    ]);
     if (!match) throw new NotFoundException("UP_NEXT match not found");
 
     const newIds = [...dto.team1UserIds, ...dto.team2UserIds];
@@ -228,8 +235,11 @@ export class QueueService {
               matchId,
               userId,
               participantId: p.id,
-              ratingBefore:
-                nextType === MatchType.DOUBLES ? p.user!.doublesRating : p.user!.singlesRating,
+              ratingBefore: room?.clubId
+                ? p.effectiveRating
+                : nextType === MatchType.DOUBLES
+                  ? p.user!.doublesRating
+                  : p.user!.singlesRating,
               team: 1,
             };
           }),
@@ -239,8 +249,11 @@ export class QueueService {
               matchId,
               userId,
               participantId: p.id,
-              ratingBefore:
-                nextType === MatchType.DOUBLES ? p.user!.doublesRating : p.user!.singlesRating,
+              ratingBefore: room?.clubId
+                ? p.effectiveRating
+                : nextType === MatchType.DOUBLES
+                  ? p.user!.doublesRating
+                  : p.user!.singlesRating,
               team: 2,
             };
           }),

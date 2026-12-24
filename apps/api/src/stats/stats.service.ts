@@ -1,11 +1,13 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { MatchType, Prisma } from "@prisma/client";
+import { Prisma, type MatchType } from "@prisma/client";
+import { randomUUID } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedisService } from "../redis/redis.service";
 import { computeTeamEloDeltas } from "./rating";
 
 export interface CompletedMatchPlayerInput {
   id: string;
+  participantId: string;
   userId: string | null;
   team: number;
   ratingBefore: number;
@@ -17,6 +19,8 @@ export interface CompletedMatchInput {
   matchType: MatchType;
   winningTeam: number | null;
   players: CompletedMatchPlayerInput[];
+  clubId?: string | null;
+  isRanked?: boolean;
 }
 
 function getIsoWeekKey(date = new Date()): string {
@@ -53,31 +57,139 @@ export class StatsService {
 
     const team1 = match.players.filter((p) => p.team === 1);
     const team2 = match.players.filter((p) => p.team === 2);
+    const now = new Date();
+
+    if (match.clubId) {
+      await this.recordClubTrack(tx, match, team1, team2, now);
+    }
+    if (match.isRanked) {
+      await this.recordGlobalTrack(tx, match, team1, team2, now);
+    } else if (!match.clubId) {
+      for (const p of match.players) {
+        await tx.matchPlayer.update({
+          where: { id: p.id },
+          data: { ratingAfter: p.ratingBefore, ratingDelta: 0 },
+        });
+      }
+    }
+  }
+
+  private async recordClubTrack(
+    tx: Prisma.TransactionClient,
+    match: CompletedMatchInput,
+    team1: CompletedMatchPlayerInput[],
+    team2: CompletedMatchPlayerInput[],
+    now: Date,
+  ): Promise<void> {
+    const userIds = [
+      ...new Set(match.players.map((p) => p.userId).filter((id): id is string => id !== null)),
+    ];
+    const members =
+      userIds.length > 0
+        ? await tx.clubMember.findMany({
+            where: { clubId: match.clubId!, userId: { in: userIds } },
+          })
+        : [];
+    const memberByUserId = new Map(members.map((m) => [m.userId, m]));
+    const field = match.matchType === "SINGLES" ? "clubSinglesRating" : "clubDoublesRating";
+    const ratingOf = (p: CompletedMatchPlayerInput) =>
+      (p.userId ? memberByUserId.get(p.userId)?.[field] : undefined) ?? p.ratingBefore;
+
     const { team1Delta, team2Delta } = computeTeamEloDeltas(
-      team1.map((p) => p.ratingBefore),
-      team2.map((p) => p.ratingBefore),
-      match.winningTeam,
+      team1.map(ratingOf),
+      team2.map(ratingOf),
+      match.winningTeam as 1 | 2,
     );
 
     for (const p of match.players) {
-      const delta = p.team === 1 ? team1Delta : team2Delta;
-      const ratingAfter = Math.max(100, p.ratingBefore + delta);
+      const member = p.userId ? memberByUserId.get(p.userId) : undefined;
+      if (!member) continue;
 
+      const current = member[field];
+      const delta = p.team === 1 ? team1Delta : team2Delta;
+      const ratingAfter = Math.max(100, current + delta);
+      const isWinner = p.team === match.winningTeam;
+
+      await tx.clubMember.update({
+        where: { id: member.id },
+        data: {
+          gamesPlayed: { increment: 1 },
+          ...(isWinner ? { wins: { increment: 1 } } : { losses: { increment: 1 } }),
+          [field]: ratingAfter,
+        },
+      });
+      await tx.roomParticipant.update({
+        where: { id: p.participantId },
+        data: { effectiveRating: ratingAfter },
+      });
       await tx.matchPlayer.update({
         where: { id: p.id },
-        data: { ratingAfter, ratingDelta: delta },
+        data: { ratingAfter, ratingDelta: ratingAfter - current },
       });
+    }
 
-      if (p.userId) {
-        const ratingField = match.matchType === "SINGLES" ? "singlesRating" : "doublesRating";
-        await tx.user.update({
-          where: { id: p.userId },
-          data: { [ratingField]: ratingAfter },
+    await this.upsertHeadToHead(tx, match, team1, team2, match.clubId!, now);
+  }
+
+  private async recordGlobalTrack(
+    tx: Prisma.TransactionClient,
+    match: CompletedMatchInput,
+    team1: CompletedMatchPlayerInput[],
+    team2: CompletedMatchPlayerInput[],
+    now: Date,
+  ): Promise<void> {
+    const userIds = [
+      ...new Set(match.players.map((p) => p.userId).filter((id): id is string => id !== null)),
+    ];
+    const users =
+      userIds.length > 0
+        ? await tx.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, singlesRating: true, doublesRating: true },
+          })
+        : [];
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const field = match.matchType === "SINGLES" ? "singlesRating" : "doublesRating";
+    const ratingOf = (p: CompletedMatchPlayerInput) =>
+      (p.userId ? userById.get(p.userId)?.[field] : undefined) ?? p.ratingBefore;
+
+    const { team1Delta, team2Delta } = computeTeamEloDeltas(
+      team1.map(ratingOf),
+      team2.map(ratingOf),
+      match.winningTeam as 1 | 2,
+    );
+
+    for (const p of match.players) {
+      const user = p.userId ? userById.get(p.userId) : undefined;
+      if (!user) continue;
+
+      const current = user[field];
+      const delta = p.team === 1 ? team1Delta : team2Delta;
+      const ratingAfter = Math.max(100, current + delta);
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: { [field]: ratingAfter },
+      });
+      if (!match.clubId) {
+        await tx.matchPlayer.update({
+          where: { id: p.id },
+          data: { ratingAfter, ratingDelta: ratingAfter - current },
         });
       }
     }
 
-    const now = new Date();
+    await this.upsertHeadToHead(tx, match, team1, team2, null, now);
+  }
+
+  private async upsertHeadToHead(
+    tx: Prisma.TransactionClient,
+    match: CompletedMatchInput,
+    team1: CompletedMatchPlayerInput[],
+    team2: CompletedMatchPlayerInput[],
+    clubId: string | null,
+    now: Date,
+  ): Promise<void> {
     for (const p1 of team1) {
       if (!p1.userId) continue;
       for (const p2 of team2) {
@@ -87,31 +199,46 @@ export class StatsService {
           p1.userId < p2.userId ? [p1.userId, p2.userId] : [p2.userId, p1.userId];
         const p1Won = match.winningTeam === 1;
         const aWon = p1.userId === playerAId ? p1Won : !p1Won;
+        const aDelta = aWon ? 1 : 0;
+        const bDelta = aWon ? 0 : 1;
 
-        await tx.headToHead.upsert({
-          where: {
-            playerAId_playerBId_matchType: {
-              playerAId,
-              playerBId,
-              matchType: match.matchType,
-            },
-          },
-          create: {
-            playerAId,
-            playerBId,
-            matchType: match.matchType,
-            playerAWins: aWon ? 1 : 0,
-            playerBWins: aWon ? 0 : 1,
-            lastMatchId: match.id,
-            lastPlayedAt: now,
-          },
-          update: {
-            playerAWins: { increment: aWon ? 1 : 0 },
-            playerBWins: { increment: aWon ? 0 : 1 },
-            lastMatchId: match.id,
-            lastPlayedAt: now,
-          },
-        });
+        if (clubId) {
+          await tx.$executeRaw`
+            INSERT INTO "HeadToHead" (
+              "id", "playerAId", "playerBId", "matchType", "clubId",
+              "playerAWins", "playerBWins", "lastMatchId", "lastPlayedAt"
+            )
+            VALUES (
+              ${randomUUID()}, ${playerAId}, ${playerBId},
+              CAST(${match.matchType} AS "MatchType"), ${clubId},
+              ${aDelta}, ${bDelta}, ${match.id}, ${now}
+            )
+            ON CONFLICT ("playerAId", "playerBId", "matchType", "clubId") WHERE "clubId" IS NOT NULL
+            DO UPDATE SET
+              "playerAWins" = "HeadToHead"."playerAWins" + ${aDelta},
+              "playerBWins" = "HeadToHead"."playerBWins" + ${bDelta},
+              "lastMatchId" = ${match.id},
+              "lastPlayedAt" = ${now}
+          `;
+        } else {
+          await tx.$executeRaw`
+            INSERT INTO "HeadToHead" (
+              "id", "playerAId", "playerBId", "matchType", "clubId",
+              "playerAWins", "playerBWins", "lastMatchId", "lastPlayedAt"
+            )
+            VALUES (
+              ${randomUUID()}, ${playerAId}, ${playerBId},
+              CAST(${match.matchType} AS "MatchType"), NULL,
+              ${aDelta}, ${bDelta}, ${match.id}, ${now}
+            )
+            ON CONFLICT ("playerAId", "playerBId", "matchType") WHERE "clubId" IS NULL
+            DO UPDATE SET
+              "playerAWins" = "HeadToHead"."playerAWins" + ${aDelta},
+              "playerBWins" = "HeadToHead"."playerBWins" + ${bDelta},
+              "lastMatchId" = ${match.id},
+              "lastPlayedAt" = ${now}
+          `;
+        }
       }
     }
   }
@@ -133,7 +260,9 @@ export class StatsService {
     const pipeline = client.pipeline();
     for (const w of winners) {
       pipeline.zincrby(sessionKey, 1, w.userId!);
-      pipeline.zincrby(weeklyKey, 1, w.userId!);
+      if (match.isRanked) {
+        pipeline.zincrby(weeklyKey, 1, w.userId!);
+      }
     }
     await pipeline.exec();
   }
@@ -196,6 +325,7 @@ export class StatsService {
 
     const rows = await this.prisma.headToHead.findMany({
       where: {
+        clubId: null,
         OR: [{ playerAId: user.id }, { playerBId: user.id }],
       },
       orderBy: { lastPlayedAt: "desc" },
