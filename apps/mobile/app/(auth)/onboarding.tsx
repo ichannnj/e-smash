@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SkillTier } from "@esmash/shared";
+import { profileSeedFromIdentity } from "../../src/auth/profileSeed";
+import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGate";
+import { ApiError } from "../../src/lib/api";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }> = [
@@ -16,14 +19,26 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const onboard = useAuthStore((s) => s.onboard);
+  const status = useAuthStore((s) => s.status);
+  const identity = useAuthStore((s) => s.identity);
+  const seed = profileSeedFromIdentity(identity);
   const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const [displayName, setDisplayName] = useState(seed.displayName);
   const [skillTier, setSkillTier] = useState<SkillTier>("ADVANCED");
   const [error, setError] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const displayNameTouched = useRef(false);
+
+  useEffect(() => {
+    if (!displayNameTouched.current && !displayName && seed.displayName) {
+      setDisplayName(seed.displayName);
+    }
+  }, [displayName, seed.displayName]);
 
   const handleSubmit = async () => {
     setError(null);
+    setUsernameError(null);
     if (!username.trim() || !displayName.trim()) {
       setError("Username and display name are required");
       return;
@@ -34,14 +49,32 @@ export default function OnboardingScreen() {
         username: username.trim().replace(/^@/, ""),
         displayName: displayName.trim(),
         skillTier,
+        avatarUrl: seed.avatarUrl || undefined,
       });
       router.replace("/(tabs)");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Onboarding failed");
+      if (err instanceof ApiError && err.status === 409) {
+        setUsernameError("Username is already taken");
+      } else {
+        setError(err instanceof Error ? err.message : "Onboarding failed");
+      }
     } finally {
       setSaving(false);
     }
   };
+
+  if (status === "initializing" || status === "resolving") {
+    return <AuthLoadingScreen />;
+  }
+  if (status === "unavailable") {
+    return <AuthRetryScreen />;
+  }
+  if (status === "signedOut") {
+    return <Redirect href="/(auth)/login" />;
+  }
+  if (status === "ready") {
+    return <Redirect href="/(tabs)" />;
+  }
 
   return (
     <ScrollView
@@ -53,16 +86,25 @@ export default function OnboardingScreen() {
         className="mx-auto w-full max-w-md gap-6 md:max-w-3xl"
         style={{ paddingTop: Math.max(insets.top, 16) + 12 }}
       >
-        <View>
-          <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
-            Player Setup / 01
-          </Text>
-          <Text className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl">
-            Build your profile
-          </Text>
-          <Text className="mt-1.5 text-[14px] text-[#8E9BB0]">
-            Choose a starting tier. Match results adjust your ELO.
-          </Text>
+        <View className="flex-row items-center gap-4">
+          {seed.avatarUrl ? (
+            <Image
+              source={{ uri: seed.avatarUrl }}
+              accessibilityLabel="Profile avatar from sign-in provider"
+              className="h-14 w-14 rounded-full"
+            />
+          ) : null}
+          <View className="flex-1">
+            <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
+              Player Setup / 01
+            </Text>
+            <Text className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl">
+              Build your profile
+            </Text>
+            <Text className="mt-1.5 text-[14px] text-[#8E9BB0]">
+              Choose a starting tier. Match results adjust your ELO.
+            </Text>
+          </View>
         </View>
 
         <View className="gap-6 md:flex-row md:items-start md:gap-8">
@@ -73,7 +115,10 @@ export default function OnboardingScreen() {
               </Text>
               <TextInput
                 value={displayName}
-                onChangeText={setDisplayName}
+                onChangeText={(value) => {
+                  displayNameTouched.current = true;
+                  setDisplayName(value);
+                }}
                 placeholder="Alex Rivera"
                 placeholderTextColor="#CBD5E1"
                 className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
@@ -86,13 +131,19 @@ export default function OnboardingScreen() {
               </Text>
               <TextInput
                 value={username}
-                onChangeText={setUsername}
+                onChangeText={(value) => {
+                  setUsername(value);
+                  setUsernameError(null);
+                }}
                 autoCapitalize="none"
                 autoCorrect={false}
                 placeholder="@alexrally"
                 placeholderTextColor="#CBD5E1"
                 className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
               />
+              {usernameError ? (
+                <Text className="mt-1.5 text-xs text-rose-400">{usernameError}</Text>
+              ) : null}
             </View>
 
             {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
