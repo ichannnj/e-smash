@@ -1,11 +1,16 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from "@nestjs/common";
+import { UpdateProfileInput } from "@esmash/shared";
+import { AccountDeletionService } from "./account-deletion.service";
 import { AuthService, DevTokenDto, OnboardUserDto } from "./auth.service";
 import { CurrentAuthUser } from "./current-user.decorator";
 import { AuthUser, SupabaseJwtGuard } from "./supabase-jwt.guard";
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly accountDeletionService: AccountDeletionService,
+  ) {}
 
   @Post("dev-token")
   issueDevToken(@Body() dto: DevTokenDto) {
@@ -15,7 +20,19 @@ export class AuthController {
   @UseGuards(SupabaseJwtGuard)
   @Get("me")
   getMe(@CurrentAuthUser() authUser: AuthUser) {
-    return this.authService.getMe(authUser.supabaseAuthId);
+    return this.authService.getMe(authUser.supabaseAuthId, authUser.email);
+  }
+
+  @UseGuards(SupabaseJwtGuard)
+  @Patch("me")
+  updateMe(@CurrentAuthUser() authUser: AuthUser, @Body() dto: UpdateProfileInput) {
+    return this.authService.updateProfile(authUser.supabaseAuthId, dto, authUser.email);
+  }
+
+  @UseGuards(SupabaseJwtGuard)
+  @Delete("me")
+  deleteMe(@CurrentAuthUser() authUser: AuthUser) {
+    return this.accountDeletionService.deleteAccount(authUser.supabaseAuthId, authUser.iat);
   }
 
   @UseGuards(SupabaseJwtGuard)

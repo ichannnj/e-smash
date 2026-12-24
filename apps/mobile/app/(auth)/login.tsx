@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGate";
 import { DevQuickSwitch } from "../../src/components/auth/DevQuickSwitch";
 import { LoginHero } from "../../src/components/auth/LoginHero";
-import { MagicLinkForm } from "../../src/components/auth/MagicLinkForm";
+import { AuthForm } from "../../src/components/auth/AuthForm";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function LoginScreen() {
@@ -35,7 +35,7 @@ export default function LoginScreen() {
 
         <View className="flex-1 justify-center px-5 pb-8 pt-5 lg:px-12 lg:py-12">
           <View className="mx-auto w-full max-w-md">
-            <MagicLinkForm />
+            <AuthForm />
 
             <DevQuickSwitch />
 

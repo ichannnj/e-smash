@@ -72,7 +72,7 @@ enum ClubMemberStatus {
 
 model User {
   id             String    @id @default(uuid())
-  supabaseAuthId String    @unique
+  supabaseAuthId String?   @unique
   username       String    @unique
   displayName    String
   avatarUrl      String?
@@ -81,6 +81,7 @@ model User {
   doublesRating  Int       @default(1200)
   singlesRd      Float     @default(350)
   doublesRd      Float     @default(350)
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

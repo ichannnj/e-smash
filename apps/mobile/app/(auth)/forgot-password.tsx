@@ -1,0 +1,135 @@
+import { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session";
+import { mapSupabaseAuthError } from "../../src/components/auth/authError";
+import { useAuthStore } from "../../src/stores/authStore";
+
+export default function ForgotPasswordScreen() {
+  const router = useRouter();
+  const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
+
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<"request" | "verify">("request");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  const handleRequest = async () => {
+    setError(null);
+    setInfo(null);
+    if (!email.trim()) {
+      setError("Enter your email address.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await requestPasswordReset(email);
+    } catch {
+      // Uniform anti-enumeration response regardless of whether the email exists.
+    } finally {
+      setBusy(false);
+      setStep("verify");
+      setInfo("If an account exists for that email, we sent reset instructions.");
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setError(null);
+    if (otp.trim().length < 6) {
+      setError("Enter the 6-digit recovery code from your email.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await verifyRecoveryOtp(email, otp);
+      setRecoveryPending(true);
+      router.replace("/(auth)/reset-password" as never);
+    } catch (err) {
+      setError(mapSupabaseAuthError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView
+      className="flex-1 bg-[#080C16]"
+      contentContainerClassName="flex-grow justify-center px-5 py-8"
+      keyboardShouldPersistTaps="handled"
+    >
+      <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
+        <Text className="text-2xl font-bold text-white">Reset Password</Text>
+        <Text className="mt-1 text-xs text-slate-400">
+          Enter your email to receive a 6-digit recovery code or reset link.
+        </Text>
+
+        <Text className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Email
+        </Text>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor="#64748B"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="emailAddress"
+          autoComplete="email"
+          className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
+        />
+
+        {step === "verify" ? (
+          <>
+            <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              6-digit recovery code
+            </Text>
+            <TextInput
+              value={otp}
+              onChangeText={setOtp}
+              placeholder="123456"
+              placeholderTextColor="#64748B"
+              keyboardType="number-pad"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              maxLength={6}
+              className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-center text-base tracking-widest text-white"
+            />
+          </>
+        ) : null}
+
+        {error ? (
+          <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+            <Text className="text-xs text-rose-300">{error}</Text>
+          </View>
+        ) : null}
+
+        {info ? (
+          <View className="mb-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+            <Text className="text-xs text-emerald-300">{info}</Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={step === "request" ? () => void handleRequest() : () => void handleVerifyOtp()}
+          disabled={busy}
+          className="rounded-xl bg-emerald-500 py-3.5"
+        >
+          <Text className="text-center text-sm font-bold text-slate-950">
+            {busy ? "Please wait..." : step === "request" ? "Send reset code" : "Verify code"}
+          </Text>
+        </Pressable>
+
+        <Pressable onPress={() => router.back()} className="mt-4 py-2">
+          <Text className="text-center text-xs font-medium text-slate-400 underline">
+            Back to Sign in
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
