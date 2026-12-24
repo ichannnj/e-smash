@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0003: Fair Queue &amp; Bounded 2v2 Matchmaker</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="./0002-rooms-courts-and-realtime-broadcasts.html">&larr; Lesson 2</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Master Cheat Sheet</a>
+      <a href="./0004-bwf-scoring-redlock-and-bullmq.html">Next: Lesson 4 &rarr;</a>
+    </nav>
+
+    <div class="kicker">Lesson 0003 &bull; Issue #4</div>
+    <h1>The Fair Queue: Min-Heap + Bounded 2v2 Optimizer</h1>
+    <p class="subtitle">Interviewers love asking "Tell me about an algorithm or data structure you used." Here is your star answer.</p>
+
+    <h2>1. The Everyday Analogy: VIP Waiting Bench at a Gym</h2>
+    <p>
+      Imagine 60 badminton players sitting around a gym. If you try to test <em>every possible 4-player doubles matchup</em> among all 60 people, you would check <strong>1,462,845</strong> combinations—and poor people who just walked in could cut ahead of people waiting 40 minutes!
+    </p>
+    <p>
+      So our matchmaker does two smart things in order:
+    </p>
+    <ol>
+      <li><strong>Step 1 — Wait Fairness First (Min-Heap):</strong> Put everyone <code>WAITING</code> into a priority funnel (<a href="file:///home/ichannnj/orca/e-smash/apps/api/src/queue/min-heap.ts"><code>MinHeap</code></a>) and pull out ONLY the top <strong>8 longest-waiting players</strong> (tie-broken by fewest <code>gamesPlayed</code>). Pulling <i>k</i> = 8 from <i>N</i> players runs in <i>O</i>(<i>k</i> log <i>N</i>) time.</li>
+      <li><strong>Step 2 — Pick the Best Balanced Game Among Those 8:</strong> Out of 8 players, there are C(8, 4) = 70 ways to pick 4 players, and 3 ways to split 4 players into 2v2 teams = <strong>210 total combinations</strong>! Even on a tiny server, 210 loops finish in under a millisecond—giving <i>O</i>(1) constant-time optimization.</li>
+    </ol>
+
+    <h2>2. What the Cost Function Actually Scores</h2>
+    <p>In <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/queue/matchmaker.ts"><code>matchmaker.ts</code></a>, lower cost wins:</p>
+    <ul>
+      <li><code>teamSkillDiff * 1.0</code>: Keep Team 1 average Elo close to Team 2 average Elo.</li>
+      <li><code>internalSkillGap * 0.4</code>: Avoid pairing a 1700 Pro with a 1000 Beginner if possible.</li>
+      <li><code>repeatPartner * 150</code> &amp; <code>repeatOpponent * 60</code>: Heavy penalties (using the room's last 10 matches) so you don't play the same people all night.</li>
+      <li><code>- totalWaitSec * 0.15</code>: Slight reward for players who have waited longest.</li>
+    </ul>
+    <p>
+      And because real Queuemasters still run social nights, <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/queue/queue.service.ts"><code>QueueService.overrideUpNext</code></a> lets a QM swap players manually (marking <code>isQmOverridden = true</code>) inside a Postgres transaction that updates everyone's status between <code>WAITING</code> and <code>ON_DECK</code>.
+    </p>
+
+    <div class="callout warn">
+      <div class="callout-title">What Would Break Without the k=8 Cap?</div>
+      Combinatorial explosion! With 100 players, checking all C(100, 4) &times; 3 splits takes <strong>11.7 million</strong> iterations per click and freezes the Node event loop. With <i>k</i> = 8, whether the room has 10 players or 500 players, the optimizer still checks at most 210 splits.
+    </div>
+
+    <div class="callout interview">
+      <div class="callout-title">Say This Out Loud in an Interview</div>
+      <p style="margin-bottom: 0.6rem;">"Tell me about a performance or algorithmic tradeoff you made."</p>
+      <button class="reveal-btn" data-reveal-target="ans-3">Show Sample Interview Answer</button>
+      <div id="ans-3" class="reveal-panel">
+        "Exhaustive 2v2 matchmaking grows at <i>O</i>(<i>N</i><sup>4</sup>), which explodes fast in large badminton gyms. So we separated fairness from balance: we build a binary Min-Heap ordered by <code>queuedSince</code> and <code>gamesPlayed</code> to extract only the top <i>k</i> = 8 candidates in <i>O</i>(<i>k</i> log <i>N</i>) time, then evaluate all C(8, 4) &times; 3 = 210 team splits in bounded <i>O</i>(1) time, penalizing skill mismatch and repeat partners/opponents."
+      </div>
+    </div>
+
+    <h2>3. Retrieval Practice</h2>
+    <div id="quiz-score" class="quiz-score"></div>
+
+    <div class="quiz-card" data-answer="2" data-explain="Capping the candidate pool at k=8 bounds the 2v2 combinations to C(8,4) * 3 = 210 splits regardless of room size.">
+      <div class="quiz-q">1. Why extract only top 8 players before optimizing?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because badminton rules forbid more than eight</button>
+        <button class="quiz-option">B. Because Postgres arrays crash past eight rows</button>
+        <button class="quiz-option">C. To cap combinations at 210 fast splits</button>
+        <button class="quiz-option">D. To keep every player waiting much longer</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="0" data-explain="selectCandidates orders players first by earliest queuedSinceMs (longest wait), then fewest gamesPlayed.">
+      <div class="quiz-q">2. What is the <code>MinHeap</code>'s primary sorting priority?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Earliest queuedSince time then fewest games</button>
+        <button class="quiz-option">B. Highest doubles rating then alphabet order</button>
+        <button class="quiz-option">C. Newest room joiner then longest win</button>
+        <button class="quiz-option">D. Random shuffle order then court label</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <p style="margin-top: 1.5rem;">
+      <strong>Primary Source to Read:</strong>
+      <a href="https://en.wikipedia.org/wiki/Binary_heap" target="_blank" rel="noreferrer">Binary Heap &amp; Priority Queues</a> &amp; <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/queue/matchmaker.ts"><code>matchmaker.ts</code></a>.
+    </p>
+
+    <div class="mentor-box">
+      <strong>Stuck on anything?</strong> Ask your AI mentor: <em>"Explain Big-O notation like O(k log N) using a phonebook analogy."</em>
+    </div>
+
+    <div class="footer-nav">
+      <a href="./0002-rooms-courts-and-realtime-broadcasts.html">&larr; Lesson 2</a>
+      <a href="./0004-bwf-scoring-redlock-and-bullmq.html">Lesson 4: Redlock, Sequence &amp; BullMQ &rarr;</a>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

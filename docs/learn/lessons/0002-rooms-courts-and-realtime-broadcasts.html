@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0002: Rooms, Courts &amp; Real-Time Snapshots</title>
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <nav class="topnav">
+      <a href="../index.html">Study Hub</a>
+      <a href="./0001-stateless-auth-and-write-boundary.html">&larr; Lesson 1</a>
+      <a href="../reference/esmash-interview-cheatsheet.html">Master Cheat Sheet</a>
+      <a href="./0003-fair-queue-min-heap-matchmaker.html">Next: Lesson 3 &rarr;</a>
+    </nav>
+
+    <div class="kicker">Lesson 0002 &bull; Issue #3 &amp; ADR-0003</div>
+    <h1>Rooms, Courts &amp; Multi-Pod Real-Time Broadcasts</h1>
+    <p class="subtitle">How everyone at a badminton gym sees the exact same court screen immediately—even across multiple servers.</p>
+
+    <h2>1. The Everyday Analogy: Gym PA System Across Two Floors</h2>
+    <p>
+      Suppose your badminton center grows so busy you hire two front-desk announcers (<strong>two NestJS API pods</strong> behind a load balancer). Player A connects to Announcer #1, and Player B connects to Announcer #2.
+    </p>
+    <p>
+      If Announcer #1 only whispers updates into their own local microphone, Player B never hears who just joined Court 1! So both announcers plug into one shared building intercom (<strong>Redis Pub/Sub via <code>@socket.io/redis-adapter</code></strong>). Whenever anything changes, one announcer sends a <code>room:snapshot</code> over the intercom, and every player subscribed to <code>room:{roomId}</code> hears it live.
+    </p>
+
+    <h2>2. What Actually Happens in ESmash Code</h2>
+    <ul>
+      <li><strong>Human-Friendly Join Codes:</strong> In <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/rooms/rooms.service.ts"><code>rooms.service.ts</code></a>, <code>generateUniqueJoinCode</code> picks 6 characters using <code>crypto.randomInt</code> from <code>ABCDEFGHJKLMNPQRSTUVWXYZ23456789</code>. Notice <code>I</code>, <code>O</code>, <code>0</code>, and <code>1</code> are deliberately omitted so players at a noisy gym don't mistype codes!</li>
+      <li><strong>Roles &amp; Courts:</strong> Creating a room atomically creates 1–20 <code>Court</code> rows and makes the creator <code>HOST_QM</code>. Only <code>HOST_QM</code> can delegate <code>CO_QM</code> or end the room; <code>HOST_QM</code> and <code>CO_QM</code> can add courts.</li>
+      <li><strong>Snapshot Fan-Out (<code>RoomsGateway</code>):</strong> In <a href="file:///home/ichannnj/orca/e-smash/apps/api/src/rooms/rooms.gateway.ts"><code>rooms.gateway.ts</code></a>, clients send <code>room:join</code> to join Socket.IO channel <code>room:{roomId}</code>. Whenever a player joins, a court is added, queue status changes, or a point is scored, services fetch a fresh snapshot from Postgres and call <code>emitRoomSnapshot(roomId, snapshot)</code>.</li>
+    </ul>
+
+    <div class="callout warn">
+      <div class="callout-title">Why Snapshots Instead of Just Tiny Deltas?</div>
+      Sending a full authoritative room snapshot after state changes guarantees that if a phone briefly walked into a gym dead zone and missed two tiny events, the next snapshot heals its entire UI automatically without drifting out of sync.
+    </div>
+
+    <div class="callout interview">
+      <div class="callout-title">Say This Out Loud in an Interview</div>
+      <p style="margin-bottom: 0.6rem;">How do WebSockets still work if you scale NestJS from 1 container to 5 containers?</p>
+      <button class="reveal-btn" data-reveal-target="ans-2">Show Sample Interview Answer</button>
+      <div id="ans-2" class="reveal-panel">
+        "Our NestJS pods are stateless. WebSocket clients join a room-scoped channel like <code>room:{roomId}</code>, and Socket.IO connects across pods through Redis Pub/Sub (<code>@socket.io/redis-adapter</code>). So if Player A hits Pod 1 and makes a mutation, Pod 1 commits to Postgres and emits <code>room:snapshot</code>, and Redis relays that broadcast to Player B even if Player B's WebSocket lives on Pod 4."
+      </div>
+    </div>
+
+    <h2>3. Retrieval Practice</h2>
+    <div id="quiz-score" class="quiz-score"></div>
+
+    <div class="quiz-card" data-answer="3" data-explain="Excluding I, O, 0, and 1 eliminates visual lookalikes when someone reads a 6-character code out loud or off a phone screen.">
+      <div class="quiz-q">1. Why omit I, O, 0, and 1 from room join codes?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because Postgres cannot store numeric text strings</button>
+        <button class="quiz-option">B. Because Redis rejects uppercase letters inside keys</button>
+        <button class="quiz-option">C. So join codes stay shorter than six</button>
+        <button class="quiz-option">D. So humans never confuse similar looking characters</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-answer="1" data-explain="With multiple stateless API pods behind a load balancer, Redis Pub/Sub ensures room broadcasts reach sockets connected to other pods.">
+      <div class="quiz-q">2. Why broadcast via Redis Pub/Sub instead of local memory?</div>
+      <div class="quiz-options">
+        <button class="quiz-option">A. Because Socket.IO refuses connections without Redis running</button>
+        <button class="quiz-option">B. So users on different pods receive updates</button>
+        <button class="quiz-option">C. Because Node processes cannot hold JSON objects</button>
+        <button class="quiz-option">D. So mobile phones skip opening WebSocket connections</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <p style="margin-top: 1.5rem;">
+      <strong>Primary Source to Read:</strong>
+      <a href="https://socket.io/docs/v4/redis-adapter/" target="_blank" rel="noreferrer">Socket.IO Official Docs — Redis Adapter</a> &amp; <a href="../../adr/0003-stateless-cluster-redis-fabric.md">ADR-0003</a>.
+    </p>
+
+    <div class="mentor-box">
+      <strong>Stuck on anything?</strong> Ask your AI mentor: <em>"Explain WebSockets vs normal HTTP requests like I'm new to backend."</em>
+    </div>
+
+    <div class="footer-nav">
+      <a href="./0001-stateless-auth-and-write-boundary.html">&larr; Lesson 1</a>
+      <a href="./0003-fair-queue-min-heap-matchmaker.html">Lesson 3: Min-Heap Matchmaker &rarr;</a>
+    </div>
+  </div>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>
