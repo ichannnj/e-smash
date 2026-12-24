@@ -1,4 +1,3 @@
-import { ConfigService } from "@nestjs/config";
 import {
   ConnectedSocket,
   MessageBody,
@@ -9,7 +8,7 @@ import {
 } from "@nestjs/websockets";
 import { RoomVisibility } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
-import { verifyHs256Jwt } from "../auth/supabase-jwt.guard";
+import { SupabaseTokenVerifier } from "../auth/supabase-token.verifier";
 import { PrismaService } from "../prisma/prisma.service";
 
 export interface RoomJoinPayload {
@@ -26,7 +25,7 @@ export class RoomsGateway {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
+    private readonly tokenVerifier: SupabaseTokenVerifier,
   ) {}
 
   @SubscribeMessage("room:join")
@@ -47,14 +46,10 @@ export class RoomsGateway {
       if (!token) {
         throw new WsException("Missing authentication token");
       }
-      const secret = this.config.get<string>("SUPABASE_JWT_SECRET") ?? "dev-jwt-secret";
-      let supabaseAuthId: string | undefined;
+      let supabaseAuthId: string;
       try {
-        supabaseAuthId = verifyHs256Jwt(token, secret).sub;
+        supabaseAuthId = (await this.tokenVerifier.verify(token)).supabaseAuthId;
       } catch {
-        throw new WsException("Invalid authentication token");
-      }
-      if (!supabaseAuthId) {
         throw new WsException("Invalid authentication token");
       }
 
