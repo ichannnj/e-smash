@@ -19,9 +19,16 @@ export interface UserSummary {
 export interface UserProfile extends UserSummary {
   supabaseAuthId: string;
   username: string;
+  email?: string;
   skillTier: SkillTier;
   singlesRd: number;
   doublesRd: number;
+}
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  username?: string;
+  avatarUrl?: string | null;
 }
 
 export interface RoomSummary {

@@ -4,6 +4,7 @@ import { SupabaseTokenVerifier } from "./supabase-token.verifier";
 export interface AuthUser {
   supabaseAuthId: string;
   email?: string;
+  iat?: number;
 }
 
 @Injectable()

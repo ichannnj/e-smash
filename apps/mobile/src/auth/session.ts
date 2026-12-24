@@ -138,6 +138,132 @@ export function getCallbackUrl(): string {
   return ExpoLinking.createURL("auth/callback");
 }
 
+export interface SignUpResult {
+  needsEmailConfirmation: boolean;
+  sessionActive: boolean;
+}
+
+export async function signUpWithPassword(email: string, password: string): Promise<SignUpResult> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signUp({
+    email: email.trim(),
+    password,
+    options: { emailRedirectTo: getCallbackUrl() },
+  });
+  if (error) throw error;
+
+  // Note: If email already exists, Supabase may return user with identities: [] and session: null.
+  // We intentionally return the same uniform confirmation state to prevent email enumeration.
+  if (data.session) {
+    setAccessToken(data.session.access_token);
+    return { needsEmailConfirmation: false, sessionActive: true };
+  }
+
+  return { needsEmailConfirmation: true, sessionActive: false };
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<void> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) throw error;
+  if (data.session) setAccessToken(data.session.access_token);
+}
+
+export async function resendSignupConfirmation(email: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: { emailRedirectTo: getCallbackUrl() },
+  });
+  if (error) throw error;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: getCallbackUrl(),
+  });
+  if (error) throw error;
+}
+
+export async function verifyRecoveryOtp(email: string, token: string): Promise<void> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.verifyOtp({
+    email: email.trim(),
+    token: token.trim(),
+    type: "recovery",
+  });
+  if (error) throw error;
+  if (data.session) setAccessToken(data.session.access_token);
+}
+
+export async function completePasswordRecovery(newPassword: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+}
+
+export async function getUserIdentities() {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getUserIdentities();
+  if (error) throw error;
+  return data?.identities ?? [];
+}
+
+export async function requestReauthentication(): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.reauthenticate();
+  if (error) throw error;
+}
+
+export async function updateUserPassword(newPassword: string, nonce?: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.updateUser({
+    password: newPassword,
+    ...(nonce ? { nonce: nonce.trim() } : {}),
+  });
+  if (error) throw error;
+}
+
+export async function updateUserEmail(newEmail: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.updateUser(
+    { email: newEmail.trim() },
+    { emailRedirectTo: getCallbackUrl() },
+  );
+  if (error) throw error;
+}
+
+export async function linkGoogleIdentity(): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.linkIdentity({
+    provider: "google",
+    options: { redirectTo: getCallbackUrl() },
+  });
+  if (error) throw error;
+}
+
+export async function unlinkUserIdentity(
+  identity: Parameters<ReturnType<typeof requireSupabase>["auth"]["unlinkIdentity"]>[0],
+): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.unlinkIdentity(identity);
+  if (error) throw error;
+}
+
+export async function signOutScope(scope: "others" | "global"): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.signOut({ scope });
+  if (error) throw error;
+  if (scope === "global") {
+    setAccessToken(null);
+  }
+}
+
 export async function sendMagicLink(email: string): Promise<void> {
   const client = requireSupabase();
   const { error } = await client.auth.signInWithOtp({
@@ -147,12 +273,16 @@ export async function sendMagicLink(email: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function verifyEmailOtp(email: string, token: string): Promise<void> {
+export async function verifyEmailOtp(
+  email: string,
+  token: string,
+  type: "email" | "signup" = "email",
+): Promise<void> {
   const client = requireSupabase();
   const { data, error } = await client.auth.verifyOtp({
     email: email.trim(),
     token: token.trim(),
-    type: "email",
+    type,
   });
   if (error) throw error;
   if (data.session) setAccessToken(data.session.access_token);
