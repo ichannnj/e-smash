@@ -9,7 +9,7 @@ Compact router for agents. Check here + `graphify query "<topic>"` before scanni
   - Enums: `SkillTier`, `RoomVisibility`, `RoomStatus`, `ParticipantRole`, `ParticipantQueueStatus`, `MatchFormat`, `MatchType`, `MatchStatus`
   - Models: `User`, `Room`, `Court`, `RoomParticipant`, `Match`, `MatchPlayer`, `ScoreEvent`, `HeadToHead`
 - **Redis (`redis/`):** `redis.module.ts`, `redis.service.ts`, `redlock.service.ts` (Lua CAS locks)
-- **Auth (`auth/`):** `supabase-jwt.guard.ts`, `current-user.decorator.ts`, `auth.controller.ts`, `auth.service.ts`
+- **Auth (`auth/`):** `supabase-token.verifier.ts` (HS256 + JWKS), `supabase-jwt.guard.ts`, `current-user.decorator.ts`, `auth.controller.ts`, `auth.service.ts`
 - **Rooms (`rooms/`):** `rooms.controller.ts`, `rooms.gateway.ts`, `rooms.service.ts` (CRUD/snapshots/end), `room-court.service.ts` (court add/launch), `room-membership.service.ts` (join/leave/delegateRole)
 - **Queue (`queue/`):** `queue.controller.ts`, `queue.service.ts`, `min-heap.ts` (wait-priority), `matchmaker.ts` (bounded $k=8$ 2v2 optimizer)
 - **Matches (`matches/`):** `matches.controller.ts`, `matches.service.ts` (getMatch/scorePoint/undoPoint), `match-umpire.service.ts` (Redlock claim/release), `match-finalization.service.ts` (confirm/finalize), `matches.confirm-queue.ts` (BullMQ 60s timer)
@@ -27,7 +27,7 @@ Compact router for agents. Check here + `graphify query "<topic>"` before scanni
 
 - **Routes (`app/`):** `_layout.tsx`, `index.tsx`, `(auth)/login.tsx`, `(auth)/onboarding.tsx`, `(tabs)/_layout.tsx`, `(tabs)/index.tsx`, `(tabs)/leaderboards.tsx`, `(tabs)/stats.tsx`, `(tabs)/profile.tsx`, `room/[id]/index.tsx`, `match/[id]/index.tsx`
 - **Components (`src/components/`):** `DesktopNavBar.tsx`, `HostSessionModal.tsx`, `LoginArtwork.tsx`, `RoomQueueSection.tsx`, `RoomUpNextCard.tsx`
-- **State & Networking (`src/`):** `stores/authStore.ts`, `stores/roomStore.ts`, `lib/api.ts`, `lib/env.ts`, `sockets/roomSocket.ts`
+- **State & Networking (`src/`):** `auth/session.ts` (Supabase lifecycle, OAuth/OTP, callback exchange), `auth/callback.ts`, `stores/createAuthStore.ts`, `stores/authStore.ts`, `stores/roomStore.ts`, `lib/api.ts` (401 refresh/retry), `lib/supabase.ts`, `lib/env.ts`, `sockets/roomSocket.ts`
 
 ## ADRs (`docs/adr/`)
 

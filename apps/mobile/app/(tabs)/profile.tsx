@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuthStore } from "../../src/stores/authStore";
@@ -5,10 +6,16 @@ import { useAuthStore } from "../../src/stores/authStore";
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut } = useAuthStore();
+  const [signingOut, setSigningOut] = useState(false);
 
-  const handleSignOut = () => {
-    signOut();
-    router.replace("/(auth)/login");
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.replace("/(auth)/login");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -39,10 +46,13 @@ export default function ProfileScreen() {
         </View>
 
         <Pressable
-          onPress={handleSignOut}
-          className="items-center rounded-xl border border-rose-500/40 bg-rose-500/10 py-3.5 md:self-start md:px-6"
+          disabled={signingOut}
+          onPress={() => void handleSignOut()}
+          className="items-center rounded-xl border border-rose-500/40 bg-rose-500/10 py-3.5 md:self-start md:px-6 disabled:opacity-50"
         >
-          <Text className="text-sm font-bold text-rose-400">Switch Player / Sign Out</Text>
+          <Text className="text-sm font-bold text-rose-400">
+            {signingOut ? "Signing out..." : "Switch Player / Sign Out"}
+          </Text>
         </Pressable>
       </View>
     </ScrollView>
