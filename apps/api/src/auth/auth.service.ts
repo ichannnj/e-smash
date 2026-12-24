@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -8,6 +9,12 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { createHmac } from "crypto";
 import { Prisma, SkillTier } from "@prisma/client";
+import {
+  UpdateProfileInput,
+  canonicalizeDisplayName,
+  canonicalizeUsername,
+  validateAvatarUrl,
+} from "@esmash/shared";
 import { GuestClaimService } from "../guests/guest-claim.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -76,14 +83,60 @@ export class AuthService {
     return { accessToken: `${header}.${payload}.${signature}` };
   }
 
-  async getMe(supabaseAuthId: string) {
+  async getMe(supabaseAuthId: string, email?: string) {
     const user = await this.prisma.user.findUnique({
       where: { supabaseAuthId },
     });
     if (!user) {
       throw new NotFoundException("User not onboarded");
     }
-    return user;
+    return email ? { ...user, email } : user;
+  }
+
+  async updateProfile(supabaseAuthId: string, dto: UpdateProfileInput, email?: string) {
+    const data: Prisma.UserUpdateInput = {};
+
+    if (dto.username !== undefined) {
+      const usernameResult = canonicalizeUsername(dto.username);
+      if (!usernameResult.ok) {
+        throw new BadRequestException(usernameResult.error);
+      }
+      data.username = usernameResult.value;
+    }
+
+    if (dto.displayName !== undefined) {
+      const displayNameResult = canonicalizeDisplayName(dto.displayName);
+      if (!displayNameResult.ok) {
+        throw new BadRequestException(displayNameResult.error);
+      }
+      data.displayName = displayNameResult.value;
+    }
+
+    if (dto.avatarUrl !== undefined) {
+      const avatarResult = validateAvatarUrl(dto.avatarUrl);
+      if (!avatarResult.ok) {
+        throw new BadRequestException(avatarResult.error);
+      }
+      data.avatarUrl = avatarResult.value;
+    }
+
+    try {
+      const updated = await this.prisma.user.update({
+        where: { supabaseAuthId },
+        data,
+      });
+      return email ? { ...updated, email } : updated;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2025") {
+          throw new NotFoundException("User not onboarded");
+        }
+        if (error.code === "P2002") {
+          throw new ConflictException("Username is already taken");
+        }
+      }
+      throw error;
+    }
   }
 
   async onboardUser(supabaseAuthId: string, dto: OnboardUserDto) {
@@ -92,16 +145,31 @@ export class AuthService {
       return existing;
     }
 
+    const usernameResult = canonicalizeUsername(dto.username);
+    if (!usernameResult.ok) {
+      throw new BadRequestException(usernameResult.error);
+    }
+
+    const displayNameResult = canonicalizeDisplayName(dto.displayName);
+    if (!displayNameResult.ok) {
+      throw new BadRequestException(displayNameResult.error);
+    }
+
+    const avatarResult = validateAvatarUrl(dto.avatarUrl);
+    if (!avatarResult.ok) {
+      throw new BadRequestException(avatarResult.error);
+    }
+
     const seedRating = SKILL_TIER_SEED_RATING[dto.skillTier];
 
     try {
       return await this.prisma.user.create({
         data: {
           supabaseAuthId,
-          username: dto.username,
-          displayName: dto.displayName,
+          username: usernameResult.value,
+          displayName: displayNameResult.value,
           skillTier: dto.skillTier,
-          avatarUrl: dto.avatarUrl ?? null,
+          avatarUrl: avatarResult.value,
           singlesRating: seedRating,
           doublesRating: seedRating,
         },

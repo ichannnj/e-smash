@@ -29,6 +29,8 @@ export interface AuthStore {
   identity: AuthIdentity | null;
   error: string | null;
   isLoading: boolean;
+  recoveryPending: boolean;
+  setRecoveryPending: (pending: boolean) => void;
   initialize: () => Promise<void>;
   retry: () => Promise<void>;
   resolve: () => Promise<void>;
@@ -112,6 +114,11 @@ export function createAuthStore(deps: AuthDeps) {
       identity: null,
       error: null,
       isLoading: false,
+      recoveryPending: false,
+
+      setRecoveryPending: (pending: boolean) => {
+        set({ recoveryPending: pending });
+      },
 
       initialize: async () => {
         if (hasInitialized) return;

@@ -54,8 +54,8 @@ describe("Matches & Scoring (e2e)", () => {
     });
     hostUserId = host.id;
     otherUserId = other.id;
-    hostSub = host.supabaseAuthId;
-    otherSub = other.supabaseAuthId;
+    hostSub = host.supabaseAuthId!;
+    otherSub = other.supabaseAuthId!;
     activeUserId = hostSub;
 
     const room = await prisma.room.create({
