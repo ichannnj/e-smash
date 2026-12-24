@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",
-    "build": "expo export --platform web --output-dir dist-web",
+    "build": "pnpm --filter @esmash/shared build && expo export --platform web --output-dir dist-web",
     "lint": "eslint app src",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest"
