@@ -1,7 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHmac } from "crypto";
-import { SkillTier } from "@prisma/client";
+import { Prisma, SkillTier } from "@prisma/client";
 import { GuestClaimService } from "../guests/guest-claim.service";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -49,7 +55,12 @@ export class AuthService {
       });
     }
 
-    const secret = this.config.get<string>("SUPABASE_JWT_SECRET") ?? "dev-jwt-secret";
+    const secret = this.config.get<string>("SUPABASE_JWT_SECRET")?.trim();
+    if (!secret) {
+      throw new ServiceUnavailableException(
+        "SUPABASE_JWT_SECRET is required to issue development tokens",
+      );
+    }
     const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
     const payload = Buffer.from(
       JSON.stringify({
@@ -76,26 +87,36 @@ export class AuthService {
   }
 
   async onboardUser(supabaseAuthId: string, dto: OnboardUserDto) {
+    const existing = await this.prisma.user.findUnique({ where: { supabaseAuthId } });
+    if (existing) {
+      return existing;
+    }
+
     const seedRating = SKILL_TIER_SEED_RATING[dto.skillTier];
 
-    return this.prisma.user.upsert({
-      where: { supabaseAuthId },
-      update: {
-        username: dto.username,
-        displayName: dto.displayName,
-        skillTier: dto.skillTier,
-        avatarUrl: dto.avatarUrl ?? null,
-      },
-      create: {
-        supabaseAuthId,
-        username: dto.username,
-        displayName: dto.displayName,
-        skillTier: dto.skillTier,
-        avatarUrl: dto.avatarUrl ?? null,
-        singlesRating: seedRating,
-        doublesRating: seedRating,
-      },
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          supabaseAuthId,
+          username: dto.username,
+          displayName: dto.displayName,
+          skillTier: dto.skillTier,
+          avatarUrl: dto.avatarUrl ?? null,
+          singlesRating: seedRating,
+          doublesRating: seedRating,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        // A concurrent onboarding request may have created this same user first.
+        const racedUser = await this.prisma.user.findUnique({ where: { supabaseAuthId } });
+        if (racedUser) {
+          return racedUser;
+        }
+        throw new ConflictException("Username is already taken");
+      }
+      throw error;
+    }
   }
 
   async claimGuest(supabaseAuthId: string, guestClaimCode: string) {

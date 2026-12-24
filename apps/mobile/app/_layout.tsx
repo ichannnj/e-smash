@@ -1,29 +1,37 @@
 import "../global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 10_000,
-    },
-  },
-});
+import { attachAppStateAutoRefresh } from "../src/auth/session";
+import { AuthLoadingScreen } from "../src/components/AuthGate";
+import { queryClient } from "../src/lib/queryClient";
+import { useAuthStore } from "../src/stores/authStore";
 
 export default function RootLayout() {
+  const status = useAuthStore((s) => s.status);
+  const initialize = useAuthStore((s) => s.initialize);
+
+  useEffect(() => {
+    void initialize();
+    return attachAppStateAutoRefresh();
+  }, [initialize]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <View className="flex-1 bg-slate-950">
         <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: "#020617" },
-          }}
-        />
+        {status === "initializing" ? (
+          <AuthLoadingScreen />
+        ) : (
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: "#020617" },
+            }}
+          />
+        )}
       </View>
     </QueryClientProvider>
   );
