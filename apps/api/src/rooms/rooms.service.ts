@@ -1,6 +1,14 @@
-import { BadRequestException, ForbiddenException, Injectable, Optional } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from "@nestjs/common";
 import { randomInt } from "crypto";
 import {
+  ClubMemberStatus,
+  ClubRole,
   MatchFormat,
   MatchType,
   ParticipantRole,
@@ -26,6 +34,7 @@ export interface CreateRoomInput {
   defaultFormat?: MatchFormat;
   preferredType?: MatchType;
   allowMixedModes?: boolean;
+  clubId?: string;
 }
 
 @Injectable()
@@ -68,6 +77,27 @@ export class RoomsService {
     }
 
     const user = await requireRoomUser(this.prisma, supabaseAuthId);
+
+    let resolvedVisibility = input.visibility ?? RoomVisibility.PUBLIC;
+    if (input.clubId) {
+      const club = await this.prisma.club.findUnique({ where: { id: input.clubId } });
+      if (!club) {
+        throw new NotFoundException("Club not found");
+      }
+      const member = await this.prisma.clubMember.findUnique({
+        where: { clubId_userId: { clubId: club.id, userId: user.id } },
+      });
+      if (!member || member.status !== ClubMemberStatus.ACTIVE) {
+        throw new ForbiddenException("You must be an active member of this club to host a room");
+      }
+      if (member.role === ClubRole.MEMBER && !club.allowMembersToHost) {
+        throw new ForbiddenException("Only club owners and admins can host rooms in this club");
+      }
+      if (club.visibility === RoomVisibility.PRIVATE && input.visibility === undefined) {
+        resolvedVisibility = RoomVisibility.PRIVATE;
+      }
+    }
+
     const joinCode = await this.generateUniqueJoinCode();
     const courtsData = Array.from({ length: courtCount }, (_, idx) => ({
       label: `Court ${idx + 1}`,
@@ -83,8 +113,9 @@ export class RoomsService {
         name: input.name.trim(),
         code: joinCode,
         venueName: input.venueName?.trim(),
-        visibility: input.visibility ?? RoomVisibility.PUBLIC,
+        visibility: resolvedVisibility,
         isRanked: input.isRanked ?? true,
+        clubId: input.clubId ?? null,
         defaultFormat: input.defaultFormat ?? MatchFormat.SINGLE_SET_21,
         preferredType,
         allowMixedModes: input.allowMixedModes ?? true,

@@ -59,6 +59,17 @@ enum MatchStatus {
   CANCELLED
 }
 
+enum ClubRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ClubMemberStatus {
+  ACTIVE
+  LEFT
+}
+
 model User {
   id             String    @id @default(uuid())
   supabaseAuthId String    @unique
@@ -73,9 +84,10 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  participants   RoomParticipant[]
-  matchPlayers   MatchPlayer[]
-  umpiredMatches Match[]           @relation("MatchUmpire")
+  participants    RoomParticipant[]
+  matchPlayers    MatchPlayer[]
+  umpiredMatches  Match[]           @relation("MatchUmpire")
+  clubMemberships ClubMember[]
 }
 
 model Room {
@@ -92,12 +104,50 @@ model Room {
   allowMixedModes Boolean        @default(true)
   status          RoomStatus     @default(OPEN)
   hostUserId      String
+  clubId          String?
   createdAt       DateTime       @default(now())
   endedAt         DateTime?
 
+  club            Club?             @relation(fields: [clubId], references: [id], onDelete: SetNull)
   courts          Court[]
   participants    RoomParticipant[]
   matches         Match[]
+
+  @@index([clubId, status])
+}
+
+model Club {
+  id                 String         @id @default(uuid())
+  name               String
+  description        String?
+  visibility         RoomVisibility @default(PUBLIC)
+  inviteCode         String         @unique
+  allowMembersToHost Boolean        @default(false)
+  createdByUserId    String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  members ClubMember[]
+  rooms   Room[]
+}
+
+model ClubMember {
+  id          String           @id @default(uuid())
+  clubId      String
+  userId      String
+  role        ClubRole         @default(MEMBER)
+  status      ClubMemberStatus @default(ACTIVE)
+  gamesPlayed Int              @default(0)
+  wins        Int              @default(0)
+  losses      Int              @default(0)
+  joinedAt    DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([userId, status])
 }
 
 model Court {

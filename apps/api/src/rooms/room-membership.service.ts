@@ -5,11 +5,13 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
+  ClubMemberStatus,
   MatchStatus,
   MatchType,
   ParticipantQueueStatus,
   ParticipantRole,
   RoomStatus,
+  RoomVisibility,
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "./rooms.gateway";
@@ -38,6 +40,21 @@ export class RoomMembershipService {
     }
     if (room.status === RoomStatus.ENDED) {
       throw new BadRequestException("Room has ended");
+    }
+
+    if (room.clubId) {
+      const club = await this.prisma.club.findUnique({
+        where: { id: room.clubId },
+        select: { visibility: true },
+      });
+      if (club?.visibility === RoomVisibility.PRIVATE) {
+        const member = await this.prisma.clubMember.findUnique({
+          where: { clubId_userId: { clubId: room.clubId, userId: user.id } },
+        });
+        if (!member || member.status !== ClubMemberStatus.ACTIVE) {
+          throw new ForbiddenException("This room belongs to a private club");
+        }
+      }
     }
 
     const existing = await this.prisma.roomParticipant.findUnique({
@@ -113,6 +130,21 @@ export class RoomMembershipService {
     }
     if (room.status === RoomStatus.ENDED) {
       throw new BadRequestException("Room has ended");
+    }
+
+    if (room.clubId) {
+      const club = await this.prisma.club.findUnique({
+        where: { id: room.clubId },
+        select: { visibility: true },
+      });
+      if (club?.visibility === RoomVisibility.PRIVATE) {
+        const member = await this.prisma.clubMember.findUnique({
+          where: { clubId_userId: { clubId: room.clubId, userId: user.id } },
+        });
+        if (!member || member.status !== ClubMemberStatus.ACTIVE) {
+          throw new ForbiddenException("This room belongs to a private club");
+        }
+      }
     }
 
     const participant = await this.prisma.roomParticipant.findUnique({

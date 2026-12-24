@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Scan } from "lucide-react-native";
 import type { MatchFormat, MatchType, RoomSnapshot, RoomSummary } from "@esmash/shared";
 import { HostSessionModal } from "../../src/components/HostSessionModal";
+import { ClubsSection } from "../../src/components/ClubsSection";
 import { CourtWireframe, PlayerAvatar } from "../../src/components/LoginArtwork";
 import { apiFetch } from "../../src/lib/api";
 import { useAuthStore } from "../../src/stores/authStore";
@@ -256,6 +257,8 @@ export default function HomeHubScreen() {
                 Have a Walk-in Guest Claim Code?
               </Text>
             </Pressable>
+
+            <ClubsSection />
           </View>
         </View>
       </View>
