@@ -78,5 +78,11 @@ export async function fetchRoomSnapshot(
       throw new ForbiddenException("Private room access denied");
     }
   }
-  return room;
+  return {
+    ...room,
+    participants: room.participants.map((p) => {
+      const { guestClaimCode: _guestClaimCode, ...safeParticipant } = p;
+      return safeParticipant;
+    }),
+  };
 }

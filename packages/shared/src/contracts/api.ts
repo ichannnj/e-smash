@@ -122,6 +122,103 @@ export interface LeaderboardEntry {
   user: UserSummary | null;
 }
 
+export interface SessionLeaderboardEntry {
+  rank: number;
+  participantId: string;
+  userId: string | null;
+  guestName: string | null;
+  displayName: string;
+  isGuest: boolean;
+  wins: number;
+  losses: number;
+  gamesPlayed: number;
+  winRate: number;
+  effectiveRating: number;
+  queueStatus: ParticipantQueueStatus;
+  user: UserSummary | null;
+}
+
+export interface GuestClaimSummary {
+  matchesBackfilled: number;
+  clubMemberId: string | null;
+  clubHeadToHeads: number;
+  globalHeadToHeads: number;
+  weeklyWins: number;
+}
+
+export interface GuestClaimResult {
+  participant: {
+    id: string;
+    roomId: string;
+    userId: string | null;
+    guestName: string | null;
+    effectiveRating: number;
+    user?: UserSummary | null;
+  };
+  summary: GuestClaimSummary;
+}
+
+export interface ClubActivityEntry {
+  id: string;
+  type: "SESSION_CREATED" | "SESSION_STARTED" | "SESSION_ENDED";
+  roomId: string;
+  roomName: string;
+  occurredAt: string;
+  summary: string;
+  metadata: {
+    roomStatus?: RoomStatus;
+    completedMatches?: number;
+    participantCount?: number;
+  };
+}
+
+export interface ClubRecapWinner {
+  participantId: string;
+  userId: string | null;
+  displayName: string;
+  isGuest: boolean;
+  wins: number;
+  losses: number;
+  gamesPlayed: number;
+}
+
+export interface ClubRecapRatingMover {
+  participantId: string;
+  userId: string | null;
+  displayName: string;
+  isGuest: boolean;
+  delta: number;
+  ratingAfter: number;
+}
+
+export interface ClubRecapUpset {
+  matchId: string;
+  matchType: MatchType;
+  ratingGap: number;
+  winnerAvgRating: number;
+  loserAvgRating: number;
+  winners: string[];
+  losers: string[];
+  completedAt: string | null;
+}
+
+export interface ClubSessionRecap {
+  room: {
+    id: string;
+    name: string;
+    code: string;
+    status: RoomStatus;
+    createdAt: string;
+    endedAt: string | null;
+    matchCount: number;
+    participantCount: number;
+  };
+  topWinners: ClubRecapWinner[];
+  ratingMovers: ClubRecapRatingMover[];
+  notableUpsets: ClubRecapUpset[];
+  shareText: string;
+}
+
 export interface HeadToHeadEntry {
   opponentId: string;
   opponent: UserSummary | null;

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Copy, Plus } from "lucide-react-native";
-import type { LeaderboardEntry, MatchView, RoomSnapshot } from "@esmash/shared";
+import type { MatchView, RoomSnapshot, SessionLeaderboardEntry } from "@esmash/shared";
 import { RoomQueueSection } from "../../../src/components/RoomQueueSection";
 import { RoomUpNextCard } from "../../../src/components/RoomUpNextCard";
 import { apiFetch } from "../../../src/lib/api";
@@ -34,7 +34,8 @@ export default function RoomLobbyScreen() {
 
   const leaderboardQuery = useQuery({
     queryKey: ["stats", "session", roomId],
-    queryFn: () => apiFetch<LeaderboardEntry[]>(`/stats/leaderboards/session/${roomId}?limit=3`),
+    queryFn: () =>
+      apiFetch<SessionLeaderboardEntry[]>(`/stats/leaderboards/session/${roomId}?limit=3`),
     enabled: Boolean(roomId),
   });
 
@@ -306,7 +307,7 @@ export default function RoomLobbyScreen() {
 
             {(leaderboardQuery.data?.length ?? 0) > 0 ? (
               <Pressable
-                onPress={() => router.push("/(tabs)/leaderboards")}
+                onPress={() => router.push(`/(tabs)/leaderboards?roomId=${roomId}`)}
                 className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-4 py-3"
               >
                 <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
@@ -314,12 +315,12 @@ export default function RoomLobbyScreen() {
                 </Text>
                 <View className="flex-row items-center gap-3">
                   {leaderboardQuery.data!.map((entry) => (
-                    <View key={entry.userId} className="flex-row items-center gap-1.5">
+                    <View key={entry.participantId} className="flex-row items-center gap-1.5">
                       <View className="h-4 w-4 items-center justify-center rounded-full border border-[#334155]">
                         <Text className="text-[9px] font-bold text-white">{entry.rank}</Text>
                       </View>
                       <Text className="text-xs font-semibold text-white">
-                        {entry.user?.displayName?.split(" ")[0] ?? "Player"}
+                        {entry.displayName.split(" ")[0] ?? "Guest"}
                       </Text>
                     </View>
                   ))}
