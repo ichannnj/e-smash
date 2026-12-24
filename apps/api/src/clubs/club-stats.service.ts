@@ -1,0 +1,88 @@
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { requireClubAccess } from "./club-access.helper";
+
+@Injectable()
+export class ClubStatsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getLeaderboard(clubId: string, supabaseAuthId: string) {
+    await requireClubAccess(this.prisma, clubId, supabaseAuthId);
+
+    const members = await this.prisma.clubMember.findMany({
+      where: { clubId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatarUrl: true,
+            singlesRating: true,
+            doublesRating: true,
+          },
+        },
+      },
+      orderBy: [{ wins: "desc" }, { gamesPlayed: "desc" }, { losses: "asc" }],
+    });
+
+    return members.map((member, index) => ({
+      rank: index + 1,
+      clubMemberId: member.id,
+      clubId: member.clubId,
+      userId: member.userId,
+      role: member.role,
+      status: member.status,
+      gamesPlayed: member.gamesPlayed,
+      wins: member.wins,
+      losses: member.losses,
+      clubSinglesRating: member.clubSinglesRating,
+      clubDoublesRating: member.clubDoublesRating,
+      user: member.user,
+    }));
+  }
+
+  async getHeadToHead(clubId: string, supabaseAuthId: string) {
+    const { user } = await requireClubAccess(this.prisma, clubId, supabaseAuthId);
+
+    const rows = await this.prisma.headToHead.findMany({
+      where: {
+        clubId,
+        OR: [{ playerAId: user.id }, { playerBId: user.id }],
+      },
+      orderBy: { lastPlayedAt: "desc" },
+    });
+
+    const opponentIds = rows.map((r) => (r.playerAId === user.id ? r.playerBId : r.playerAId));
+    const opponents =
+      opponentIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: opponentIds } },
+            select: {
+              id: true,
+              username: true,
+              displayName: true,
+              avatarUrl: true,
+              singlesRating: true,
+              doublesRating: true,
+            },
+          })
+        : [];
+    const opponentMap = new Map(opponents.map((o) => [o.id, o]));
+
+    return rows.map((r) => {
+      const isA = r.playerAId === user.id;
+      const opponentId = isA ? r.playerBId : r.playerAId;
+      return {
+        clubId: r.clubId,
+        opponentId,
+        opponent: opponentMap.get(opponentId) ?? null,
+        matchType: r.matchType,
+        wins: isA ? r.playerAWins : r.playerBWins,
+        losses: isA ? r.playerBWins : r.playerAWins,
+        lastMatchId: r.lastMatchId,
+        lastPlayedAt: r.lastPlayedAt,
+      };
+    });
+  }
+}

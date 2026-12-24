@@ -13,5 +13,7 @@
       }
     ]
   },
-  "transformIgnorePatterns": ["node_modules/(?!(@fastify/middie/node_modules/)?path-to-regexp/)"]
+  "transformIgnorePatterns": [
+    "node_modules/(?!((@fastify/middie/node_modules/)?path-to-regexp/|@nestjs/websockets/))"
+  ]
 }

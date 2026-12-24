@@ -2,7 +2,6 @@
   "entries": [
     { "path": ".agents/skills/mattpocock-engineering" },
     { "path": ".agents/skills/mattpocock-productivity" },
-    { "path": ".agents/skills/mattpocock-misc" },
     { "path": ".agents/skills/expo-mobile" },
     { "path": ".agents/skills/nestjs-redis" },
     { "path": ".agents/skills/prisma-supabase" },

@@ -1,0 +1,356 @@
+/* Shared Tufte-inspired stylesheet for ESmash Interview Prep Workspace */
+:root {
+  --bg: #fffff8;
+  --surface: #f7f6ee;
+  --surface-alt: #eef2f6;
+  --ink: #111111;
+  --muted: #555550;
+  --border: #ddd9c7;
+  --accent: #0f52ba;
+  --accent-soft: #e8f0fe;
+  --ok: #166534;
+  --ok-bg: #dcfce7;
+  --bad: #991b1b;
+  --bad-bg: #fee2e2;
+  --warn: #854d0e;
+  --warn-bg: #fef9c3;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2.25rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.topnav {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.topnav a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.topnav a:hover {
+  text-decoration: underline;
+}
+
+.kicker {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+h1 {
+  font-size: 2.05rem;
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.subtitle {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0 0 1.75rem;
+  font-size: 1.05rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+  margin: 2.25rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+h3 {
+  font-family: var(--sans);
+  font-size: 1rem;
+  margin: 1.4rem 0 0.45rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+ul,
+ol {
+  margin: 0 0 1.1rem;
+  padding-left: 1.4rem;
+}
+
+li {
+  margin-bottom: 0.4rem;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  background: var(--surface);
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+pre {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  background: #171923;
+  color: #f8fafc;
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1rem 0 1.35rem;
+}
+
+.callout {
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  padding: 0.95rem 1.15rem;
+  margin: 1.25rem 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.callout.warn {
+  background: var(--warn-bg);
+  border-left-color: #ca8a04;
+}
+
+.callout.interview {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.callout-title {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+  color: var(--ink);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 1.5rem;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+th {
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.flow-box {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0.9rem 1.1rem;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 1rem 0 1.35rem;
+}
+
+.reveal-btn,
+.quiz-option {
+  font-family: var(--sans);
+  cursor: pointer;
+  border-radius: 6px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.reveal-btn {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.reveal-btn:hover {
+  background: var(--accent-soft);
+}
+
+.reveal-panel {
+  display: none;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+
+.reveal-panel.open {
+  display: block;
+}
+
+.quiz-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  margin: 1.1rem 0;
+  font-family: var(--sans);
+}
+
+.quiz-q {
+  font-weight: 700;
+  font-size: 0.98rem;
+  margin-bottom: 0.75rem;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quiz-option.correct {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.quiz-option.wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.quiz-feedback {
+  margin-top: 0.7rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  display: none;
+}
+
+.quiz-feedback.show {
+  display: block;
+}
+
+.quiz-score {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.footer-nav {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.footer-nav a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.mentor-box {
+  margin-top: 1.5rem;
+  background: var(--surface-alt);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    font-size: 11pt;
+    padding: 0;
+  }
+  .topnav,
+  .reveal-btn,
+  .quiz-card,
+  .mentor-box {
+    break-inside: avoid;
+  }
+  .reveal-panel {
+    display: block !important;
+  }
+  .reveal-btn {
+    display: none;
+  }
+  a {
+    color: #000000;
+    text-decoration: none;
+  }
+}

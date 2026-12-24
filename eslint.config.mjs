@@ -25,4 +25,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["apps/**/src/**/*.{ts,tsx}", "packages/**/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.spec.ts", "**/*.test.ts"],
+    rules: {
+      "max-lines": ["warn", { max: 350, skipBlankLines: true, skipComments: true }],
+    },
+  },
 );
