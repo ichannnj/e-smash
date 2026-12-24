@@ -15,6 +15,10 @@
     "test:e2e": "pnpm --filter api test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "graph:update": "graphify update .",
+    "graph:rebuild": "GRAPHIFY_FORCE=1 graphify update .",
+    "verify:fast": "turbo lint typecheck test --affected --output-logs=errors-only --ui=stream",
+    "verify:ci": "turbo lint typecheck test build --output-logs=errors-only --ui=stream",
     "prepare": "husky"
   },
   "devDependencies": {

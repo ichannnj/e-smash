@@ -1,0 +1,10 @@
+.agents/
+.claude/
+design/
+docs/learn/
+coverage/
+dist/
+dist-web/
+.turbo/
+.expo/
+node_modules/
