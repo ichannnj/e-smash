@@ -4,9 +4,12 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { MatchStatus, ParticipantQueueStatus, ParticipantRole, RoomStatus } from "@prisma/client";
 import { WS_EVENTS } from "@esmash/shared";
+import { buildCourtCallPushAlert } from "../notifications/push-alerts";
+import { PushNotificationsService } from "../notifications/push-notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedlockService } from "../redis/redlock.service";
 import { CourtCallQueue } from "./court-call.queue";
@@ -33,8 +36,9 @@ export class RoomCourtService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: RoomsGateway,
-    private readonly redlock?: RedlockService,
-    private readonly courtCallQueue?: CourtCallQueue,
+    @Optional() private readonly redlock?: RedlockService,
+    @Optional() private readonly courtCallQueue?: CourtCallQueue,
+    @Optional() private readonly pushNotifications?: PushNotificationsService,
   ) {}
 
   async launchMatchOnCourt(
@@ -219,6 +223,11 @@ export class RoomCourtService {
           .filter((id): id is string => id !== null);
         for (const userId of new Set(userIds)) {
           this.gateway.emitToUser(userId, WS_EVENTS.SERVER.COURT_CALL, payload);
+        }
+        if (this.pushNotifications) {
+          await this.pushNotifications
+            .notifyUsersIfOffline(userIds, buildCourtCallPushAlert(payload))
+            .catch(() => undefined);
         }
       } else {
         emitMatchStarted(this.gateway, result.match, courtId, result.courtLabel);

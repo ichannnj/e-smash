@@ -71,7 +71,7 @@ export function RoomAlertControls() {
       ) : null}
       <ToggleRow
         label="Background Notifications"
-        description="Notify you when the app is in the background."
+        description="Notify you when the app is backgrounded or closed."
         value={notificationsEnabled}
         onValueChange={setNotificationsEnabled}
       />

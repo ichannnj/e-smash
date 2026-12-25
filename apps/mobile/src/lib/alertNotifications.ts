@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import type * as ExpoNotifications from "expo-notifications";
+import { notificationRouteFromData } from "./notificationRoute";
 
 declare const require: (id: string) => unknown;
 
@@ -30,6 +31,9 @@ let notificationsModule: NotificationsModule | null = null;
 let nativeConfigured = false;
 let responseSubscription: { remove(): void } | null = null;
 let savedDocumentTitle: string | null = null;
+let lockInActionHandler: ((matchId: string) => void) | null = null;
+let notificationOpenHandler: ((route: string) => void) | null = null;
+let lastHandledResponseKey: string | null = null;
 
 function loadNativeNotifications(): NotificationsModule | null {
   if (Platform.OS === "web") return null;
@@ -55,10 +59,13 @@ export interface AlertNotificationPayload {
 
 export async function setupNativeNotifications(
   onLockInAction?: (matchId: string) => void,
+  onNotificationOpen?: (route: string) => void,
 ): Promise<void> {
   const Notifications = loadNativeNotifications();
   if (!Notifications || nativeConfigured) return;
   nativeConfigured = true;
+  lockInActionHandler = onLockInAction ?? null;
+  notificationOpenHandler = onNotificationOpen ?? null;
 
   try {
     const behavior = {
@@ -111,13 +118,37 @@ export async function setupNativeNotifications(
 
   try {
     responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { matchId?: string };
-      if (response.actionIdentifier === "LOCK_IN" && data.matchId) {
-        onLockInAction?.(data.matchId);
-      }
+      handleNotificationResponse(response);
     });
   } catch {
     // Response listeners are unavailable on web.
+  }
+
+  try {
+    const lastResponse = await Notifications.getLastNotificationResponseAsync?.();
+    if (lastResponse) {
+      handleNotificationResponse(lastResponse);
+      await Notifications.clearLastNotificationResponseAsync?.();
+    }
+  } catch {
+    // Cold-start response lookup is best-effort.
+  }
+}
+
+function handleNotificationResponse(response: ExpoNotifications.NotificationResponse): void {
+  const request = response.notification.request;
+  const responseKey = `${request.identifier}:${response.actionIdentifier}`;
+  if (responseKey === lastHandledResponseKey) return;
+  lastHandledResponseKey = responseKey;
+
+  const data = (request.content.data ?? {}) as Record<string, unknown>;
+  const matchId = typeof data.matchId === "string" ? data.matchId : undefined;
+  if (response.actionIdentifier === "LOCK_IN" && matchId) {
+    lockInActionHandler?.(matchId);
+  }
+  const route = notificationRouteFromData(data);
+  if (route) {
+    notificationOpenHandler?.(route);
   }
 }
 
@@ -125,6 +156,9 @@ export function teardownNativeNotifications(): void {
   responseSubscription?.remove();
   responseSubscription = null;
   nativeConfigured = false;
+  lockInActionHandler = null;
+  notificationOpenHandler = null;
+  lastHandledResponseKey = null;
 }
 
 export async function scheduleNativeNotification(payload: AlertNotificationPayload): Promise<void> {

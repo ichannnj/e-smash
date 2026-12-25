@@ -32,6 +32,25 @@ export interface UpdateProfileInput {
   avatarUrl?: string | null;
 }
 
+export type PushPlatform = "IOS" | "ANDROID";
+
+export interface RegisterPushTokenInput {
+  token: string;
+  platform: PushPlatform;
+}
+
+export interface UnregisterPushTokenInput {
+  token: string;
+}
+
+export interface DevicePushTokenView {
+  id: string;
+  userId: string;
+  token: string;
+  platform: PushPlatform;
+  updatedAt: string;
+}
+
 export interface RoomSummary {
   id: string;
   code: string;
