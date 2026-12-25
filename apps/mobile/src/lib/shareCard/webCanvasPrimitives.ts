@@ -58,10 +58,32 @@ export function drawRoundedRect(
   ctx.closePath();
 }
 
-export function drawCourtLines(ctx: Canvas2DContextLike, strokeColor: string): void {
+export function drawCourtLines(
+  ctx: Canvas2DContextLike,
+  strokeColor: string,
+  glowColor?: string,
+): void {
+  if (glowColor) {
+    ctx.beginPath();
+    ctx.arc(SHARE_CARD_WIDTH / 2, 260, 520, 0, Math.PI * 2);
+    ctx.fillStyle = glowColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(SHARE_CARD_WIDTH / 2, 260, 320, 0, Math.PI * 2);
+    ctx.fillStyle = strokeColor;
+    ctx.fill();
+  }
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = 3;
   ctx.strokeRect(56, 56, SHARE_CARD_WIDTH - 112, SHARE_CARD_HEIGHT - 112);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(104, 56);
+  ctx.lineTo(104, SHARE_CARD_HEIGHT - 56);
+  ctx.moveTo(SHARE_CARD_WIDTH - 104, 56);
+  ctx.lineTo(SHARE_CARD_WIDTH - 104, SHARE_CARD_HEIGHT - 56);
+  ctx.stroke();
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(SHARE_CARD_WIDTH / 2, 56);
   ctx.lineTo(SHARE_CARD_WIDTH / 2, SHARE_CARD_HEIGHT - 56);
@@ -145,27 +167,32 @@ export function drawCardShellAndHeader(
   if (!preset.isTransparent) {
     ctx.fillStyle = colors.canvasBg;
     ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
-    drawCourtLines(ctx, colors.courtLine);
+    drawCourtLines(ctx, colors.courtLine, colors.badgeBg);
   }
 
   const cardX = safe.x;
-  const cardY = safe.y + 40;
+  const cardY = safe.y + 32;
   const cardW = safe.width;
-  const cardH = safe.height - 80;
+  const cardH = safe.height - 64;
 
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 48);
   ctx.fillStyle = colors.cardBg;
   ctx.fill();
   ctx.strokeStyle = colors.cardBorder;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3;
   ctx.stroke();
+
+  // Top accent bar inside the poster card
+  drawRoundedRect(ctx, cardX + 24, cardY + 3, cardW - 48, 10, 5);
+  ctx.fillStyle = colors.primary;
+  ctx.fill();
 
   const innerPad = 64;
   const contentX = cardX + innerPad;
   const contentW = cardW - innerPad * 2;
 
   ctx.textBaseline = "top";
-  ctx.fillStyle = colors.primary;
+  ctx.fillStyle = colors.ink;
   ctx.font = "900 34px system-ui, -apple-system, sans-serif";
   ctx.fillText("ESMASH", contentX, cardY + 64);
 
@@ -184,8 +211,8 @@ export function drawCardShellAndHeader(
       contentX + badgeWidth + 16,
       cardY + 124,
       secondaryBadge,
-      colors.badgeBg,
-      colors.muted,
+      colors.courtLine,
+      colors.ink,
     );
   }
 
@@ -194,6 +221,9 @@ export function drawCardShellAndHeader(
   ctx.textBaseline = "top";
   ctx.fillText(viewModel.contextTitle, contentX, cardY + 202, contentW);
 
+  ctx.fillStyle = colors.courtLine;
+  ctx.fillRect(contentX, cardY + 260, contentW, 2);
+
   return {
     cardX,
     cardY,
@@ -201,7 +231,7 @@ export function drawCardShellAndHeader(
     cardH,
     contentX,
     contentW,
-    bodyTopY: cardY + 280,
+    bodyTopY: cardY + 296,
     footerY: cardY + cardH - 220,
   };
 }
@@ -214,18 +244,21 @@ export function drawCardFooter(
   showQr: boolean,
 ): void {
   const { colors } = preset;
-  const { contentX, footerY } = layout;
+  const { contentX, contentW, footerY } = layout;
+
+  ctx.fillStyle = colors.courtLine;
+  ctx.fillRect(contentX, footerY - 30, contentW, 2);
 
   ctx.textBaseline = "top";
   if (showQr) {
-    const qrSize = 156;
+    const qrSize = 152;
     drawQrCode(ctx, viewModel.qrUrl, contentX, footerY, qrSize, colors.qrBg, colors.qrFg);
+    ctx.fillStyle = colors.primary;
+    ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText("SCAN TO JOIN THE COURT", contentX + qrSize + 32, footerY + 34);
     ctx.fillStyle = colors.ink;
-    ctx.font = "800 32px system-ui, -apple-system, sans-serif";
-    ctx.fillText(getAppHostLabel(), contentX + qrSize + 32, footerY + 36);
-    ctx.fillStyle = colors.subtle;
-    ctx.font = "600 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Scan to join the court", contentX + qrSize + 32, footerY + 86);
+    ctx.font = "900 34px system-ui, -apple-system, sans-serif";
+    ctx.fillText(getAppHostLabel(), contentX + qrSize + 32, footerY + 72);
   } else {
     ctx.fillStyle = colors.subtle;
     ctx.font = "700 28px system-ui, -apple-system, sans-serif";

@@ -26,27 +26,44 @@ function renderLeaderboardBody(
   const { colors } = preset;
   const { cardY, contentX, contentW } = layout;
 
+  const rankFontSize = viewModel.isRanked ? (viewModel.rankLabel.length > 3 ? 136 : 160) : 104;
   ctx.textBaseline = "top";
   ctx.fillStyle = colors.accent;
-  ctx.font = "900 132px system-ui, -apple-system, sans-serif";
-  ctx.fillText(viewModel.rankLabel, contentX, cardY + 300, contentW);
+  ctx.font = `900 ${rankFontSize}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(viewModel.rankLabel, contentX, cardY + 318, contentW);
 
   ctx.fillStyle = colors.ink;
-  ctx.font = "900 68px system-ui, -apple-system, sans-serif";
-  ctx.fillText(viewModel.playerName, contentX, cardY + 468, contentW);
+  ctx.font = "900 66px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.playerName, contentX, cardY + 492, contentW);
 
-  const statsY = cardY + 600;
-  drawRoundedRect(ctx, contentX, statsY, contentW, 200, 32);
+  const statsY = cardY + 610;
+  drawRoundedRect(ctx, contentX, statsY, contentW, 196, 32);
   ctx.fillStyle = colors.courtLine;
   ctx.fill();
+  ctx.strokeStyle = colors.cardBorder;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const colW = (contentW - 104) / 2;
+  ctx.fillStyle = colors.muted;
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("RATING", contentX + 36, statsY + 34, colW);
 
   ctx.fillStyle = colors.primary;
-  ctx.font = "900 64px system-ui, -apple-system, sans-serif";
-  ctx.fillText(viewModel.ratingLabel, contentX + 36, statsY + 36, contentW - 72);
+  ctx.font = "900 54px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.ratingLabel, contentX + 36, statsY + 72, colW);
 
+  ctx.fillStyle = colors.cardBorder;
+  ctx.fillRect(contentX + contentW / 2, statsY + 42, 2, 112);
+
+  const rightX = contentX + contentW / 2 + 32;
   ctx.fillStyle = colors.muted;
-  ctx.font = "600 32px system-ui, -apple-system, sans-serif";
-  ctx.fillText(viewModel.recordSummary, contentX + 36, statsY + 122, contentW - 72);
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("RECORD", rightX, statsY + 34, colW);
+
+  ctx.fillStyle = colors.ink;
+  ctx.font = "800 34px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.recordSummary, rightX, statsY + 78, colW);
 }
 
 function renderMatchVictoryBody(
@@ -117,18 +134,25 @@ function renderRivalryBody(
   const { cardY, contentX, contentW } = layout;
 
   ctx.textBaseline = "top";
+  ctx.fillStyle = colors.primary;
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("HEAD-TO-HEAD", contentX, cardY + 296, contentW);
+
   ctx.fillStyle = colors.ink;
-  ctx.font = "900 66px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`vs ${viewModel.opponentName}`, contentX, cardY + 296, contentW);
+  ctx.font = "900 62px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`vs ${viewModel.opponentName}`, contentX, cardY + 334, contentW);
 
   ctx.fillStyle = colors.accent;
-  ctx.font = "900 112px system-ui, -apple-system, sans-serif";
-  ctx.fillText(viewModel.recordLabel, contentX, cardY + 396, contentW);
+  ctx.font = "900 120px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.recordLabel, contentX, cardY + 422, contentW);
 
-  const statsY = cardY + 548;
+  const statsY = cardY + 572;
   drawRoundedRect(ctx, contentX, statsY, contentW, 230, 32);
   ctx.fillStyle = colors.courtLine;
   ctx.fill();
+  ctx.strokeStyle = colors.cardBorder;
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   const pillColor = viewModel.statusTone === "trailing" ? "#F87171" : colors.accent;
   drawPill(

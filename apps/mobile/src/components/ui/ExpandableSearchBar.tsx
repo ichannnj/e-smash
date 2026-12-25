@@ -34,13 +34,7 @@ export function ExpandableSearchBar({
   const hasText = value.length > 0;
   const expanded = focused || hasText;
 
-  const focusScale = useSharedValue(1);
   const clearOpacity = useSharedValue(hasText ? 1 : 0);
-
-  useEffect(() => {
-    const targetScale = focused && !reduced ? 1.01 : 1;
-    focusScale.value = reduced ? 1 : withTiming(targetScale, { duration: 180, easing: EASE_OUT });
-  }, [focused, focusScale, reduced]);
 
   useEffect(() => {
     clearOpacity.value = reduced
@@ -56,18 +50,13 @@ export function ExpandableSearchBar({
     setFocused(false);
   });
 
-  const containerStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: focusScale.value }],
-  }));
-
   const clearStyle = useAnimatedStyle(() => ({
     opacity: clearOpacity.value,
     transform: [{ scale: clearOpacity.value > 0.1 ? 1 : 0.9 }],
   }));
 
   return (
-    <Animated.View
-      style={containerStyle}
+    <View
       className={`min-h-[44px] flex-row items-center gap-2 rounded-xl border bg-court-surface px-3.5 ${
         focused ? "border-court-primary" : "border-court-border"
       }`}
@@ -83,7 +72,7 @@ export function ExpandableSearchBar({
         placeholderTextColor={colors.subtle}
         accessibilityLabel={accessibilityLabel}
         returnKeyType="search"
-        className="min-h-[44px] flex-1 py-2 text-sm text-court-ink"
+        className="min-h-[44px] flex-1 py-2 text-base text-court-ink outline-none"
       />
       {hasText ? (
         <Animated.View style={clearStyle}>
@@ -99,6 +88,6 @@ export function ExpandableSearchBar({
       ) : (
         <View className="w-2" />
       )}
-    </Animated.View>
+    </View>
   );
 }

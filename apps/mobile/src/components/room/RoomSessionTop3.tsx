@@ -38,8 +38,10 @@ export function RoomSessionTop3({ loading, entries, onPress }: RoomSessionTop3Pr
       <View className="flex-row items-center gap-3">
         {entries.map((entry) => (
           <View key={entry.participantId} className="flex-row items-center gap-1.5">
-            <View className="h-4 w-4 items-center justify-center rounded-full border border-court-border">
-              <Text className="text-[9px] font-bold text-court-ink">{entry.rank}</Text>
+            <View className="h-5 w-5 items-center justify-center rounded-full border border-court-border">
+              <Text className="text-[10px] font-bold tabular-nums text-court-ink">
+                {entry.rank}
+              </Text>
             </View>
             <Text className="text-xs font-semibold text-court-ink">
               {entry.displayName.split(" ")[0] ?? "Guest"}

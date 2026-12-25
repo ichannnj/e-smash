@@ -178,6 +178,7 @@ export default function HomeHubScreen() {
         <SkeletonHandoff
           loading={Boolean(user && roomsQuery.isPending)}
           skeleton={<HomeHubSkeleton />}
+          className="gap-6 md:gap-8"
         >
           <View className="gap-3 md:flex-row md:items-center md:justify-between">
             <View className="gap-2.5">
@@ -294,94 +295,96 @@ export default function HomeHubScreen() {
               ) : null}
             </View>
 
-            <View className="gap-3.5 lg:flex-1">
-              <Text
-                accessibilityRole="header"
-                className="text-[22px] font-black tracking-tight text-court-ink"
-              >
-                Active &amp; Recent Rooms
-              </Text>
-              {roomsQuery.isError ? (
-                <ErrorState
-                  title="Couldn't load rooms"
-                  message={errorMessage(roomsQuery.error, "Unable to load active rooms.")}
-                  retrying={roomsQuery.isFetching}
-                  onRetry={() => void roomsQuery.refetch()}
-                />
-              ) : (roomsQuery.data ?? []).length === 0 ? (
-                <EmptyState message="No active or recent rooms yet. Host a new room or join one with a code.">
-                  <View className="flex-row flex-wrap justify-center gap-2.5">
-                    <AppButton size="sm" onPress={() => setCreateOpen(true)}>
-                      Host New Room
-                    </AppButton>
-                    <AppButton
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => joinCodeInputRef.current?.focus()}
-                    >
-                      Join a Room
-                    </AppButton>
-                  </View>
-                </EmptyState>
-              ) : (
-                <View className="gap-3.5 md:flex-row md:flex-wrap">
-                  {(roomsQuery.data ?? []).map((room) => (
-                    <PressableCard
-                      key={room.id}
-                      accessibilityLabel={`Enter room ${room.name}`}
-                      containerClassName="md:w-[48.5%]"
-                      loadingText="Entering..."
-                      onPress={() => handleEnterRoom(room)}
-                      className="rounded-[18px] border border-court-border bg-court-surface p-5"
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
-                          <Text className="text-[10.5px] font-bold uppercase tracking-wider text-court-accent">
-                            {room.status}
-                          </Text>
-                        </View>
-                        <View className="rounded-md bg-court-surface-info px-2.5 py-1">
-                          <Text className="text-[11px] font-bold tracking-wider text-court-info">
-                            {room.code}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View className="mt-3.5">
-                        <Text className="text-[18px] font-extrabold text-court-ink">
-                          {room.name}
-                        </Text>
-                        <Text className="mt-0.5 text-[13px] text-court-muted">
-                          {room.venueName ?? "Club Hall"}
-                        </Text>
-                      </View>
-
-                      <View className="my-3.5 h-[1px] bg-court-border" />
-
-                      <View className="flex-row items-center justify-between">
-                        <Text className="text-[12.5px] text-court-muted">
-                          {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1}{" "}
-                          Players
-                        </Text>
-                        <Text className="text-[13px] font-bold text-court-accent">
-                          Enter Lobby →
-                        </Text>
-                      </View>
-                    </PressableCard>
-                  ))}
-                </View>
-              )}
-
-              <AppButton
-                className="mt-2 lg:self-start"
-                size="sm"
-                variant="ghost"
-                onPress={() => setError("Enter your walk-in guest claim code in Join a Room.")}
-              >
-                <Text className="text-[13px] font-semibold text-court-info">
-                  Have a Walk-in Guest Claim Code?
+            <View className="gap-8 lg:flex-1">
+              <View className="gap-3.5">
+                <Text
+                  accessibilityRole="header"
+                  className="text-[22px] font-black tracking-tight text-court-ink"
+                >
+                  Active &amp; Recent Rooms
                 </Text>
-              </AppButton>
+                {roomsQuery.isError ? (
+                  <ErrorState
+                    title="Couldn't load rooms"
+                    message={errorMessage(roomsQuery.error, "Unable to load active rooms.")}
+                    retrying={roomsQuery.isFetching}
+                    onRetry={() => void roomsQuery.refetch()}
+                  />
+                ) : (roomsQuery.data ?? []).length === 0 ? (
+                  <EmptyState message="No active or recent rooms yet. Host a new room or join one with a code.">
+                    <View className="flex-row flex-wrap justify-center gap-2.5">
+                      <AppButton size="sm" onPress={() => setCreateOpen(true)}>
+                        Host New Room
+                      </AppButton>
+                      <AppButton
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => joinCodeInputRef.current?.focus()}
+                      >
+                        Join a Room
+                      </AppButton>
+                    </View>
+                  </EmptyState>
+                ) : (
+                  <View className="gap-3.5 md:flex-row md:flex-wrap">
+                    {(roomsQuery.data ?? []).map((room) => (
+                      <PressableCard
+                        key={room.id}
+                        accessibilityLabel={`Enter room ${room.name}`}
+                        containerClassName="md:w-[48.5%]"
+                        loadingText="Entering..."
+                        onPress={() => handleEnterRoom(room)}
+                        className="rounded-[18px] border border-court-border bg-court-surface p-5"
+                      >
+                        <View className="flex-row items-center justify-between">
+                          <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
+                            <Text className="text-[10.5px] font-bold uppercase tracking-wider text-court-accent">
+                              {room.status}
+                            </Text>
+                          </View>
+                          <View className="rounded-md bg-court-surface-info px-2.5 py-1">
+                            <Text className="text-[11px] font-bold tracking-wider text-court-info">
+                              {room.code}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View className="mt-3.5">
+                          <Text className="text-[18px] font-extrabold text-court-ink">
+                            {room.name}
+                          </Text>
+                          <Text className="mt-0.5 text-[13px] text-court-muted">
+                            {room.venueName ?? "Club Hall"}
+                          </Text>
+                        </View>
+
+                        <View className="my-3.5 h-[1px] bg-court-border" />
+
+                        <View className="flex-row items-center justify-between">
+                          <Text className="text-[12.5px] text-court-muted">
+                            {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1}{" "}
+                            Players
+                          </Text>
+                          <Text className="text-[13px] font-bold text-court-accent">
+                            Enter Lobby →
+                          </Text>
+                        </View>
+                      </PressableCard>
+                    ))}
+                  </View>
+                )}
+
+                <AppButton
+                  className="lg:self-start"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setError("Enter your walk-in guest claim code in Join a Room.")}
+                >
+                  <Text className="text-[13px] font-semibold text-court-info">
+                    Have a Walk-in Guest Claim Code?
+                  </Text>
+                </AppButton>
+              </View>
 
               <ClubsSection />
             </View>

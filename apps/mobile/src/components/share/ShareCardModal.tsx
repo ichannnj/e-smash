@@ -26,8 +26,8 @@ interface ShareCardModalProps {
   closeLabel?: string;
 }
 
-const PREVIEW_WIDTH = 180;
-const PREVIEW_HEIGHT = 320;
+const PREVIEW_WIDTH = 207;
+const PREVIEW_HEIGHT = 368;
 const PREVIEW_SCALE = PREVIEW_WIDTH / SHARE_CARD_WIDTH;
 
 export function ShareCardModal({
