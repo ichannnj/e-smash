@@ -8,6 +8,7 @@ interface RoomCourtsGridProps {
   roomId: string;
   courts: CourtView[];
   firstUpNext: MatchView | null;
+  isRanked?: boolean;
   isQm: boolean;
   requireCourtCheckIn: boolean;
   currentUserId?: string;
@@ -53,6 +54,7 @@ export function RoomCourtsGrid({
   roomId,
   courts,
   firstUpNext,
+  isRanked = false,
   isQm,
   requireCourtCheckIn,
   currentUserId,
@@ -241,6 +243,13 @@ export function RoomCourtsGrid({
                   <Text className="text-[10px] font-bold uppercase tracking-wider text-court-muted">
                     {active.matchType} 2V2
                   </Text>
+                  {isRanked && guests.length > 0 ? (
+                    <View className="self-start rounded-full border border-court-border bg-court-bg px-2 py-0.5">
+                      <Text className="text-[10px] font-semibold text-court-muted">
+                        Session & Club only · Unranked globally
+                      </Text>
+                    </View>
+                  ) : null}
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-xs font-semibold text-court-ink" numberOfLines={2}>
                       {teamLabel(active, 1)}

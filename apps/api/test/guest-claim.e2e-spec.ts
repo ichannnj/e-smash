@@ -301,7 +301,7 @@ describe("Session leaderboard, guest claim & backfill (e2e)", () => {
     expect(repeatedClaim.statusCode).toBe(404);
   });
 
-  it("backfills ranked global ratings, H2H and weekly leaderboard when the room isRanked", async () => {
+  it("backfills club stats only (not global Elo, global H2H, or weekly leaderboard) when the room isRanked", async () => {
     const addGuestRes = await app.inject({
       method: "POST",
       url: `/rooms/${rankedRoomId}/guests`,
@@ -326,12 +326,12 @@ describe("Session leaderboard, guest claim & backfill (e2e)", () => {
     expect(claimRes.statusCode).toBe(201);
     expect(claimRes.json().summary).toMatchObject({
       matchesBackfilled: 1,
-      globalHeadToHeads: 1,
-      weeklyWins: 1,
+      globalHeadToHeads: 0,
+      weeklyWins: 0,
     });
 
     const claimant = await prisma.user.findUniqueOrThrow({ where: { id: secondClaimantId } });
-    expect(claimant.singlesRating).toBeGreaterThan(1350);
+    expect(claimant.singlesRating).toBe(1350);
 
     const globalH2h = await app.inject({
       method: "GET",
@@ -339,9 +339,7 @@ describe("Session leaderboard, guest claim & backfill (e2e)", () => {
       headers: { authorization: `Bearer ${secondClaimantToken}` },
     });
     expect(globalH2h.statusCode).toBe(200);
-    expect(globalH2h.json()).toEqual([
-      expect.objectContaining({ opponentId: ownerId, matchType: "SINGLES", wins: 1, losses: 0 }),
-    ]);
+    expect(globalH2h.json()).toEqual([]);
 
     const weekly = await app.inject({
       method: "GET",
@@ -349,8 +347,8 @@ describe("Session leaderboard, guest claim & backfill (e2e)", () => {
       headers: { authorization: `Bearer ${ownerToken}` },
     });
     expect(weekly.statusCode).toBe(200);
-    expect(weekly.json()).toEqual(
-      expect.arrayContaining([expect.objectContaining({ userId: secondClaimantId, wins: 1 })]),
+    expect(weekly.json()).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ userId: secondClaimantId })]),
     );
 
     const member = await prisma.clubMember.findUniqueOrThrow({

@@ -1,6 +1,13 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import {
+  lockInPlayerSchema,
+  releaseUmpireSchema,
+  scorePointSchema,
+  undoPointSchema,
+} from "@esmash/shared";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
+import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { ReleaseUmpireDto, ScorePointDto, UndoPointDto } from "./dto/matches.dto";
 import { MatchesService } from "./matches.service";
 import { RoomsService } from "../rooms/rooms.service";
@@ -27,7 +34,7 @@ export class MatchesController {
   releaseUmpire(
     @Param("matchId") matchId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: ReleaseUmpireDto,
+    @Body(new ZodValidationPipe(releaseUmpireSchema, true)) dto: ReleaseUmpireDto,
   ) {
     return this.matchesService.releaseUmpire(matchId, user.supabaseAuthId, dto.lockToken);
   }
@@ -36,7 +43,7 @@ export class MatchesController {
   scorePoint(
     @Param("matchId") matchId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: ScorePointDto,
+    @Body(new ZodValidationPipe(scorePointSchema)) dto: ScorePointDto,
   ) {
     return this.matchesService.scorePoint(
       matchId,
@@ -50,7 +57,7 @@ export class MatchesController {
   undoPoint(
     @Param("matchId") matchId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: UndoPointDto,
+    @Body(new ZodValidationPipe(undoPointSchema)) dto: UndoPointDto,
   ) {
     return this.matchesService.undoPoint(matchId, user.supabaseAuthId, dto.expectedSequence);
   }
@@ -79,7 +86,8 @@ export class MatchesController {
   toggleGuestLockIn(
     @Param("matchId") matchId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: { participantId: string; lockedIn: boolean },
+    @Body(new ZodValidationPipe(lockInPlayerSchema))
+    body: { participantId: string; lockedIn: boolean },
   ) {
     return this.roomsService.toggleGuestLockIn(
       matchId,

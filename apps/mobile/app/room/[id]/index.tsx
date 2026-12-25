@@ -176,6 +176,7 @@ export default function RoomLobbyScreen() {
               roomId={roomId ?? ""}
               courts={snapshot?.courts ?? []}
               firstUpNext={firstUpNext}
+              isRanked={snapshot?.isRanked ?? false}
               isQm={isQm}
               requireCourtCheckIn={snapshot?.requireCourtCheckIn ?? true}
               currentUserId={user?.id}
@@ -189,6 +190,7 @@ export default function RoomLobbyScreen() {
               roomId={roomId ?? ""}
               firstUpNext={firstUpNext}
               idleCourt={idleCourt}
+              isRanked={snapshot?.isRanked ?? false}
               isQm={isQm}
               requireCourtCheckIn={snapshot?.requireCourtCheckIn ?? true}
               isPending={isPending}
