@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubActivityEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
 import { ClubActivitySkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubActivityFeedProps {
@@ -23,11 +24,12 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
     <View className="gap-2">
       <Text className="text-sm font-bold text-white">Session Activity</Text>
       {activityQuery.isError ? (
-        <Text className="text-xs text-rose-400">
-          {activityQuery.error instanceof Error
-            ? activityQuery.error.message
-            : "Could not load activity feed"}
-        </Text>
+        <ErrorState
+          title="Couldn't load activity"
+          message={errorMessage(activityQuery.error, "Could not load activity feed")}
+          retrying={activityQuery.isFetching}
+          onRetry={() => void activityQuery.refetch()}
+        />
       ) : events.length === 0 ? (
         <Text className="text-xs text-slate-500">No club session activity yet.</Text>
       ) : (

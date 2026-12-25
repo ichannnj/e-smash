@@ -8,6 +8,7 @@ import { usePendingAction } from "../lib/actionLock";
 import { useAuthStore } from "../stores/authStore";
 import { ClubsSkeleton } from "./skeletons/ClubsSkeleton";
 import { AppButton, appButtonTextClass } from "./ui/AppButton";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
 import { PressableCard } from "./ui/PressableCard";
 
 interface ClubSummary {
@@ -91,6 +92,20 @@ export function ClubsSection() {
 
   const myClubs = clubsQuery.data?.myClubs ?? [];
   const discoverClubs = clubsQuery.data?.discoverClubs ?? [];
+
+  if (clubsQuery.isError) {
+    return (
+      <View className="mt-6 gap-4">
+        <Text className="text-lg font-bold text-white">Clubs</Text>
+        <ErrorState
+          title="Couldn't load clubs"
+          message={errorMessage(clubsQuery.error, "Could not load clubs")}
+          retrying={clubsQuery.isFetching}
+          onRetry={() => void clubsQuery.refetch()}
+        />
+      </View>
+    );
+  }
   const anyPending = pending.size > 0;
   const codeKey = `join:${inviteCode.trim().toUpperCase()}`;
 
@@ -173,6 +188,11 @@ export function ClubsSection() {
         <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           My Clubs ({myClubs.length})
         </Text>
+        {myClubs.length === 0 ? (
+          <Text className="text-xs text-slate-500">
+            No clubs joined yet. Create or join one with an invite code above.
+          </Text>
+        ) : null}
         {myClubs.map((club) => (
           <PressableCard
             key={club.id}

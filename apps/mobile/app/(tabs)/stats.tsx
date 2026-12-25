@@ -1,9 +1,11 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { HeadToHeadEntry } from "@esmash/shared";
 import { PlayerAvatar } from "../../src/components/LoginArtwork";
 import { BeatListSkeleton } from "../../src/components/skeletons/BeatListSkeleton";
+import { EmptyState } from "../../src/components/ui/EmptyState";
+import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
 
 export default function BeatListScreen() {
@@ -15,12 +17,21 @@ export default function BeatListScreen() {
 
   const rows = h2hQuery.data ?? [];
   const leadsCount = rows.filter((r) => r.wins > r.losses).length;
+  const refreshControl = (
+    <RefreshControl
+      refreshing={h2hQuery.isRefetching}
+      onRefresh={() => void h2hQuery.refetch()}
+      tintColor="#A3E635"
+      colors={["#A3E635"]}
+    />
+  );
 
   if (h2hQuery.isPending) {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
         contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+        refreshControl={refreshControl}
       >
         <View className="mx-auto w-full max-w-md md:max-w-5xl">
           <BeatListSkeleton />
@@ -33,6 +44,7 @@ export default function BeatListScreen() {
     <ScrollView
       className="flex-1 bg-[#080C16]"
       contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      refreshControl={refreshControl}
     >
       <View className="mx-auto w-full max-w-md gap-6 md:max-w-5xl">
         <View className="gap-4 md:flex-row md:items-end md:justify-between">
@@ -51,14 +63,14 @@ export default function BeatListScreen() {
           <View className="flex-row rounded-2xl border border-[#1E293B] bg-[#0F1623] p-1 md:w-[400px]">
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push("/(tabs)/leaderboards")}
+              onPress={() => router.replace("/(tabs)/leaderboards?tab=weekly")}
               className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
               <Text className="text-xs font-bold text-[#8E9BB0]">Weekly Global</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push("/(tabs)/leaderboards")}
+              onPress={() => router.replace("/(tabs)/leaderboards?tab=session")}
               className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
               <Text className="text-xs font-bold text-[#8E9BB0]">Session Live</Text>
@@ -69,19 +81,28 @@ export default function BeatListScreen() {
           </View>
         </View>
 
-        <View className="gap-1.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4 md:p-5">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-[#A3E635]">
-            Rivalry Snapshot
-          </Text>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-extrabold text-white">
-              {rows.length} tracked {rows.length === 1 ? "opponent" : "opponents"}
+        {h2hQuery.isError ? (
+          <ErrorState
+            title="Couldn't load beat list"
+            message={errorMessage(h2hQuery.error, "Could not load head-to-head stats")}
+            retrying={h2hQuery.isFetching}
+            onRetry={() => void h2hQuery.refetch()}
+          />
+        ) : (
+          <View className="gap-1.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4 md:p-5">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-[#A3E635]">
+              Rivalry Snapshot
             </Text>
-            <Text className="text-sm font-bold text-[#A3E635]">{leadsCount} leads</Text>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-lg font-extrabold text-white">
+                {rows.length} tracked {rows.length === 1 ? "opponent" : "opponents"}
+              </Text>
+              <Text className="text-sm font-bold text-[#A3E635]">{leadsCount} leads</Text>
+            </View>
           </View>
-        </View>
+        )}
 
-        {rows.length > 0 ? (
+        {h2hQuery.isError ? null : rows.length > 0 ? (
           <View className="gap-3 md:flex-row md:flex-wrap">
             {rows.map((entry) => {
               const lead = entry.wins - entry.losses;
@@ -155,11 +176,7 @@ export default function BeatListScreen() {
             })}
           </View>
         ) : (
-          <View className="items-center rounded-2xl border border-dashed border-[#1E293B] p-8">
-            <Text className="text-sm text-[#8E9BB0]">
-              Play a ranked or casual match to start tracking H2H rivalries.
-            </Text>
-          </View>
+          <EmptyState message="Play a ranked or casual match to start tracking H2H rivalries." />
         )}
       </View>
     </ScrollView>

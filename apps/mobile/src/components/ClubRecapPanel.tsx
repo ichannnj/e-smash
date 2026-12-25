@@ -6,6 +6,7 @@ import { apiFetch } from "../lib/api";
 import { usePendingAction } from "../lib/actionLock";
 import { ClubRecapSkeleton } from "./skeletons/ClubPanelSkeletons";
 import { AppButton } from "./ui/AppButton";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
 
 interface RecapRoom {
   id: string;
@@ -90,11 +91,12 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
           </View>
 
           {recapQuery.isError ? (
-            <Text className="text-xs text-rose-400">
-              {recapQuery.error instanceof Error
-                ? recapQuery.error.message
-                : "Could not load session recap"}
-            </Text>
+            <ErrorState
+              title="Couldn't load recap"
+              message={errorMessage(recapQuery.error, "Could not load session recap")}
+              retrying={recapQuery.isFetching}
+              onRetry={() => void recapQuery.refetch()}
+            />
           ) : recap ? (
             <View className="gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
               <Text className="text-xs font-bold uppercase tracking-wide text-emerald-300">

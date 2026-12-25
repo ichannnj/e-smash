@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Platform, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Scan } from "lucide-react-native";
 import type { MatchFormat, MatchType, RoomSnapshot, RoomSummary } from "@esmash/shared";
 import { HostSessionModal } from "../../src/components/HostSessionModal";
@@ -10,6 +10,8 @@ import { ClubsSection } from "../../src/components/ClubsSection";
 import { CourtWireframe, PlayerAvatar } from "../../src/components/LoginArtwork";
 import { HomeHubSkeleton } from "../../src/components/skeletons/HomeHubSkeleton";
 import { AppButton, appButtonTextClass } from "../../src/components/ui/AppButton";
+import { EmptyState } from "../../src/components/ui/EmptyState";
+import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { PressableCard } from "../../src/components/ui/PressableCard";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
@@ -21,6 +23,7 @@ export default function HomeHubScreen() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
+  const joinCodeInputRef = useRef<TextInput>(null);
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -38,6 +41,24 @@ export default function HomeHubScreen() {
     queryFn: () => apiFetch<RoomSummary[]>("/rooms"),
     enabled: Boolean(user),
   });
+  const clubsFetching = useIsFetching({ queryKey: ["clubs"] });
+  const isRefreshing = roomsQuery.isRefetching || clubsFetching > 0;
+
+  const handleRefresh = async () => {
+    await Promise.all([
+      roomsQuery.refetch(),
+      queryClient.invalidateQueries({ queryKey: ["clubs"] }),
+    ]);
+  };
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={isRefreshing}
+      onRefresh={() => void handleRefresh()}
+      tintColor="#A3E635"
+      colors={["#A3E635"]}
+    />
+  );
 
   const handleJoin = async () => {
     const code = joinCode.trim().toUpperCase();
@@ -102,6 +123,7 @@ export default function HomeHubScreen() {
       <ScrollView
         className="flex-1 bg-court-bg"
         contentContainerClassName="px-5 pb-8 md:px-8 md:py-8"
+        refreshControl={refreshControl}
       >
         <View style={{ paddingTop: Math.max(insets.top, 12) + 8 }}>
           <HomeHubSkeleton />
@@ -115,6 +137,7 @@ export default function HomeHubScreen() {
       className="flex-1 bg-[#080C16]"
       contentContainerClassName="px-5 pb-8 md:px-8 md:py-8"
       keyboardShouldPersistTaps="handled"
+      refreshControl={refreshControl}
     >
       <View
         className="mx-auto w-full max-w-md gap-6 md:max-w-6xl"
@@ -187,6 +210,7 @@ export default function HomeHubScreen() {
 
               <View className="mt-4 flex-row gap-2.5">
                 <TextInput
+                  ref={joinCodeInputRef}
                   value={joinCode}
                   onChangeText={setJoinCode}
                   autoCapitalize="characters"
@@ -195,14 +219,20 @@ export default function HomeHubScreen() {
                   placeholderTextColor="#CBD5E1"
                   className="flex-1 rounded-xl border border-[#1E293B] bg-[#080C16] px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
                 />
-                <AppButton
-                  variant="secondary"
-                  size="sm"
-                  accessibilityLabel="Scan QR code"
-                  onPress={() => setError("QR scanner is available on native mobile builds.")}
-                >
-                  <Scan size={20} color="#A3E635" />
-                </AppButton>
+                {Platform.OS === "web" ? (
+                  <AppButton
+                    variant="secondary"
+                    size="sm"
+                    accessibilityLabel="QR scanning info"
+                    onPress={() =>
+                      setError(
+                        "QR scanner is available in the native mobile app. Enter the room code here.",
+                      )
+                    }
+                  >
+                    <Scan size={20} color="#A3E635" />
+                  </AppButton>
+                ) : null}
               </View>
 
               <AppButton
@@ -231,46 +261,70 @@ export default function HomeHubScreen() {
             <Text className="text-[22px] font-black tracking-tight text-white">
               Active &amp; Recent Rooms
             </Text>
-            <View className="gap-3.5 md:flex-row md:flex-wrap">
-              {(roomsQuery.data ?? []).map((room) => (
-                <PressableCard
-                  key={room.id}
-                  containerClassName="md:w-[48.5%]"
-                  loadingText="Entering..."
-                  onPress={() => handleEnterRoom(room)}
-                  className="rounded-[18px] border border-court-border bg-court-surface p-5"
-                >
-                  <View className="flex-row items-center justify-between">
-                    <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
-                      <Text className="text-[10.5px] font-bold uppercase tracking-wider text-[#A3E635]">
-                        {room.status}
+            {roomsQuery.isError ? (
+              <ErrorState
+                title="Couldn't load rooms"
+                message={errorMessage(roomsQuery.error, "Unable to load active rooms.")}
+                retrying={roomsQuery.isFetching}
+                onRetry={() => void roomsQuery.refetch()}
+              />
+            ) : (roomsQuery.data ?? []).length === 0 ? (
+              <EmptyState message="No active or recent rooms yet. Host a new room or join one with a code.">
+                <View className="flex-row flex-wrap justify-center gap-2.5">
+                  <AppButton size="sm" onPress={() => setCreateOpen(true)}>
+                    Host New Room
+                  </AppButton>
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => joinCodeInputRef.current?.focus()}
+                  >
+                    Join a Room
+                  </AppButton>
+                </View>
+              </EmptyState>
+            ) : (
+              <View className="gap-3.5 md:flex-row md:flex-wrap">
+                {(roomsQuery.data ?? []).map((room) => (
+                  <PressableCard
+                    key={room.id}
+                    containerClassName="md:w-[48.5%]"
+                    loadingText="Entering..."
+                    onPress={() => handleEnterRoom(room)}
+                    className="rounded-[18px] border border-court-border bg-court-surface p-5"
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
+                        <Text className="text-[10.5px] font-bold uppercase tracking-wider text-[#A3E635]">
+                          {room.status}
+                        </Text>
+                      </View>
+                      <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
+                        <Text className="text-[11px] font-bold tracking-wider text-[#38BDF8]">
+                          {room.code}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className="mt-3.5">
+                      <Text className="text-[18px] font-extrabold text-white">{room.name}</Text>
+                      <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">
+                        {room.venueName ?? "Club Hall"}
                       </Text>
                     </View>
-                    <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
-                      <Text className="text-[11px] font-bold tracking-wider text-[#38BDF8]">
-                        {room.code}
+
+                    <View className="my-3.5 h-[1px] bg-[#1E293B]" />
+
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[12.5px] text-[#8E9BB0]">
+                        {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1} Players
                       </Text>
+                      <Text className="text-[13px] font-bold text-[#A3E635]">Enter Lobby →</Text>
                     </View>
-                  </View>
-
-                  <View className="mt-3.5">
-                    <Text className="text-[18px] font-extrabold text-white">{room.name}</Text>
-                    <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">
-                      {room.venueName ?? "Club Hall"}
-                    </Text>
-                  </View>
-
-                  <View className="my-3.5 h-[1px] bg-[#1E293B]" />
-
-                  <View className="flex-row items-center justify-between">
-                    <Text className="text-[12.5px] text-[#8E9BB0]">
-                      {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1} Players
-                    </Text>
-                    <Text className="text-[13px] font-bold text-[#A3E635]">Enter Lobby →</Text>
-                  </View>
-                </PressableCard>
-              ))}
-            </View>
+                  </PressableCard>
+                ))}
+              </View>
+            )}
 
             <AppButton
               className="mt-2 lg:self-start"
