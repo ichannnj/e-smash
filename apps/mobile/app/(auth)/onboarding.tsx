@@ -17,7 +17,7 @@ import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGat
 import { AppButton } from "../../src/components/ui/AppButton";
 import { ApiError } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }> = [
@@ -30,6 +30,7 @@ const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }
 export default function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const onboard = useAuthStore((s) => s.onboard);
   const status = useAuthStore((s) => s.status);
   const identity = useAuthStore((s) => s.identity);
@@ -116,7 +117,7 @@ export default function OnboardingScreen() {
               </Text>
               <Text
                 accessibilityRole="header"
-                className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl"
+                className="mt-2 text-[32px] font-black tracking-tight text-court-ink md:text-4xl"
               >
                 Build your profile
               </Text>
@@ -139,8 +140,8 @@ export default function OnboardingScreen() {
                     setDisplayName(value);
                   }}
                   placeholder="Alex Rivera"
-                  placeholderTextColor={courtColors.muted}
-                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
+                  placeholderTextColor={colors.muted}
+                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-court-ink"
                 />
               </View>
 
@@ -157,8 +158,8 @@ export default function OnboardingScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   placeholder="@alexrally"
-                  placeholderTextColor={courtColors.muted}
-                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
+                  placeholderTextColor={colors.muted}
+                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-court-ink"
                 />
                 {usernameError ? (
                   <Text
@@ -198,7 +199,10 @@ export default function OnboardingScreen() {
 
             <View className="gap-3 md:flex-1">
               <View className="flex-row items-center justify-between">
-                <Text accessibilityRole="header" className="text-[20px] font-extrabold text-white">
+                <Text
+                  accessibilityRole="header"
+                  className="text-[20px] font-extrabold text-court-ink"
+                >
                   Skill tier
                 </Text>
                 <Text className="text-[11px] font-semibold uppercase tracking-[0.18em] text-court-info">
@@ -232,7 +236,7 @@ export default function OnboardingScreen() {
                         ) : null}
                       </View>
                       <View>
-                        <Text className="text-[16px] font-bold text-white">{item.label}</Text>
+                        <Text className="text-[16px] font-bold text-court-ink">{item.label}</Text>
                         <Text className="mt-0.5 text-[13px] text-court-muted">{item.desc}</Text>
                       </View>
                     </View>

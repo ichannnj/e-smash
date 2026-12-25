@@ -13,7 +13,7 @@ import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
 import { PlayerSearchTrie } from "../../src/lib/playerSearchTrie";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 function getWeekBadge(): string {
@@ -29,6 +29,7 @@ function getWeekBadge(): string {
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const currentUser = useAuthStore((s) => s.user);
   const [search, setSearch] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -140,8 +141,8 @@ export default function LeaderboardsScreen() {
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void handleRefresh()}
-      tintColor={courtColors.accent}
-      colors={[courtColors.accent]}
+      tintColor={colors.accent}
+      colors={[colors.accent]}
     />
   );
 
@@ -173,7 +174,7 @@ export default function LeaderboardsScreen() {
             </Text>
             <Text
               accessibilityRole="header"
-              className="mt-1 text-3xl font-black tracking-tight text-white"
+              className="mt-1 text-3xl font-black tracking-tight text-court-ink"
             >
               Rankings &amp; Stats
             </Text>
@@ -284,8 +285,8 @@ export default function LeaderboardsScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Search player..."
-          placeholderTextColor={courtColors.subtle}
-          className="rounded-xl border border-court-border bg-court-surface px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={colors.subtle}
+          className="rounded-xl border border-court-border bg-court-surface px-3.5 py-2.5 text-sm text-court-ink"
         />
 
         {error ? (

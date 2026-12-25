@@ -3,11 +3,12 @@ import { Pressable, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { isDevAuthEnabled } from "../../lib/env";
 import { usePendingAction } from "../../lib/actionLock";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { DEV_PERSONAS, useAuthStore } from "../../stores/authStore";
 import { AppButton } from "../ui/AppButton";
 
 export function DevQuickSwitch() {
+  const colors = useThemeColors();
   const signInDev = useAuthStore((s) => s.signInDev);
   const isLoading = useAuthStore((s) => s.isLoading);
   const { isPending, pending, run } = usePendingAction();
@@ -38,11 +39,11 @@ export function DevQuickSwitch() {
         onPress={() => setOpen((value) => !value)}
         className="min-h-[44px] flex-row items-center justify-between active:opacity-70"
       >
-        <Text className="text-[13px] font-semibold text-white">Dev Quick-Switch (Local)</Text>
+        <Text className="text-[13px] font-semibold text-court-ink">Dev Quick-Switch (Local)</Text>
         {open ? (
-          <ChevronUp size={16} color={courtColors.muted} />
+          <ChevronUp size={16} color={colors.muted} />
         ) : (
-          <ChevronDown size={16} color={courtColors.muted} />
+          <ChevronDown size={16} color={colors.muted} />
         )}
       </Pressable>
 

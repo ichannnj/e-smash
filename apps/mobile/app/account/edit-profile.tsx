@@ -20,7 +20,7 @@ import { AuthGate } from "../../src/components/AuthGate";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const PRESET_SWATCHES: Record<string, string> = {
@@ -34,6 +34,7 @@ const PRESET_SWATCHES: Record<string, string> = {
 
 function EditProfileContent() {
   const router = useRouter();
+  const colors = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const resolve = useAuthStore((s) => s.resolve);
 
@@ -98,7 +99,7 @@ function EditProfileContent() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-4">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
             Edit Profile
           </Text>
 
@@ -111,8 +112,8 @@ function EditProfileContent() {
                 value={displayName}
                 onChangeText={setDisplayName}
                 placeholder="Your name"
-                placeholderTextColor={courtColors.subtle}
-                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+                placeholderTextColor={colors.subtle}
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
               />
             </View>
 
@@ -124,10 +125,10 @@ function EditProfileContent() {
                 value={username}
                 onChangeText={setUsername}
                 placeholder="username"
-                placeholderTextColor={courtColors.subtle}
+                placeholderTextColor={colors.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
-                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
               />
             </View>
 
@@ -147,7 +148,7 @@ function EditProfileContent() {
                       onPress={() => setAvatarUrl(preset)}
                       className={`h-11 w-11 min-h-[44px] min-w-[44px] rounded-full active:opacity-70 ${
                         PRESET_SWATCHES[preset] ?? "bg-court-border"
-                      } ${selected ? "border-2 border-white" : "opacity-75"}`}
+                      } ${selected ? "border-2 border-court-ink" : "opacity-75"}`}
                     />
                   );
                 })}
@@ -162,10 +163,10 @@ function EditProfileContent() {
                 value={avatarUrl}
                 onChangeText={setAvatarUrl}
                 placeholder="https://example.com/avatar.png"
-                placeholderTextColor={courtColors.subtle}
+                placeholderTextColor={colors.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
-                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
               />
             </View>
 

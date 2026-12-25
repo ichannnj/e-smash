@@ -25,7 +25,7 @@ export function ErrorState({
       className="gap-3 rounded-2xl border border-court-danger-border bg-court-danger-surface p-4"
     >
       <View className="gap-1">
-        <Text className="text-base font-bold text-white">{title}</Text>
+        <Text className="text-base font-bold text-court-ink">{title}</Text>
         <Text className="text-sm text-court-danger">{message}</Text>
       </View>
       <AppButton

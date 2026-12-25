@@ -14,11 +14,12 @@ import { completePasswordRecovery } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const status = useAuthStore((s) => s.status);
   const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
 
@@ -61,7 +62,7 @@ export default function ResetPasswordScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
             Set New Password
           </Text>
           <Text className="mt-1 text-xs text-court-muted">
@@ -87,13 +88,13 @@ export default function ResetPasswordScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="At least 12 characters"
-            placeholderTextColor={courtColors.subtle}
+            placeholderTextColor={colors.subtle}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="newPassword"
             autoComplete="new-password"
-            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
           />
 
           {error ? (

@@ -14,10 +14,11 @@ import { mapSupabaseAuthError } from "./authError";
 import { AuthModeSwitcher, type AuthMode } from "./AuthModeSwitcher";
 import { AppButton } from "../ui/AppButton";
 import { usePendingAction } from "../../lib/actionLock";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 
 export function AuthForm() {
   const router = useRouter();
+  const colors = useThemeColors();
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -185,14 +186,14 @@ export function AuthForm() {
         value={email}
         onChangeText={setEmail}
         placeholder="you@example.com"
-        placeholderTextColor={courtColors.subtle}
+        placeholderTextColor={colors.subtle}
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
         textContentType="emailAddress"
         autoComplete="email"
         importantForAutofill="yes"
-        className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
+        className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
       />
 
       {/* Password Input (Sign in & Create account) */}
@@ -217,14 +218,14 @@ export function AuthForm() {
             value={password}
             onChangeText={setPassword}
             placeholder={mode === "signup" ? "At least 12 characters" : "Enter your password"}
-            placeholderTextColor={courtColors.subtle}
+            placeholderTextColor={colors.subtle}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
             textContentType={mode === "signup" ? "newPassword" : "password"}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             importantForAutofill="yes"
-            className="mb-2 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
+            className="mb-2 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
           />
           {mode === "signin" && (
             <Pressable
@@ -251,14 +252,14 @@ export function AuthForm() {
             value={otp}
             onChangeText={setOtp}
             placeholder="123456"
-            placeholderTextColor={courtColors.subtle}
+            placeholderTextColor={colors.subtle}
             keyboardType="number-pad"
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
             maxLength={6}
-            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-center text-base tracking-widest text-white"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-center text-base tracking-widest text-court-ink"
           />
         </>
       )}

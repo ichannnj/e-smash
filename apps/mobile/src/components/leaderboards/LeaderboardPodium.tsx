@@ -25,7 +25,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
         >
           <PodiumRank rankLabel="#2" rankClassName="text-court-primary" isMe={second.isMe} />
           <PlayerAvatar size={44} />
-          <Text className="mt-1 text-sm font-bold text-white md:text-base" numberOfLines={2}>
+          <Text className="mt-1 text-sm font-bold text-court-ink md:text-base" numberOfLines={2}>
             {second.name}
           </Text>
           <Text className="text-xs font-bold text-court-primary md:text-sm">
@@ -44,7 +44,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
       >
         <PodiumRank rankLabel="#1" rankClassName="text-court-warning" isMe={first.isMe} />
         <PlayerAvatar size={50} />
-        <Text className="mt-1 text-base font-bold text-white md:text-lg" numberOfLines={2}>
+        <Text className="mt-1 text-base font-bold text-court-ink md:text-lg" numberOfLines={2}>
           {first.name}
         </Text>
         <Text className="text-xs font-bold text-court-warning md:text-sm">{first.rating} ELO</Text>
@@ -61,7 +61,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
         >
           <PodiumRank rankLabel="#3" rankClassName="text-court-muted" isMe={third.isMe} />
           <PlayerAvatar size={44} />
-          <Text className="mt-1 text-sm font-bold text-white md:text-base" numberOfLines={2}>
+          <Text className="mt-1 text-sm font-bold text-court-ink md:text-base" numberOfLines={2}>
             {third.name}
           </Text>
           <Text className="text-xs font-bold text-court-muted md:text-sm">{third.rating} ELO</Text>

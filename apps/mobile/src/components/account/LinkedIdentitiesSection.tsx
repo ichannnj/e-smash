@@ -19,7 +19,7 @@ export function LinkedIdentitiesSection({
 }: LinkedIdentitiesSectionProps) {
   return (
     <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
-      <Text accessibilityRole="header" className="text-base font-bold text-white">
+      <Text accessibilityRole="header" className="text-base font-bold text-court-ink">
         Linked Sign-In Methods
       </Text>
       {identities.map((identity) => (
@@ -27,7 +27,7 @@ export function LinkedIdentitiesSection({
           key={identity.id}
           className="flex-row items-center justify-between rounded-xl bg-court-bg px-3 py-2.5"
         >
-          <Text className="text-sm font-medium capitalize text-white">{identity.provider}</Text>
+          <Text className="text-sm font-medium capitalize text-court-ink">{identity.provider}</Text>
           <AppButton
             size="sm"
             variant="destructive"

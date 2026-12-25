@@ -48,8 +48,13 @@ export function ShuttlecockLogo({
   );
 }
 
-export function CourtWireframe() {
-  const stroke = "#1B4D3E";
+export function CourtWireframe({
+  stroke = "#1B4D3E",
+  accentStroke = "#13382D",
+}: {
+  stroke?: string;
+  accentStroke?: string;
+} = {}) {
   return (
     <Svg
       width="100%"
@@ -90,9 +95,9 @@ export function CourtWireframe() {
       <Line x1="268" y1="152" x2="266" y2="214" stroke={stroke} strokeWidth="1.2" />
 
       {/* Subtle horizontal court-floor accent lines along bottom */}
-      <Line x1="20" y1="196" x2="356" y2="196" stroke="#13382D" strokeWidth="1" />
-      <Line x1="20" y1="202" x2="356" y2="202" stroke="#13382D" strokeWidth="1" />
-      <Line x1="20" y1="208" x2="356" y2="208" stroke="#13382D" strokeWidth="1" />
+      <Line x1="20" y1="196" x2="356" y2="196" stroke={accentStroke} strokeWidth="1" />
+      <Line x1="20" y1="202" x2="356" y2="202" stroke={accentStroke} strokeWidth="1" />
+      <Line x1="20" y1="208" x2="356" y2="208" stroke={accentStroke} strokeWidth="1" />
     </Svg>
   );
 }

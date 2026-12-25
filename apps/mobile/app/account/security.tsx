@@ -27,11 +27,12 @@ import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 function SecurityContent() {
   const router = useRouter();
+  const colors = useThemeColors();
   const signOut = useAuthStore((s) => s.signOut);
 
   const [identities, setIdentities] = useState<UserIdentity[]>([]);
@@ -200,7 +201,7 @@ function SecurityContent() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-5">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
             Account & Security
           </Text>
 
@@ -226,7 +227,7 @@ function SecurityContent() {
           {/* Password */}
           <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
             <View className="flex-row items-center justify-between">
-              <Text accessibilityRole="header" className="text-base font-bold text-white">
+              <Text accessibilityRole="header" className="text-base font-bold text-court-ink">
                 Change / Set Password
               </Text>
               <Pressable
@@ -244,23 +245,23 @@ function SecurityContent() {
               value={newPassword}
               onChangeText={setNewPassword}
               placeholder="New password (min 12 chars)"
-              placeholderTextColor={courtColors.subtle}
+              placeholderTextColor={colors.subtle}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
               textContentType="newPassword"
               autoComplete="new-password"
-              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
             />
             {needsNonce ? (
               <TextInput
                 value={nonce}
                 onChangeText={setNonce}
                 placeholder="6-digit verification code"
-                placeholderTextColor={courtColors.subtle}
+                placeholderTextColor={colors.subtle}
                 keyboardType="number-pad"
                 maxLength={6}
-                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
               />
             ) : null}
             <AppButton
@@ -275,7 +276,7 @@ function SecurityContent() {
 
           {/* Email */}
           <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
-            <Text accessibilityRole="header" className="text-base font-bold text-white">
+            <Text accessibilityRole="header" className="text-base font-bold text-court-ink">
               Change Email
             </Text>
             <Text className="text-xs text-court-muted">
@@ -285,11 +286,11 @@ function SecurityContent() {
               value={newEmail}
               onChangeText={setNewEmail}
               placeholder="new@example.com"
-              placeholderTextColor={courtColors.subtle}
+              placeholderTextColor={colors.subtle}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
             />
             <AppButton
               variant="secondary"
@@ -313,7 +314,7 @@ function SecurityContent() {
 
           {/* Sessions */}
           <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
-            <Text accessibilityRole="header" className="text-base font-bold text-white">
+            <Text accessibilityRole="header" className="text-base font-bold text-court-ink">
               Sessions
             </Text>
             <AppButton
