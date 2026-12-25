@@ -14,8 +14,8 @@ export class MatchesController {
   ) {}
 
   @Get(":matchId")
-  getMatch(@Param("matchId") matchId: string) {
-    return this.matchesService.getMatch(matchId);
+  getMatch(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.matchesService.getMatch(matchId, user.supabaseAuthId);
   }
 
   @Post(":matchId/umpire/claim")

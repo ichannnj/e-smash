@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { ClubMemberStatus, ClubRole, ParticipantQueueStatus, RoomVisibility } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { requireClubAccess } from "./club-access.helper";
 
@@ -7,32 +8,50 @@ export class ClubRecapService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getRecap(clubId: string, roomId: string, supabaseAuthId: string) {
-    const { club } = await requireClubAccess(this.prisma, clubId, supabaseAuthId);
+    const { user, club } = await requireClubAccess(this.prisma, clubId, supabaseAuthId);
 
-    const room = await this.prisma.room.findFirst({
-      where: { id: roomId, clubId },
-      include: {
-        participants: {
-          include: {
-            user: { select: { id: true, displayName: true } },
-          },
-        },
-        matches: {
-          where: { status: "COMPLETED" },
-          include: {
-            players: {
-              include: {
-                user: { select: { id: true, displayName: true } },
-                participant: { select: { guestName: true } },
-              },
+    const [room, clubMember] = await Promise.all([
+      this.prisma.room.findFirst({
+        where: { id: roomId, clubId },
+        include: {
+          participants: {
+            include: {
+              user: { select: { id: true, displayName: true } },
             },
           },
-          orderBy: { completedAt: "asc" },
+          matches: {
+            where: { status: "COMPLETED" },
+            include: {
+              players: {
+                include: {
+                  user: { select: { id: true, displayName: true } },
+                  participant: { select: { guestName: true } },
+                },
+              },
+            },
+            orderBy: { completedAt: "asc" },
+          },
         },
-      },
-    });
+      }),
+      this.prisma.clubMember.findUnique({
+        where: { clubId_userId: { clubId, userId: user.id } },
+        select: { role: true, status: true },
+      }),
+    ]);
     if (!room) {
       throw new NotFoundException("Room not found in this club");
+    }
+
+    const isActiveClubMember = clubMember?.status === ClubMemberStatus.ACTIVE;
+    const isClubAdmin =
+      isActiveClubMember &&
+      (clubMember.role === ClubRole.OWNER || clubMember.role === ClubRole.ADMIN);
+    const isRoomParticipant = room.participants.some(
+      (p) => p.userId === user.id && p.queueStatus !== ParticipantQueueStatus.LEFT,
+    );
+
+    if (room.visibility === RoomVisibility.PRIVATE && !isClubAdmin && !isRoomParticipant) {
+      throw new ForbiddenException("This room recap is private");
     }
 
     const nameByParticipant = new Map<string, string>();
@@ -169,7 +188,7 @@ export class ClubRecapService {
       room: {
         id: room.id,
         name: room.name,
-        code: room.code,
+        ...(isActiveClubMember || isRoomParticipant ? { code: room.code } : {}),
         status: room.status,
         createdAt: room.createdAt.toISOString(),
         endedAt: room.endedAt?.toISOString() ?? null,

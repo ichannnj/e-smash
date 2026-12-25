@@ -84,6 +84,24 @@ export class RoomsController {
     return this.roomsService.addGuest(roomId, user.supabaseAuthId, body);
   }
 
+  @Get(":id/guests/:participantId/claim-code")
+  getGuestClaimCode(
+    @Param("id") roomId: string,
+    @Param("participantId") participantId: string,
+    @CurrentAuthUser() user: AuthUser,
+  ) {
+    return this.roomsService.getGuestClaimCode(roomId, participantId, user.supabaseAuthId);
+  }
+
+  @Post(":id/guests/:participantId/rotate-claim-code")
+  rotateGuestClaimCode(
+    @Param("id") roomId: string,
+    @Param("participantId") participantId: string,
+    @CurrentAuthUser() user: AuthUser,
+  ) {
+    return this.roomsService.rotateGuestClaimCode(roomId, participantId, user.supabaseAuthId);
+  }
+
   @Patch(":id")
   updateRoom(
     @Param("id") roomId: string,

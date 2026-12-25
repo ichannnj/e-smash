@@ -8,6 +8,8 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
   let app: NestFastifyApplication;
   let prisma: PrismaService;
   let winnerSub: string;
+  let loserSub: string;
+  let activeSub: string;
   let winnerId: string;
   let loserId: string;
   let roomId: string;
@@ -23,7 +25,7 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
           switchToHttp: () => { getRequest: () => Record<string, unknown> };
         }) => {
           const req = ctx.switchToHttp().getRequest();
-          req.authUser = { supabaseAuthId: winnerSub };
+          req.authUser = { supabaseAuthId: activeSub };
           return true;
         },
       })
@@ -54,6 +56,8 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
     winnerId = winner.id;
     loserId = loser.id;
     winnerSub = winner.supabaseAuthId!;
+    loserSub = loser.supabaseAuthId!;
+    activeSub = winnerSub;
 
     const room = await prisma.room.create({
       data: {
@@ -112,11 +116,13 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
       expect(res.statusCode).toBe(201);
     }
 
+    activeSub = loserSub;
     const confirmRes = await app.inject({
       method: "POST",
       url: `/matches/${matchId}/confirm`,
     });
     expect(confirmRes.statusCode).toBe(201);
+    activeSub = winnerSub;
 
     const updatedWinner = await prisma.user.findUnique({ where: { id: winnerId } });
     const updatedLoser = await prisma.user.findUnique({ where: { id: loserId } });

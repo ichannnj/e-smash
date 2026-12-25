@@ -1,10 +1,11 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { ClubMemberStatus, ClubRole } from "@prisma/client";
+import { ClubMemberStatus, ClubRole, RoomVisibility } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedisService } from "../redis/redis.service";
 import { getIsoWeekKey, upsertHeadToHeadPairs } from "../stats/head-to-head.helper";
@@ -32,7 +33,15 @@ export class GuestClaimService {
       const participant = await tx.roomParticipant.findUnique({
         where: { guestClaimCode },
         include: {
-          room: { select: { id: true, clubId: true, isRanked: true, preferredType: true } },
+          room: {
+            select: {
+              id: true,
+              clubId: true,
+              isRanked: true,
+              preferredType: true,
+              club: { select: { visibility: true } },
+            },
+          },
         },
       });
       if (!participant) {
@@ -40,6 +49,17 @@ export class GuestClaimService {
       }
       if (participant.userId !== null) {
         throw new ConflictException("Guest profile already claimed");
+      }
+
+      if (participant.room.clubId && participant.room.club?.visibility === RoomVisibility.PRIVATE) {
+        const clubMember = await tx.clubMember.findUnique({
+          where: { clubId_userId: { clubId: participant.room.clubId, userId: user.id } },
+        });
+        if (!clubMember || clubMember.status !== ClubMemberStatus.ACTIVE) {
+          throw new ForbiddenException(
+            "This guest belongs to a private club. Join the club with an invite code first.",
+          );
+        }
       }
 
       const existing = await tx.roomParticipant.findUnique({

@@ -54,7 +54,10 @@ export class QueueService {
       }),
     ]);
 
-    return { participants, upNextMatches };
+    return {
+      participants: participants.map(({ guestClaimCode: _guestClaimCode, ...safe }) => safe),
+      upNextMatches,
+    };
   }
 
   async toggleBench(

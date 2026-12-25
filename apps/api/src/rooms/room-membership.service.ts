@@ -56,6 +56,11 @@ export class RoomMembershipService {
           throw new ForbiddenException("This room belongs to a private club");
         }
       }
+      if (room.visibility === RoomVisibility.PRIVATE) {
+        if (!member || member.status !== ClubMemberStatus.ACTIVE) {
+          throw new ForbiddenException("This private club room requires active club membership");
+        }
+      }
       if (member?.status === ClubMemberStatus.ACTIVE) {
         clubRatings = member;
       }
