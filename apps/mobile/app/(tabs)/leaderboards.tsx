@@ -161,7 +161,7 @@ export default function LeaderboardsScreen() {
         className="mx-auto w-full max-w-md gap-6 md:max-w-5xl"
         style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
       >
-        <SkeletonHandoff loading={loading} skeleton={<LeaderboardsSkeleton />}>
+        <SkeletonHandoff loading={loading} skeleton={<LeaderboardsSkeleton />} className="gap-6">
           <View className="gap-4 md:flex-row md:items-end md:justify-between">
             <View>
               <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
@@ -275,18 +275,24 @@ export default function LeaderboardsScreen() {
               }}
             />
           ) : entries.length > 0 ? (
-            <LeaderboardPodium entries={entries} />
+            normalizedSearch ? (
+              <LeaderboardRowList rows={entries} />
+            ) : (
+              <LeaderboardPodium entries={entries} />
+            )
           ) : (
             <EmptyState
               message={
-                tab === "weekly"
-                  ? "No weekly wins recorded yet."
-                  : "Select a room with players to see live session standings."
+                normalizedSearch
+                  ? `No players matching "${search.trim()}".`
+                  : tab === "weekly"
+                    ? "No weekly wins recorded yet."
+                    : "Select a room with players to see live session standings."
               }
             />
           )}
 
-          {!error ? <LeaderboardRowList rows={rest} /> : null}
+          {!error && !normalizedSearch ? <LeaderboardRowList rows={rest} /> : null}
         </SkeletonHandoff>
       </View>
       <LeaderboardShareModal

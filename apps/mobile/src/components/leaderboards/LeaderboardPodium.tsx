@@ -31,7 +31,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
           >
             {second.name}
           </Text>
-          <Text className="text-center text-[11px] font-bold text-court-primary sm:text-xs md:text-sm">
+          <Text className="text-center text-[11px] font-bold tabular-nums text-court-primary sm:text-xs md:text-sm">
             {second.rating} ELO
           </Text>
           <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
@@ -55,7 +55,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
         >
           {first.name}
         </Text>
-        <Text className="text-center text-[11px] font-bold text-court-warning sm:text-xs md:text-sm">
+        <Text className="text-center text-[11px] font-bold tabular-nums text-court-warning sm:text-xs md:text-sm">
           {first.rating} ELO
         </Text>
         <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
@@ -79,7 +79,7 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
           >
             {third.name}
           </Text>
-          <Text className="text-center text-[11px] font-bold text-court-muted sm:text-xs md:text-sm">
+          <Text className="text-center text-[11px] font-bold tabular-nums text-court-muted sm:text-xs md:text-sm">
             {third.rating} ELO
           </Text>
           <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
@@ -104,7 +104,7 @@ function PodiumRank({
     <View className="flex-row items-center gap-1.5">
       <Text className={`text-xs font-bold ${rankClassName}`}>{rankLabel}</Text>
       {isMe ? (
-        <Text className="rounded bg-court-primary px-1.5 py-0.5 text-[9px] font-black text-court-on-primary">
+        <Text className="rounded bg-court-primary px-1.5 py-0.5 text-[10px] font-black text-court-on-primary">
           YOU
         </Text>
       ) : null}

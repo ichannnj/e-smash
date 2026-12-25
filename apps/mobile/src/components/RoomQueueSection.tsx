@@ -146,7 +146,7 @@ export function RoomQueueSection({
                           accessibilityRole="button"
                           accessibilityLabel={`Copy claim code for ${p.guestName ?? "Guest"}`}
                           onPress={() => void handleCopyGuestCode(p.id, guestCodes[p.id]!)}
-                          className="min-h-[36px] flex-row items-center gap-1 rounded-lg border border-court-border bg-court-bg px-2.5 py-1 active:opacity-80"
+                          className="min-h-[44px] min-w-[44px] flex-row items-center gap-1 rounded-lg border border-court-border bg-court-bg px-3 py-1.5 active:opacity-80"
                         >
                           {copiedId === p.id ? (
                             <Check size={12} color={colors.primary} />
@@ -162,7 +162,7 @@ export function RoomQueueSection({
                           accessibilityLabel={`Rotate claim code for ${p.guestName ?? "Guest"}`}
                           disabled={isPending(`guest-rotate:${p.id}`)}
                           onPress={() => rotateGuestCode(p.id)}
-                          className="min-h-[36px] flex-row items-center gap-1 rounded-lg border border-court-border bg-court-bg px-2.5 py-1 active:opacity-80"
+                          className="min-h-[44px] min-w-[44px] flex-row items-center gap-1 rounded-lg border border-court-border bg-court-bg px-3 py-1.5 active:opacity-80"
                         >
                           <RefreshCw size={12} color={colors.muted} />
                           <Text className="text-[11px] font-semibold text-court-ink">Rotate</Text>
@@ -175,7 +175,7 @@ export function RoomQueueSection({
                       accessibilityLabel={`View claim code for ${p.guestName ?? "Guest"}`}
                       disabled={isPending(`guest-code:${p.id}`)}
                       onPress={() => loadGuestCode(p.id)}
-                      className="min-h-[36px] flex-row items-center gap-1.5 rounded-lg border border-court-border bg-court-bg px-2.5 py-1 active:opacity-80"
+                      className="min-h-[44px] min-w-[44px] flex-row items-center gap-1.5 rounded-lg border border-court-border bg-court-bg px-3 py-1.5 active:opacity-80"
                     >
                       <KeyRound size={12} color={colors.accent} />
                       <Text className="text-[11px] font-semibold text-court-accent">

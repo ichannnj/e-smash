@@ -60,7 +60,11 @@ export default function BeatListScreen() {
         className="mx-auto w-full max-w-md gap-6 md:max-w-5xl"
         style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
       >
-        <SkeletonHandoff loading={h2hQuery.isPending} skeleton={<BeatListSkeleton />}>
+        <SkeletonHandoff
+          loading={h2hQuery.isPending}
+          skeleton={<BeatListSkeleton />}
+          className="gap-6"
+        >
           <View className="gap-4 md:flex-row md:items-end md:justify-between">
             <View>
               <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">

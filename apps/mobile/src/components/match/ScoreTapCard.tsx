@@ -76,7 +76,7 @@ export function ScoreTapCard({
         accessibilityLiveRegion="polite"
         numberOfLines={1}
         adjustsFontSizeToFit
-        className={`my-5 text-6xl font-black sm:my-6 sm:text-7xl md:my-8 md:text-8xl ${palette.score}`}
+        className={`my-5 text-6xl font-black tabular-nums sm:my-6 sm:text-7xl md:my-8 md:text-8xl ${palette.score}`}
       >
         {score}
       </Text>
