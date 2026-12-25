@@ -14,7 +14,7 @@ Canonical ubiquitous language for ESmash. Use these exact terms in code, schemas
 - **Court**: A physical playing court inside a `Room` (`label`, `sortOrder`), holding at most one `currentMatchId` at any time.
 - **Queuemaster (QM)**: The session organizer (`HOST_QM`) or delegated co-organizer (`CO_QM`) with authority to configure courts, override `UP_NEXT` matches, launch matches onto courts, and unlock/override umpires.
 - **RoomParticipant**: A player enrolled in a `Room` (either an authenticated `User` or a **Walk-in Guest** with `guestName` and `guestClaimCode`), carrying session stats (`gamesPlayed`, `sessionWins`, `sessionLosses`, `queuedSince`) and `queueStatus`.
-- **Walk-in Guest**: A `RoomParticipant` without a `User` account (`userId = null`) whose stats can be claimed later via `guestClaimCode`.
+- **Walk-in Guest**: A `RoomParticipant` without a `User` account (`userId = null`) whose stats can be claimed later via `guestClaimCode`. Matches involving a **Walk-in Guest** count toward the **Session Leaderboard** and **Club** standings/ratings (with Club-only backfill on claim), and are excluded from global **User** ratings and the **Weekly Leaderboard**.
 
 ---
 
@@ -31,13 +31,13 @@ Canonical ubiquitous language for ESmash. Use these exact terms in code, schemas
 ## Live Scoring & Confirmation
 
 - **MatchStatus**: Lifecycle state machine: `UP_NEXT` → `COURT_CALL` → `LIVE` → `PENDING_CONFIRM` → `COMPLETED` (or `CANCELLED`).
-- **Umpire**: A room participant (not playing in that match, or a QM) holding the exclusive **Umpire Lock** (`lock:umpire:{matchId}` + `Match.umpireUserId`) to record or undo points on a `LIVE` match.
+- **Umpire**: An active (`queueStatus !== LEFT`) room participant—a non-playing bystander, an active **QM**, or a playing participant in casual rooms (or ranked rooms with no non-playing human present)—holding the exclusive **Umpire Lock** (`lock:umpire:{matchId}` + `Match.umpireUserId`) to record or undo points on a `LIVE` match.
 - **Umpire Lock**: Distributed Redis mutex (`SET NX PX` + Lua fencing token) preventing split-brain score mutations across NestJS pods.
 - **Court Call**: A timed readiness window (`COURT_CALL`, default 60s) initiated by a **Queuemaster (QM)** when assigning an `UP_NEXT` match to an idle **Court** on a room with `requireCourtCheckIn`. Assigned human players receive an interactive alert, **Walk-in Guests** auto-confirm, and a versioned BullMQ timer notifies the QM on expiry.
 - **Check In** (UI `"Lock In · I'm at Court"`): A player's confirmation during a **Court Call**. When every eligible human player has Checked In, the match atomically auto-starts from `COURT_CALL` to `LIVE`.
 - **Near-End Reminder**: A deduplicated, non-blocking heads-up sent to `ON_DECK` players of the first `UP_NEXT` match (and room QMs) when a `LIVE` court enters the clinching set within 3 points of winning or reaches Match Point, latched once per clinching set via `nearEndAlertedSet`.
 - **ScoreEvent**: Append-only scoring or undo event carrying a monotonic per-match `sequence` number, enabling deterministic cross-set Undo and idempotent offline-reconnect replay (`expectedSequence`).
-- **Confirmation Window**: The 60-second `PENDING_CONFIRM` period scheduled via BullMQ after an umpire submits a winning score, finalized early by team/QM confirmation or auto-completed when the timer expires.
+- **Confirmation Window**: The 60-second `PENDING_CONFIRM` period scheduled via BullMQ after an umpire submits a winning score, finalized early by an authorized confirmer (in ranked rooms, a losing-team player or active non-playing **QM**—never single-handedly by a winner) or auto-completed when the timer expires; losing-team players may dispute/undo the winning point during this window.
 
 ---
 
