@@ -2,15 +2,11 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuthStore } from "../stores/authStore";
-import { AuthLoadingSkeleton } from "./skeletons/AuthLoadingSkeleton";
+import { BootScreen } from "./BootScreen";
 import { AppButton } from "./ui/AppButton";
 
 export function AuthLoadingScreen({ label = "Checking your session..." }: { label?: string }) {
-  return (
-    <View accessible accessibilityLabel={label} className="flex-1 bg-court-bg">
-      <AuthLoadingSkeleton />
-    </View>
-  );
+  return <BootScreen label={label} />;
 }
 
 export function AuthRetryScreen() {
