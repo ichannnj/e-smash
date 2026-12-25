@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGate";
@@ -25,26 +25,31 @@ export default function LoginScreen() {
   }
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 bg-[#080C16]"
-      contentContainerClassName="flex-grow"
-      keyboardShouldPersistTaps="handled"
     >
-      <View className="flex-1 lg:flex-row">
-        <LoginHero topInset={insets.top} />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="flex-grow"
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="flex-1 lg:flex-row">
+          <LoginHero topInset={insets.top} />
 
-        <View className="flex-1 justify-center px-5 pb-8 pt-5 lg:px-12 lg:py-12">
-          <View className="mx-auto w-full max-w-md">
-            <AuthForm />
+          <View className="flex-1 justify-center px-5 pb-8 pt-5 lg:px-12 lg:py-12">
+            <View className="mx-auto w-full max-w-md">
+              <AuthForm />
 
-            <DevQuickSwitch />
+              <DevQuickSwitch />
 
-            <Text className="mt-6 text-center text-[11.5px] text-slate-500">
-              Sign in to keep your queue, scores and rivalries in sync.
-            </Text>
+              <Text className="mt-6 text-center text-[11.5px] text-slate-500">
+                Sign in to keep your queue, scores and rivalries in sync.
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
