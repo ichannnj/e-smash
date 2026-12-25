@@ -83,6 +83,11 @@ jest.mock("lucide-react-native", () => ({
   Trophy: () => null,
   Clock: () => null,
   RotateCcw: () => null,
+  Share2: () => null,
+}));
+
+jest.mock("../share/ShareCardModal", () => ({
+  ShareCardModal: () => null,
 }));
 
 jest.mock("expo-router", () => ({

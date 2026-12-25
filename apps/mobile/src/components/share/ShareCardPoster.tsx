@@ -6,13 +6,32 @@ import {
   SHARE_CARD_SAFE_ZONE,
   SHARE_CARD_WIDTH,
 } from "../../lib/shareCard/presets";
-import type { LeaderboardShareViewModel, ShareCardPreset } from "../../lib/shareCard/types";
+import type { ShareCardPreset, ShareCardViewModel } from "../../lib/shareCard/types";
 import { QrCodeSvg } from "./QrCodeSvg";
+import {
+  ClubRecapCardBody,
+  LeaderboardCardBody,
+  MatchVictoryCardBody,
+  RivalryCardBody,
+} from "./ShareCardBodies";
 
 interface ShareCardPosterProps {
-  viewModel: LeaderboardShareViewModel;
+  viewModel: ShareCardViewModel;
   preset: ShareCardPreset;
   showQr: boolean;
+}
+
+function getSecondaryBadge(viewModel: ShareCardViewModel): string | null {
+  switch (viewModel.template) {
+    case "leaderboard":
+      return viewModel.guestBadge;
+    case "rivalry":
+      return viewModel.matchTypeLabel;
+    case "match-victory":
+      return viewModel.formatLabel;
+    case "club-recap":
+      return null;
+  }
 }
 
 export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function ShareCardPoster(
@@ -20,6 +39,7 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
   ref,
 ) {
   const { colors } = preset;
+  const secondaryBadge = getSecondaryBadge(viewModel);
 
   return (
     <View
@@ -121,7 +141,7 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
               </Text>
             </View>
 
-            {viewModel.guestBadge ? (
+            {secondaryBadge ? (
               <View
                 style={{
                   backgroundColor: colors.badgeBg,
@@ -138,7 +158,7 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
                     letterSpacing: 2,
                   }}
                 >
-                  {viewModel.guestBadge}
+                  {secondaryBadge}
                 </Text>
               </View>
             ) : null}
@@ -157,62 +177,15 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
           </Text>
         </View>
 
-        <View>
-          <Text
-            style={{
-              color: colors.accent,
-              fontSize: 128,
-              fontWeight: "900",
-              lineHeight: 140,
-              letterSpacing: -3,
-            }}
-          >
-            {viewModel.rankLabel}
-          </Text>
-          <Text
-            numberOfLines={2}
-            style={{
-              color: colors.ink,
-              fontSize: 66,
-              fontWeight: "900",
-              lineHeight: 76,
-              marginTop: 12,
-            }}
-          >
-            {viewModel.playerName}
-          </Text>
-
-          <View
-            style={{
-              marginTop: 48,
-              borderRadius: 32,
-              backgroundColor: colors.courtLine,
-              paddingHorizontal: 36,
-              paddingVertical: 32,
-            }}
-          >
-            <Text
-              style={{
-                color: colors.primary,
-                fontSize: 62,
-                fontWeight: "900",
-              }}
-            >
-              {viewModel.ratingLabel}
-            </Text>
-            <Text
-              numberOfLines={2}
-              style={{
-                color: colors.muted,
-                fontSize: 32,
-                fontWeight: "600",
-                marginTop: 10,
-              }}
-            >
-              {viewModel.recordSummary}
-            </Text>
-          </View>
-        </View>
+        {viewModel.template === "leaderboard" ? (
+          <LeaderboardCardBody viewModel={viewModel} colors={colors} />
+        ) : viewModel.template === "match-victory" ? (
+          <MatchVictoryCardBody viewModel={viewModel} colors={colors} />
+        ) : viewModel.template === "rivalry" ? (
+          <RivalryCardBody viewModel={viewModel} colors={colors} />
+        ) : (
+          <ClubRecapCardBody viewModel={viewModel} colors={colors} />
+        )}
 
         {showQr ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 32 }}>
@@ -224,15 +197,7 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
               quietZone={14}
             />
             <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: colors.ink,
-                  fontSize: 32,
-                  fontWeight: "800",
-                }}
-              >
-                esmash.app
-              </Text>
+              <Text style={{ color: colors.ink, fontSize: 32, fontWeight: "800" }}>esmash.app</Text>
               <Text
                 style={{
                   color: colors.subtle,
@@ -254,7 +219,7 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
               letterSpacing: 2,
             }}
           >
-            BADMINTON RANKINGS · ESMASH
+            {viewModel.footerTagline}
           </Text>
         )}
       </View>

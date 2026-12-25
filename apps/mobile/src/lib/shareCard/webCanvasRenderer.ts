@@ -1,193 +1,32 @@
-import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, getSafeContentBounds } from "./presets";
-import { generateQrMatrix } from "./qrMatrix";
-import type { LeaderboardShareViewModel, ShareCardPreset } from "./types";
+import {
+  drawCardFooter,
+  drawCardShellAndHeader,
+  drawPill,
+  drawRoundedRect,
+  type Canvas2DContextLike,
+  type CanvasCardLayout,
+} from "./webCanvasPrimitives";
+import type {
+  ClubRecapShareViewModel,
+  LeaderboardShareViewModel,
+  MatchVictoryShareViewModel,
+  RivalryShareViewModel,
+  ShareCardPreset,
+  ShareCardViewModel,
+} from "./types";
 
-export interface Canvas2DContextLike {
-  fillStyle: string;
-  strokeStyle: string;
-  lineWidth: number;
-  font: string;
-  textAlign?: string;
-  textBaseline?: string;
-  clearRect: (x: number, y: number, w: number, h: number) => void;
-  fillRect: (x: number, y: number, w: number, h: number) => void;
-  strokeRect: (x: number, y: number, w: number, h: number) => void;
-  beginPath: () => void;
-  moveTo: (x: number, y: number) => void;
-  lineTo: (x: number, y: number) => void;
-  arc: (x: number, y: number, r: number, start: number, end: number) => void;
-  quadraticCurveTo: (cpx: number, cpy: number, x: number, y: number) => void;
-  closePath: () => void;
-  fill: () => void;
-  stroke: () => void;
-  fillText: (text: string, x: number, y: number, maxWidth?: number) => void;
-  measureText?: (text: string) => { width: number };
-}
+export type { Canvas2DContextLike } from "./webCanvasPrimitives";
 
-function drawRoundedRect(
-  ctx: Canvas2DContextLike,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
-}
-
-function drawCourtLines(ctx: Canvas2DContextLike, strokeColor: string) {
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = 3;
-  // Outer court perimeter
-  ctx.strokeRect(56, 56, SHARE_CARD_WIDTH - 112, SHARE_CARD_HEIGHT - 112);
-  // Center service line
-  ctx.beginPath();
-  ctx.moveTo(SHARE_CARD_WIDTH / 2, 56);
-  ctx.lineTo(SHARE_CARD_WIDTH / 2, SHARE_CARD_HEIGHT - 56);
-  ctx.stroke();
-  // Short service lines
-  ctx.beginPath();
-  ctx.moveTo(56, SHARE_CARD_HEIGHT * 0.34);
-  ctx.lineTo(SHARE_CARD_WIDTH - 56, SHARE_CARD_HEIGHT * 0.34);
-  ctx.moveTo(56, SHARE_CARD_HEIGHT * 0.66);
-  ctx.lineTo(SHARE_CARD_WIDTH - 56, SHARE_CARD_HEIGHT * 0.66);
-  ctx.stroke();
-}
-
-function drawPill(
-  ctx: Canvas2DContextLike,
-  x: number,
-  y: number,
-  text: string,
-  bgColor: string,
-  textColor: string,
-  font = "700 24px system-ui, -apple-system, sans-serif",
-): number {
-  ctx.font = font;
-  const textWidth = ctx.measureText ? ctx.measureText(text).width : text.length * 14;
-  const padX = 28;
-  const height = 52;
-  const width = Math.ceil(textWidth + padX * 2);
-  drawRoundedRect(ctx, x, y, width, height, 26);
-  ctx.fillStyle = bgColor;
-  ctx.fill();
-  ctx.fillStyle = textColor;
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, x + padX, y + height / 2);
-  return width;
-}
-
-function drawQrCode(
-  ctx: Canvas2DContextLike,
-  url: string,
-  x: number,
-  y: number,
-  boxSize: number,
-  bgColor: string,
-  fgColor: string,
-) {
-  const { size, modules } = generateQrMatrix(url);
-  drawRoundedRect(ctx, x, y, boxSize, boxSize, 20);
-  ctx.fillStyle = bgColor;
-  ctx.fill();
-
-  const quietZone = 14;
-  const available = boxSize - quietZone * 2;
-  const cell = available / size;
-  ctx.fillStyle = fgColor;
-
-  for (let row = 0; row < size; row += 1) {
-    const rowData = modules[row]!;
-    for (let col = 0; col < size; col += 1) {
-      if (rowData[col]) {
-        ctx.fillRect(
-          x + quietZone + col * cell,
-          y + quietZone + row * cell,
-          Math.ceil(cell),
-          Math.ceil(cell),
-        );
-      }
-    }
-  }
-}
-
-export function renderLeaderboardShareCanvas(
+function renderLeaderboardBody(
   ctx: Canvas2DContextLike,
   viewModel: LeaderboardShareViewModel,
   preset: ShareCardPreset,
-  showQr: boolean,
+  layout: CanvasCardLayout,
 ): void {
-  const safe = getSafeContentBounds();
   const { colors } = preset;
+  const { cardY, contentX, contentW } = layout;
 
-  ctx.clearRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
-
-  if (!preset.isTransparent) {
-    ctx.fillStyle = colors.canvasBg;
-    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
-    drawCourtLines(ctx, colors.courtLine);
-  }
-
-  // Main card container strictly inside IG/FB 9:16 safe zones
-  const cardX = safe.x;
-  const cardY = safe.y + 40;
-  const cardW = safe.width;
-  const cardH = safe.height - 80;
-
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 48);
-  ctx.fillStyle = colors.cardBg;
-  ctx.fill();
-  ctx.strokeStyle = colors.cardBorder;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  const innerPad = 64;
-  const contentX = cardX + innerPad;
-  const contentW = cardW - innerPad * 2;
-
-  // Brand + context badge row
   ctx.textBaseline = "top";
-  ctx.fillStyle = colors.primary;
-  ctx.font = "900 34px system-ui, -apple-system, sans-serif";
-  ctx.fillText("ESMASH", contentX, cardY + 64);
-
-  const badgeWidth = drawPill(
-    ctx,
-    contentX,
-    cardY + 124,
-    viewModel.contextBadge,
-    colors.badgeBg,
-    colors.badgeText,
-  );
-
-  if (viewModel.guestBadge) {
-    drawPill(
-      ctx,
-      contentX + badgeWidth + 16,
-      cardY + 124,
-      viewModel.guestBadge,
-      colors.badgeBg,
-      colors.muted,
-    );
-  }
-
-  ctx.fillStyle = colors.muted;
-  ctx.font = "600 30px system-ui, -apple-system, sans-serif";
-  ctx.textBaseline = "top";
-  ctx.fillText(viewModel.contextTitle, contentX, cardY + 202, contentW);
-
-  // Hero rank & player name
   ctx.fillStyle = colors.accent;
   ctx.font = "900 132px system-ui, -apple-system, sans-serif";
   ctx.fillText(viewModel.rankLabel, contentX, cardY + 300, contentW);
@@ -196,7 +35,6 @@ export function renderLeaderboardShareCanvas(
   ctx.font = "900 68px system-ui, -apple-system, sans-serif";
   ctx.fillText(viewModel.playerName, contentX, cardY + 468, contentW);
 
-  // ELO & Record block
   const statsY = cardY + 600;
   drawRoundedRect(ctx, contentX, statsY, contentW, 200, 32);
   ctx.fillStyle = colors.courtLine;
@@ -209,21 +47,229 @@ export function renderLeaderboardShareCanvas(
   ctx.fillStyle = colors.muted;
   ctx.font = "600 32px system-ui, -apple-system, sans-serif";
   ctx.fillText(viewModel.recordSummary, contentX + 36, statsY + 122, contentW - 72);
+}
 
-  // Footer: QR watermark & esmash.app
-  const footerY = cardY + cardH - 220;
-  if (showQr) {
-    const qrSize = 156;
-    drawQrCode(ctx, viewModel.qrUrl, contentX, footerY, qrSize, colors.qrBg, colors.qrFg);
+function renderMatchVictoryBody(
+  ctx: Canvas2DContextLike,
+  viewModel: MatchVictoryShareViewModel,
+  preset: ShareCardPreset,
+  layout: CanvasCardLayout,
+): void {
+  const { colors } = preset;
+  const { cardY, contentX, contentW } = layout;
+
+  ctx.textBaseline = "top";
+  ctx.fillStyle = colors.accent;
+  ctx.font = "900 84px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.winnerLabel, contentX, cardY + 296, contentW);
+
+  if (viewModel.playerName) {
     ctx.fillStyle = colors.ink;
-    ctx.font = "800 32px system-ui, -apple-system, sans-serif";
-    ctx.fillText("esmash.app", contentX + qrSize + 32, footerY + 36);
-    ctx.fillStyle = colors.subtle;
-    ctx.font = "600 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Scan to join the court", contentX + qrSize + 32, footerY + 86);
-  } else {
-    ctx.fillStyle = colors.subtle;
-    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
-    ctx.fillText("BADMINTON RANKINGS · ESMASH", contentX, footerY + 110);
+    ctx.font = "800 40px system-ui, -apple-system, sans-serif";
+    ctx.fillText(viewModel.playerName, contentX, cardY + 396, contentW);
   }
+
+  const setsY = cardY + 468;
+  const rowCount = Math.max(1, viewModel.sets.length);
+  const boxHeight = Math.min(280, 64 + rowCount * 68);
+  drawRoundedRect(ctx, contentX, setsY, contentW, boxHeight, 32);
+  ctx.fillStyle = colors.courtLine;
+  ctx.fill();
+
+  if (viewModel.sets.length === 0) {
+    ctx.fillStyle = colors.ink;
+    ctx.font = "900 54px system-ui, -apple-system, sans-serif";
+    ctx.fillText(viewModel.scoreSummary, contentX + 36, setsY + 36, contentW - 72);
+  } else {
+    viewModel.sets.slice(0, 3).forEach((set, idx) => {
+      const rowY = setsY + 34 + idx * 68;
+      ctx.fillStyle = colors.muted;
+      ctx.font = "700 30px system-ui, -apple-system, sans-serif";
+      ctx.fillText(set.setLabel, contentX + 36, rowY + 8, 160);
+
+      ctx.fillStyle = colors.ink;
+      ctx.font = "900 48px system-ui, -apple-system, sans-serif";
+      ctx.fillText(set.scoreLabel, contentX + 220, rowY, contentW - 256);
+    });
+  }
+
+  if (viewModel.ratingBadge) {
+    const badgeY = setsY + boxHeight + 36;
+    drawPill(
+      ctx,
+      contentX,
+      badgeY,
+      viewModel.ratingBadge,
+      colors.badgeBg,
+      colors.primary,
+      "800 32px system-ui, -apple-system, sans-serif",
+    );
+  }
+}
+
+function renderRivalryBody(
+  ctx: Canvas2DContextLike,
+  viewModel: RivalryShareViewModel,
+  preset: ShareCardPreset,
+  layout: CanvasCardLayout,
+): void {
+  const { colors } = preset;
+  const { cardY, contentX, contentW } = layout;
+
+  ctx.textBaseline = "top";
+  ctx.fillStyle = colors.ink;
+  ctx.font = "900 66px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`vs ${viewModel.opponentName}`, contentX, cardY + 296, contentW);
+
+  ctx.fillStyle = colors.accent;
+  ctx.font = "900 112px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.recordLabel, contentX, cardY + 396, contentW);
+
+  const statsY = cardY + 548;
+  drawRoundedRect(ctx, contentX, statsY, contentW, 230, 32);
+  ctx.fillStyle = colors.courtLine;
+  ctx.fill();
+
+  const pillColor = viewModel.statusTone === "trailing" ? "#F87171" : colors.accent;
+  drawPill(
+    ctx,
+    contentX + 36,
+    statsY + 32,
+    viewModel.leadBadge,
+    colors.badgeBg,
+    pillColor,
+    "800 28px system-ui, -apple-system, sans-serif",
+  );
+
+  // Win percentage progress bar
+  const barX = contentX + 36;
+  const barY = statsY + 112;
+  const barW = contentW - 72;
+  const barH = 22;
+  drawRoundedRect(ctx, barX, barY, barW, barH, 11);
+  ctx.fillStyle = colors.cardBorder;
+  ctx.fill();
+
+  const fillW = Math.max(barH, Math.round((barW * viewModel.winRate) / 100));
+  if (viewModel.winRate > 0) {
+    drawRoundedRect(ctx, barX, barY, Math.min(barW, fillW), barH, 11);
+    ctx.fillStyle = colors.primary;
+    ctx.fill();
+  }
+
+  ctx.textBaseline = "top";
+  ctx.fillStyle = colors.muted;
+  ctx.font = "700 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.winRateLabel, contentX + 36, statsY + 158, contentW - 72);
+}
+
+function renderClubRecapBody(
+  ctx: Canvas2DContextLike,
+  viewModel: ClubRecapShareViewModel,
+  preset: ShareCardPreset,
+  layout: CanvasCardLayout,
+): void {
+  const { colors } = preset;
+  const { cardY, contentX, contentW } = layout;
+
+  ctx.textBaseline = "top";
+  ctx.fillStyle = colors.ink;
+  ctx.font = "900 54px system-ui, -apple-system, sans-serif";
+  ctx.fillText(viewModel.roomName, contentX, cardY + 288, contentW);
+
+  ctx.fillStyle = colors.primary;
+  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    `${viewModel.matchCountLabel} · ${viewModel.participantCountLabel}`,
+    contentX,
+    cardY + 358,
+    contentW,
+  );
+
+  let cursorY = cardY + 424;
+
+  const drawSection = (title: string, lines: string[]) => {
+    if (lines.length === 0) return;
+    const height = 56 + lines.length * 44 + 24;
+    drawRoundedRect(ctx, contentX, cursorY, contentW, height, 24);
+    ctx.fillStyle = colors.courtLine;
+    ctx.fill();
+
+    ctx.textBaseline = "top";
+    ctx.fillStyle = colors.accent;
+    ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+    ctx.fillText(title, contentX + 28, cursorY + 22, contentW - 56);
+
+    ctx.fillStyle = colors.ink;
+    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, contentX + 28, cursorY + 60 + idx * 44, contentW - 56);
+    });
+    cursorY += height + 20;
+  };
+
+  drawSection(
+    "TOP WINNERS",
+    viewModel.topWinners.map((w) => `${w.name}${w.isGuest ? " (Guest)" : ""} · ${w.record}`),
+  );
+  drawSection(
+    "RATING MOVERS",
+    viewModel.ratingMovers.map((m) => `${m.name} · ${m.deltaLabel}`),
+  );
+  drawSection(
+    "NOTABLE UPSETS",
+    viewModel.notableUpsets.map((u) => `${u.summary} (${u.gapLabel})`),
+  );
+
+  if (
+    viewModel.topWinners.length === 0 &&
+    viewModel.ratingMovers.length === 0 &&
+    viewModel.notableUpsets.length === 0
+  ) {
+    drawSection("SESSION SUMMARY", [`${viewModel.matchCountLabel} completed`]);
+  }
+}
+
+export function renderShareCardCanvas(
+  ctx: Canvas2DContextLike,
+  viewModel: ShareCardViewModel,
+  preset: ShareCardPreset,
+  showQr: boolean,
+): void {
+  const secondaryBadge =
+    viewModel.template === "leaderboard"
+      ? viewModel.guestBadge
+      : viewModel.template === "rivalry"
+        ? viewModel.matchTypeLabel
+        : viewModel.template === "match-victory"
+          ? viewModel.formatLabel
+          : null;
+
+  const layout = drawCardShellAndHeader(ctx, viewModel, preset, secondaryBadge);
+
+  switch (viewModel.template) {
+    case "leaderboard":
+      renderLeaderboardBody(ctx, viewModel, preset, layout);
+      break;
+    case "match-victory":
+      renderMatchVictoryBody(ctx, viewModel, preset, layout);
+      break;
+    case "rivalry":
+      renderRivalryBody(ctx, viewModel, preset, layout);
+      break;
+    case "club-recap":
+      renderClubRecapBody(ctx, viewModel, preset, layout);
+      break;
+  }
+
+  drawCardFooter(ctx, viewModel, preset, layout, showQr);
+}
+
+export function renderLeaderboardShareCanvas(
+  ctx: Canvas2DContextLike,
+  viewModel: LeaderboardShareViewModel,
+  preset: ShareCardPreset,
+  showQr: boolean,
+): void {
+  renderShareCardCanvas(ctx, viewModel, preset, showQr);
 }

@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
 import type { View } from "react-native";
 import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from "./presets";
-import { renderLeaderboardShareCanvas, type Canvas2DContextLike } from "./webCanvasRenderer";
-import type { LeaderboardShareViewModel, ShareCardPreset } from "./types";
+import { renderShareCardCanvas, type Canvas2DContextLike } from "./webCanvasRenderer";
+import type { ShareCardPreset, ShareCardViewModel } from "./types";
 
 export interface ExportShareCardResult {
   method: "web-share" | "web-download" | "native-sharing" | "native-share" | "cancelled";
@@ -22,7 +22,7 @@ export interface ExportPlatformDeps {
   requestMediaPermission: () => Promise<boolean>;
   saveUriToMediaLibrary: (uri: string) => Promise<void>;
   renderWebBlob: (
-    viewModel: LeaderboardShareViewModel,
+    viewModel: ShareCardViewModel,
     preset: ShareCardPreset,
     showQr: boolean,
   ) => Promise<Blob | null>;
@@ -53,7 +53,7 @@ interface WebNavigatorLike {
 }
 
 async function renderWebPngBlob(
-  viewModel: LeaderboardShareViewModel,
+  viewModel: ShareCardViewModel,
   preset: ShareCardPreset,
   showQr: boolean,
 ): Promise<Blob | null> {
@@ -66,7 +66,7 @@ async function renderWebPngBlob(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  renderLeaderboardShareCanvas(ctx, viewModel, preset, showQr);
+  renderShareCardCanvas(ctx, viewModel, preset, showQr);
 
   return new Promise<Blob | null>((resolve) => {
     canvas.toBlob((blob) => resolve(blob), "image/png");
@@ -114,7 +114,7 @@ function isAbortError(err: unknown): boolean {
 export async function exportShareCard(
   params: {
     viewRef: RefObject<View | null>;
-    viewModel: LeaderboardShareViewModel;
+    viewModel: ShareCardViewModel;
     preset: ShareCardPreset;
     showQr: boolean;
   },
@@ -160,7 +160,7 @@ export async function exportShareCard(
 export async function saveShareCardToPhotos(
   params: {
     viewRef: RefObject<View | null>;
-    viewModel: LeaderboardShareViewModel;
+    viewModel: ShareCardViewModel;
     preset: ShareCardPreset;
     showQr: boolean;
   },

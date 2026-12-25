@@ -1,23 +1,41 @@
+import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { Share2 } from "lucide-react-native";
 import type { HeadToHeadEntry } from "@esmash/shared";
 import { PlayerAvatar } from "../../src/components/LoginArtwork";
+import { ShareCardModal } from "../../src/components/share/ShareCardModal";
 import { BeatListSkeleton } from "../../src/components/skeletons/BeatListSkeleton";
 import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
+import { buildRivalryShareViewModel } from "../../src/lib/shareCard/cardModels";
 import { useThemeColors } from "../../src/lib/theme";
+import { useAuthStore } from "../../src/stores/authStore";
 
 export default function BeatListScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
+  const currentUser = useAuthStore((state) => state.user);
+  const [selectedRivalry, setSelectedRivalry] = useState<HeadToHeadEntry | null>(null);
   const h2hQuery = useQuery({
     queryKey: ["stats", "head-to-head"],
     queryFn: () => apiFetch<HeadToHeadEntry[]>("/stats/head-to-head"),
   });
+
+  const rivalryViewModel = useMemo(() => {
+    if (!selectedRivalry) return null;
+    return buildRivalryShareViewModel({
+      opponentName: selectedRivalry.opponent?.displayName,
+      playerName: currentUser?.displayName,
+      wins: selectedRivalry.wins,
+      losses: selectedRivalry.losses,
+      matchType: selectedRivalry.matchType,
+    });
+  }, [currentUser?.displayName, selectedRivalry]);
 
   const rows = h2hQuery.data ?? [];
   const leadsCount = rows.filter((r) => r.wins > r.losses).length;
@@ -187,15 +205,27 @@ export default function BeatListScreen() {
                     />
                   </View>
 
-                  <View className="flex-row items-center justify-between">
-                    <Text className="text-[10px] font-semibold uppercase tracking-widest text-court-subtle">
-                      Last Played
-                    </Text>
-                    <Text className="text-xs text-court-muted">
-                      {entry.lastPlayedAt
-                        ? new Date(entry.lastPlayedAt).toLocaleDateString()
-                        : "Recent"}
-                    </Text>
+                  <View className="flex-row items-center justify-between gap-2">
+                    <View>
+                      <Text className="text-[10px] font-semibold uppercase tracking-widest text-court-subtle">
+                        Last Played
+                      </Text>
+                      <Text className="text-xs text-court-muted">
+                        {entry.lastPlayedAt
+                          ? new Date(entry.lastPlayedAt).toLocaleDateString()
+                          : "Recent"}
+                      </Text>
+                    </View>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Share rivalry with ${entry.opponent?.displayName ?? "Opponent"}`}
+                      onPress={() => setSelectedRivalry(entry)}
+                      className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1.5 rounded-xl border border-court-border bg-court-bg px-3 active:opacity-75"
+                    >
+                      <Share2 size={14} color={colors.ink} />
+                      <Text className="text-xs font-bold text-court-ink">Share Rivalry</Text>
+                    </Pressable>
                   </View>
                 </View>
               );
@@ -205,6 +235,13 @@ export default function BeatListScreen() {
           <EmptyState message="Play a ranked or casual match to start tracking H2H rivalries." />
         )}
       </View>
+
+      <ShareCardModal
+        visible={Boolean(selectedRivalry)}
+        onClose={() => setSelectedRivalry(null)}
+        viewModel={rivalryViewModel}
+        closeLabel="Close rivalry share"
+      />
     </ScrollView>
   );
 }
