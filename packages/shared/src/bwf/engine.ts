@@ -109,22 +109,37 @@ export function applyScorePoint(state: BwfMatchState, scoringTeam: 1 | 2): BwfMa
   };
 }
 
+function activeStack(events: ScorePointRecord[]): ScorePointRecord[] {
+  const stack: ScorePointRecord[] = [];
+  for (const ev of events) {
+    if (ev.isUndo) {
+      stack.pop();
+    } else {
+      stack.push(ev);
+    }
+  }
+  return stack;
+}
+
+/**
+ * Rally-possession serving side in BWF rules: the side that won the most recent
+ * active rally serves next. Returns null before the first rally (or after all
+ * rallies are undone) so callers can hide the badge until it is authoritative.
+ */
+export function computeServingTeam(events: ScorePointRecord[]): 1 | 2 | null {
+  const stack = activeStack(events);
+  return stack[stack.length - 1]?.scoringTeam ?? null;
+}
+
 /**
  * Replays non-undone score events from an initial LIVE state to compute
  * the exact state after undoing the last active point (supporting cross-set undo).
  */
 export function replayBwfState(format: MatchFormatKey, events: ScorePointRecord[]): BwfMatchState {
-  const activeStack: ScorePointRecord[] = [];
-  for (const ev of events) {
-    if (ev.isUndo) {
-      activeStack.pop();
-    } else {
-      activeStack.push(ev);
-    }
-  }
+  const stack = activeStack(events);
 
   let state = createInitialBwfState(format, "LIVE");
-  for (const ev of activeStack) {
+  for (const ev of stack) {
     state = applyScorePoint(state, ev.scoringTeam);
   }
   return state;

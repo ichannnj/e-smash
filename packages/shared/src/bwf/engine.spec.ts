@@ -1,4 +1,10 @@
-import { applyScorePoint, applyUndo, createInitialBwfState, type ScorePointRecord } from "./engine";
+import {
+  applyScorePoint,
+  applyUndo,
+  computeServingTeam,
+  createInitialBwfState,
+  type ScorePointRecord,
+} from "./engine";
 
 describe("BWF Scoring Engine", () => {
   it("wins SINGLE_SET_21 at 21-19 and transitions to PENDING_CONFIRM", () => {
@@ -65,5 +71,21 @@ describe("BWF Scoring Engine", () => {
       team2Score: 0,
       winner: null,
     });
+  });
+
+  it("derives serving side from the last active rally and handles undos", () => {
+    const event = (sequence: number, scoringTeam: 1 | 2, isUndo = false): ScorePointRecord => ({
+      sequence,
+      setNumber: 1,
+      scoringTeam,
+      team1Score: 0,
+      team2Score: 0,
+      isUndo,
+    });
+
+    expect(computeServingTeam([])).toBeNull();
+    expect(computeServingTeam([event(1, 1), event(2, 2)])).toBe(2);
+    expect(computeServingTeam([event(1, 1), event(2, 2), event(3, 1, true)])).toBe(1);
+    expect(computeServingTeam([event(1, 1), event(2, 1, true)])).toBeNull();
   });
 });
