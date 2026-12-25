@@ -35,3 +35,5 @@ Compact router for agents. Check here + `graphify query "<topic>"` before scanni
 - `0002-nestjs-prisma-api-boundary.md` — All mutations go through NestJS (no direct client PostgREST writes)
 - `0003-stateless-cluster-redis-fabric.md` — Stateless API pods + Redis/BullMQ/Redlock
 - `0004-club-session-separation.md` — Persistent `Club` vs single-session `Room` separation
+- `0005-dual-theme-semantic-tokens.md` — NativeWind v4 Light/Dark semantic tokens + 2+1 palette + reactive JS hook
+- `0006-client-side-share-card-rendering.md` — Client-side 9:16 Share Cards & Transparent Story Stickers via OS Share Sheet

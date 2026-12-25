@@ -2,6 +2,8 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubActivityEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
+import { ClubActivitySkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubActivityFeedProps {
   clubId: string;
@@ -16,23 +18,31 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
 
   const events = activityQuery.data ?? [];
 
+  if (activityQuery.isPending) return <ClubActivitySkeleton />;
+
   return (
     <View className="gap-2">
-      <Text className="text-sm font-bold text-white">Session Activity</Text>
+      <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
+        Session Activity
+      </Text>
       {activityQuery.isError ? (
-        <Text className="text-xs text-rose-400">
-          {activityQuery.error instanceof Error
-            ? activityQuery.error.message
-            : "Could not load activity feed"}
-        </Text>
+        <ErrorState
+          title="Couldn't load activity"
+          message={errorMessage(activityQuery.error, "Could not load activity feed")}
+          retrying={activityQuery.isFetching}
+          onRetry={() => void activityQuery.refetch()}
+        />
       ) : events.length === 0 ? (
-        <Text className="text-xs text-slate-500">No club session activity yet.</Text>
+        <Text className="text-xs text-court-subtle">No club session activity yet.</Text>
       ) : (
         events.map((event) => (
-          <View key={event.id} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3">
+          <View
+            key={event.id}
+            className="rounded-2xl border border-court-border bg-court-surface/50 p-3"
+          >
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="flex-1 text-xs font-semibold text-slate-200">{event.summary}</Text>
-              <Text className="text-[10px] uppercase tracking-wide text-slate-500">
+              <Text className="flex-1 text-xs font-semibold text-court-ink">{event.summary}</Text>
+              <Text className="text-[10px] uppercase tracking-wide text-court-subtle">
                 {event.type === "SESSION_CREATED"
                   ? "Created"
                   : event.type === "SESSION_STARTED"
@@ -40,7 +50,7 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
                     : "Ended"}
               </Text>
             </View>
-            <Text className="mt-1 text-[10px] text-slate-500">
+            <Text className="mt-1 text-[10px] text-court-subtle">
               {new Date(event.occurredAt).toLocaleString()}
             </Text>
           </View>

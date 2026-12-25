@@ -1,41 +1,46 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { useAuthStore } from "../stores/authStore";
+import { BootScreen } from "./BootScreen";
+import { AppButton } from "./ui/AppButton";
 
 export function AuthLoadingScreen({ label = "Checking your session..." }: { label?: string }) {
-  return (
-    <View className="flex-1 items-center justify-center gap-3 bg-[#080C16] px-6">
-      <ActivityIndicator size="large" color="#10B981" />
-      <Text className="text-[13px] text-slate-400">{label}</Text>
-    </View>
-  );
+  return <BootScreen label={label} />;
 }
 
 export function AuthRetryScreen() {
   const retry = useAuthStore((s) => s.retry);
   const signOut = useAuthStore((s) => s.signOut);
   const error = useAuthStore((s) => s.error);
+  const insets = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#080C16] px-6">
-      <View className="w-full max-w-md rounded-2xl border border-[#1E293B] bg-[#0F1623] p-6">
-        <Text className="text-xl font-extrabold text-white">We could not load your profile</Text>
-        <Text className="mt-2 text-sm text-slate-400">
+    <View
+      className="flex-1 items-center justify-center bg-court-bg px-6"
+      style={{
+        paddingTop: Math.max(insets.top, 16),
+        paddingBottom: Math.max(insets.bottom, 16),
+      }}
+    >
+      <View className="w-full max-w-md rounded-2xl border border-court-border bg-court-surface p-6">
+        <Text accessibilityRole="header" className="text-xl font-extrabold text-court-ink">
+          We could not load your profile
+        </Text>
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-2 text-sm text-court-muted"
+        >
           {error ?? "The server may be waking up. Your session is still saved."}
         </Text>
-        <Pressable
-          onPress={() => void retry()}
-          className="mt-5 items-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
-        >
-          <Text className="text-[15px] font-bold text-[#04120D]">Try again</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => void signOut()}
-          className="mt-2.5 items-center rounded-xl border border-[#1E293B] py-3 active:bg-slate-800"
-        >
-          <Text className="text-sm font-semibold text-slate-300">Sign out</Text>
-        </Pressable>
+        <AppButton className="mt-5" variant="primary" loading={false} onPress={() => void retry()}>
+          Try again
+        </AppButton>
+        <AppButton className="mt-2.5" variant="outline" onPress={() => void signOut()}>
+          Sign out
+        </AppButton>
       </View>
     </View>
   );

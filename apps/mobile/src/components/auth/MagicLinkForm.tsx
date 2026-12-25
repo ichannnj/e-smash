@@ -1,20 +1,25 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { sendMagicLink, verifyEmailOtp } from "../../auth/session";
 import { IS_SUPABASE_CONFIGURED } from "../../lib/supabase";
+import { AppButton } from "../ui/AppButton";
+import { usePendingAction } from "../../lib/actionLock";
+import { useThemeColors } from "../../lib/theme";
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
 }
 
 export function MagicLinkForm() {
+  const colors = useThemeColors();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const anyPending = pending.size > 0;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -30,33 +35,31 @@ export function MagicLinkForm() {
       setError("Enter a valid email address");
       return;
     }
-    setBusy(true);
-    try {
-      await sendMagicLink(trimmed);
-      setSent(true);
-      setCooldown(60);
-      setCode("");
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("send", async () => {
+      try {
+        await sendMagicLink(trimmed);
+        setSent(true);
+        setCooldown(60);
+        setCode("");
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleResend = async () => {
-    if (cooldown > 0 || busy) return;
+    if (cooldown > 0) return;
     setError(null);
     setNotice(null);
-    setBusy(true);
-    try {
-      await sendMagicLink(email.trim());
-      setCooldown(60);
-      setNotice("A fresh sign-in email is on its way.");
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("resend", async () => {
+      try {
+        await sendMagicLink(email.trim());
+        setCooldown(60);
+        setNotice("A fresh sign-in email is on its way.");
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleVerify = async () => {
@@ -66,14 +69,13 @@ export function MagicLinkForm() {
       setError("Enter the 6-digit code from your email");
       return;
     }
-    setBusy(true);
-    try {
-      await verifyEmailOtp(email.trim(), code);
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("verify", async () => {
+      try {
+        await verifyEmailOtp(email.trim(), code);
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleChangeEmail = () => {
@@ -85,18 +87,25 @@ export function MagicLinkForm() {
   };
 
   return (
-    <View className="rounded-[20px] border border-[#1E293B] bg-[#0F1623] p-5 lg:p-6">
-      <Text className="text-[26px] font-extrabold tracking-tight text-white">
+    <View className="rounded-[20px] border border-court-border bg-court-surface p-5 lg:p-6">
+      <Text
+        accessibilityRole="header"
+        className="text-[26px] font-extrabold tracking-tight text-court-ink"
+      >
         {sent ? "Check your email" : "Sign in"}
       </Text>
-      <Text className="mt-1 text-[13.5px] text-slate-400">
+      <Text className="mt-1 text-[13.5px] text-court-muted">
         {sent
           ? `We sent a sign-in link and 6-digit code to ${email.trim()}.`
           : "Your next match starts here."}
       </Text>
 
       {!IS_SUPABASE_CONFIGURED ? (
-        <Text className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-300">
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-4 rounded-xl border border-court-warning/30 bg-court-warning-surface px-3.5 py-3 text-xs text-court-warning"
+        >
           Supabase Auth is not configured for this build. Set the Supabase public URL and key.
         </Text>
       ) : null}
@@ -104,7 +113,7 @@ export function MagicLinkForm() {
       {!sent ? (
         <>
           <View className="mt-5">
-            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
               Email
             </Text>
             <TextInput
@@ -114,25 +123,25 @@ export function MagicLinkForm() {
               autoCapitalize="none"
               autoCorrect={false}
               placeholder="you@example.com"
-              placeholderTextColor="#CBD5E1"
-              className="rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-3.5 text-[15px] text-slate-100"
+              placeholderTextColor={colors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] text-court-ink"
             />
           </View>
 
-          <Pressable
-            disabled={busy || !IS_SUPABASE_CONFIGURED}
+          <AppButton
+            className="mt-4"
+            loading={isPending("send")}
+            loadingText="Sending..."
+            disabled={!IS_SUPABASE_CONFIGURED || (anyPending && !isPending("send"))}
             onPress={() => void handleSend()}
-            className="mt-4 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669] disabled:opacity-50"
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {busy ? "Sending..." : "Send magic link"}
-            </Text>
-          </Pressable>
+            Send magic link
+          </AppButton>
         </>
       ) : (
         <>
           <View className="mt-5">
-            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
               6-digit code
             </Text>
             <TextInput
@@ -143,39 +152,64 @@ export function MagicLinkForm() {
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="123456"
-              placeholderTextColor="#CBD5E1"
-              className="rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-slate-100"
+              placeholderTextColor={colors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-court-ink"
             />
           </View>
 
-          <Pressable
-            disabled={busy || code.length !== 6 || !IS_SUPABASE_CONFIGURED}
+          <AppButton
+            className="mt-4"
+            loading={isPending("verify")}
+            loadingText="Verifying..."
+            disabled={
+              code.length !== 6 || !IS_SUPABASE_CONFIGURED || (anyPending && !isPending("verify"))
+            }
             onPress={() => void handleVerify()}
-            className="mt-4 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669] disabled:opacity-50"
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {busy ? "Verifying..." : "Verify code"}
-            </Text>
-          </Pressable>
+            Verify code
+          </AppButton>
 
-          <Pressable
-            disabled={cooldown > 0 || busy}
+          <AppButton
+            className="mt-3"
+            variant="secondary"
+            loading={isPending("resend")}
+            loadingText="Sending..."
+            disabled={cooldown > 0 || (anyPending && !isPending("resend"))}
             onPress={() => void handleResend()}
-            className="mt-3 items-center justify-center rounded-xl border border-[#1E293B] py-3 active:bg-slate-800 disabled:opacity-50"
           >
-            <Text className="text-[13.5px] font-semibold text-slate-200">
+            <Text className="text-[13.5px] font-semibold text-court-ink">
               {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
             </Text>
-          </Pressable>
+          </AppButton>
 
-          <Pressable onPress={handleChangeEmail} className="mt-3 items-center py-1">
-            <Text className="text-xs font-medium text-slate-400">Use a different email</Text>
-          </Pressable>
+          <AppButton
+            className="mt-3"
+            variant="ghost"
+            disabled={anyPending}
+            onPress={handleChangeEmail}
+          >
+            <Text className="text-xs font-medium text-court-muted">Use a different email</Text>
+          </AppButton>
         </>
       )}
 
-      {notice ? <Text className="mt-3 text-center text-xs text-emerald-400">{notice}</Text> : null}
-      {error ? <Text className="mt-3 text-center text-xs text-rose-400">{error}</Text> : null}
+      {notice ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-center text-xs text-court-primary"
+        >
+          {notice}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-center text-xs text-court-danger"
+        >
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
