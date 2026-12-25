@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { AppButton } from "../../src/components/ui/AppButton";
+import { PressableCard } from "../../src/components/ui/PressableCard";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const PRESET_COLORS: Record<string, string> = {
@@ -15,16 +17,22 @@ const PRESET_COLORS: Record<string, string> = {
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut } = useAuthStore();
-  const [signingOut, setSigningOut] = useState(false);
+  const { isPending, run } = usePendingAction();
 
   const handleSignOut = async () => {
-    setSigningOut(true);
-    try {
-      await signOut();
-      router.replace("/(auth)/login");
-    } finally {
-      setSigningOut(false);
-    }
+    await run("signout", async () => {
+      try {
+        await signOut();
+        router.replace("/(auth)/login");
+      } catch {
+        // Auth state retains the current session if sign-out fails.
+      }
+    });
+  };
+
+  const enter = (push: () => void) => {
+    push();
+    return new Promise<void>((resolve) => setTimeout(resolve, 250));
   };
 
   const avatarBg = (user?.avatarUrl && PRESET_COLORS[user.avatarUrl]) || "bg-emerald-600";
@@ -74,36 +82,42 @@ export default function ProfileScreen() {
         </View>
 
         <View className="gap-3">
-          <Pressable
-            onPress={() => router.push("/account/edit-profile" as never)}
-            className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-3.5"
+          <PressableCard
+            loadingText="Entering..."
+            onPress={() => enter(() => router.push("/account/edit-profile" as never))}
+            className="rounded-xl border border-slate-800 bg-slate-900"
           >
-            <Text className="text-sm font-semibold text-slate-100">Edit Profile</Text>
-            <Text className="mt-0.5 text-xs text-slate-400">
-              Update display name, @username, and avatar
-            </Text>
-          </Pressable>
+            <View className="px-4 py-3.5">
+              <Text className="text-sm font-semibold text-slate-100">Edit Profile</Text>
+              <Text className="mt-0.5 text-xs text-slate-400">
+                Update display name, @username, and avatar
+              </Text>
+            </View>
+          </PressableCard>
 
-          <Pressable
-            onPress={() => router.push("/account/security" as never)}
-            className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-3.5"
+          <PressableCard
+            loadingText="Entering..."
+            onPress={() => enter(() => router.push("/account/security" as never))}
+            className="rounded-xl border border-slate-800 bg-slate-900"
           >
-            <Text className="text-sm font-semibold text-slate-100">Account & Security</Text>
-            <Text className="mt-0.5 text-xs text-slate-400">
-              Password, email, linked providers, sessions, and account deletion
-            </Text>
-          </Pressable>
+            <View className="px-4 py-3.5">
+              <Text className="text-sm font-semibold text-slate-100">Account & Security</Text>
+              <Text className="mt-0.5 text-xs text-slate-400">
+                Password, email, linked providers, sessions, and account deletion
+              </Text>
+            </View>
+          </PressableCard>
         </View>
 
-        <Pressable
-          disabled={signingOut}
+        <AppButton
+          className="md:self-start"
+          variant="destructive"
+          loading={isPending("signout")}
+          loadingText="Signing out..."
           onPress={() => void handleSignOut()}
-          className="items-center rounded-xl border border-rose-500/40 bg-rose-500/10 py-3.5 md:self-start md:px-6 disabled:opacity-50"
         >
-          <Text className="text-sm font-bold text-rose-400">
-            {signingOut ? "Signing out..." : "Switch Player / Sign Out"}
-          </Text>
-        </Pressable>
+          Switch Player / Sign Out
+        </AppButton>
       </View>
     </ScrollView>
   );

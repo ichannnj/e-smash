@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { HeadToHeadEntry } from "@esmash/shared";
 import { PlayerAvatar } from "../../src/components/LoginArtwork";
+import { BeatListSkeleton } from "../../src/components/skeletons/BeatListSkeleton";
 import { apiFetch } from "../../src/lib/api";
 
 export default function BeatListScreen() {
@@ -14,6 +15,19 @@ export default function BeatListScreen() {
 
   const rows = h2hQuery.data ?? [];
   const leadsCount = rows.filter((r) => r.wins > r.losses).length;
+
+  if (h2hQuery.isPending) {
+    return (
+      <ScrollView
+        className="flex-1 bg-court-bg"
+        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      >
+        <View className="mx-auto w-full max-w-md md:max-w-5xl">
+          <BeatListSkeleton />
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -36,18 +50,20 @@ export default function BeatListScreen() {
 
           <View className="flex-row rounded-2xl border border-[#1E293B] bg-[#0F1623] p-1 md:w-[400px]">
             <Pressable
+              accessibilityRole="button"
               onPress={() => router.push("/(tabs)/leaderboards")}
-              className="flex-1 items-center rounded-xl py-2.5"
+              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
               <Text className="text-xs font-bold text-[#8E9BB0]">Weekly Global</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => router.push("/(tabs)/leaderboards")}
-              className="flex-1 items-center rounded-xl py-2.5"
+              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
               <Text className="text-xs font-bold text-[#8E9BB0]">Session Live</Text>
             </Pressable>
-            <View className="flex-1 items-center rounded-xl bg-[#243B1B] py-2.5">
+            <View className="min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#243B1B] py-2.5">
               <Text className="text-xs font-bold text-[#A3E635]">Beat List (H2H)</Text>
             </View>
           </View>

@@ -1,6 +1,7 @@
 import { Modal, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
 import type { MatchFormat, MatchType } from "@esmash/shared";
+import { AppButton } from "./ui/AppButton";
 
 const FORMATS: Array<{ key: MatchFormat; label: string }> = [
   { key: "SINGLE_SET_21", label: "21-pt Single Set" },
@@ -64,9 +65,9 @@ export function HostSessionModal({
                 Host New Session
               </Text>
             </View>
-            <Pressable onPress={onClose} className="p-1">
+            <AppButton size="sm" variant="ghost" accessibilityLabel="Close" onPress={onClose}>
               <X size={20} color="#94a3b8" />
-            </Pressable>
+            </AppButton>
           </View>
 
           <View className="gap-3.5">
@@ -219,15 +220,9 @@ export function HostSessionModal({
             />
           </View>
 
-          <Pressable
-            disabled={busy}
-            onPress={onCreate}
-            className="mt-1 items-center rounded-xl bg-[#10B981] py-4 active:bg-[#059669]"
-          >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {busy ? "Creating..." : "Create Session  →"}
-            </Text>
-          </Pressable>
+          <AppButton className="mt-1" loading={busy} loadingText="Creating..." onPress={onCreate}>
+            Create Session →
+          </AppButton>
         </View>
       </View>
     </Modal>

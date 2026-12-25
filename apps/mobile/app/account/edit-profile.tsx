@@ -9,7 +9,9 @@ import {
   type UserProfile,
 } from "@esmash/shared";
 import { AuthGate } from "../../src/components/AuthGate";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const PRESET_SWATCHES: Record<string, string> = {
@@ -29,7 +31,7 @@ function EditProfileContent() {
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
   const [username, setUsername] = useState(user?.username ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
-  const [busy, setBusy] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -50,31 +52,30 @@ function EditProfileContent() {
       return;
     }
 
-    setBusy(true);
-    try {
-      await apiFetch<UserProfile>("/auth/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName: dn.value,
-          username: un.value,
-          avatarUrl: av.value,
-        }),
-      });
-      await resolve();
-      router.back();
-    } catch (err) {
-      const status =
-        typeof err === "object" && err !== null && "status" in err
-          ? Number((err as { status?: unknown }).status)
-          : 0;
-      if (status === 409) {
-        setError("That username is already taken. Try another one.");
-      } else {
-        setError(err instanceof Error ? err.message : "Could not update profile.");
+    await run("save", async () => {
+      try {
+        await apiFetch<UserProfile>("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({
+            displayName: dn.value,
+            username: un.value,
+            avatarUrl: av.value,
+          }),
+        });
+        await resolve();
+        router.back();
+      } catch (err) {
+        const status =
+          typeof err === "object" && err !== null && "status" in err
+            ? Number((err as { status?: unknown }).status)
+            : 0;
+        if (status === 409) {
+          setError("That username is already taken. Try another one.");
+        } else {
+          setError(err instanceof Error ? err.message : "Could not update profile.");
+        }
       }
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (
@@ -121,10 +122,12 @@ function EditProfileContent() {
                 return (
                   <Pressable
                     key={preset}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     onPress={() => setAvatarUrl(preset)}
-                    className={`h-10 w-10 rounded-full ${PRESET_SWATCHES[preset] ?? "bg-slate-600"} ${
-                      selected ? "border-2 border-white" : "opacity-75"
-                    }`}
+                    className={`h-11 w-11 rounded-full active:opacity-70 ${
+                      PRESET_SWATCHES[preset] ?? "bg-slate-600"
+                    } ${selected ? "border-2 border-white" : "opacity-75"}`}
                   />
                 );
               })}
@@ -152,15 +155,13 @@ function EditProfileContent() {
             </View>
           ) : null}
 
-          <Pressable
+          <AppButton
+            loading={isPending("save")}
+            loadingText="Saving..."
             onPress={() => void handleSave()}
-            disabled={busy}
-            className="rounded-xl bg-emerald-500 py-3.5"
           >
-            <Text className="text-center text-sm font-bold text-slate-950">
-              {busy ? "Saving..." : "Save Changes"}
-            </Text>
-          </Pressable>
+            Save Changes
+          </AppButton>
         </View>
       </View>
     </ScrollView>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Lock, RotateCcw, Unlock } from "lucide-react-native";
 import type { MatchView } from "@esmash/shared";
 import { CourtWireframe, ShuttlecockLogo } from "../../../src/components/LoginArtwork";
+import { LiveScoreboardSkeleton } from "../../../src/components/skeletons/LiveScoreboardSkeleton";
+import { AppButton, appButtonTextClass } from "../../../src/components/ui/AppButton";
 import { apiFetch } from "../../../src/lib/api";
+import { usePendingAction } from "../../../src/lib/actionLock";
 import { useAuthStore } from "../../../src/stores/authStore";
 
 function teamNames(match: MatchView | undefined, team: 1 | 2): string {
@@ -25,7 +28,7 @@ export default function LiveScoreboardScreen() {
   const user = useAuthStore((s) => s.user);
   const [lockToken, setLockToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [secondsLeft, setSecondsLeft] = useState(60);
 
   const matchQuery = useQuery({
@@ -58,19 +61,30 @@ export default function LiveScoreboardScreen() {
     return () => clearInterval(timer);
   }, [match?.status, match?.confirmDeadline]);
 
-  const runAction = async (fn: () => Promise<unknown>) => {
+  const runAction = async (key: string, fn: () => Promise<unknown>) => {
     setError(null);
-    setBusy(true);
-    try {
-      await fn();
-      await queryClient.invalidateQueries({ queryKey: ["match", matchId] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setBusy(false);
-    }
+    await run(key, async () => {
+      try {
+        await fn();
+        await queryClient.invalidateQueries({ queryKey: ["match", matchId] });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Action failed");
+      }
+    });
   };
 
+  if (matchQuery.isPending) {
+    return (
+      <ScrollView
+        className="flex-1 bg-court-bg"
+        contentContainerClassName="flex-grow px-4 py-6 md:px-8 md:py-10"
+      >
+        <LiveScoreboardSkeleton />
+      </ScrollView>
+    );
+  }
+
+  const anyPending = pending.size > 0;
   const servingTeam: 1 | 2 = activeSet.team1Score >= activeSet.team2Score ? 1 : 2;
 
   return (
@@ -82,7 +96,12 @@ export default function LiveScoreboardScreen() {
         <View className="gap-2">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
-              <Pressable onPress={() => router.back()} className="rounded-xl p-1">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={() => router.back()}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-[#0F1623]"
+              >
                 <ChevronLeft size={20} color="#F8FAFC" />
               </Pressable>
               <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
@@ -115,10 +134,13 @@ export default function LiveScoreboardScreen() {
         </View>
 
         {!isUmpire ? (
-          <Pressable
-            disabled={busy}
+          <AppButton
+            variant="secondary"
+            loading={isPending("claim")}
+            loadingText="Claiming..."
+            disabled={anyPending && !isPending("claim")}
             onPress={() =>
-              runAction(async () => {
+              void runAction("claim", async () => {
                 const res = await apiFetch<{ lockToken: string }>(
                   `/matches/${matchId}/umpire/claim`,
                   { method: "POST" },
@@ -126,16 +148,14 @@ export default function LiveScoreboardScreen() {
                 setLockToken(res.lockToken);
               })
             }
-            className="flex-row items-center justify-between rounded-2xl border border-[#78350F] bg-[#291F0E] px-4 py-3.5"
           >
-            <View className="flex-row items-center gap-2.5">
+            <View className="flex-row items-center gap-2">
               <Lock size={15} color="#F59E0B" />
-              <Text className="text-xs font-bold text-[#FCD34D]">Tap to Claim Umpire Lock</Text>
+              <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
+                Tap to Claim Umpire Lock
+              </Text>
             </View>
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
-              Claim
-            </Text>
-          </Pressable>
+          </AppButton>
         ) : (
           <View className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-4 py-3.5">
             <View className="flex-row items-center gap-2.5">
@@ -156,16 +176,21 @@ export default function LiveScoreboardScreen() {
 
         <View className="flex-row gap-3 md:gap-6">
           <Pressable
-            disabled={busy || match?.status !== "LIVE"}
+            disabled={anyPending || match?.status !== "LIVE"}
+            accessibilityRole="button"
+            accessibilityState={{
+              disabled: anyPending || match?.status !== "LIVE",
+              busy: isPending("score:1"),
+            }}
             onPress={() =>
-              runAction(() =>
+              void runAction("score:1", () =>
                 apiFetch(`/matches/${matchId}/score`, {
                   method: "POST",
                   body: JSON.stringify({ expectedSequence: currentSeq, scoringTeam: 1 }),
                 }),
               )
             }
-            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#164438] bg-[#0B221B] px-3 py-6 active:bg-[#0D2A21] md:px-6 md:py-10"
+            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#164438] bg-[#0B221B] px-3 py-6 active:bg-[#0D2A21] md:px-6 md:py-10 disabled:opacity-70"
           >
             <View className="pointer-events-none absolute inset-x-0 top-14 items-center opacity-50">
               <CourtWireframe />
@@ -192,24 +217,38 @@ export default function LiveScoreboardScreen() {
                 </View>
               ) : null}
             </View>
-            <View className="w-full items-center border-t border-[#164438] pt-3.5">
-              <Text className="text-xs font-bold uppercase tracking-widest text-[#A3E635] md:text-sm">
-                +1 Point
-              </Text>
+            <View className="min-h-[44px] w-full flex-row items-center justify-center gap-1.5 border-t border-[#164438] pt-3.5">
+              {isPending("score:1") ? (
+                <>
+                  <ActivityIndicator size="small" color="#A3E635" />
+                  <Text className="text-xs font-bold uppercase tracking-widest text-[#A3E635] md:text-sm">
+                    Syncing...
+                  </Text>
+                </>
+              ) : (
+                <Text className="text-xs font-bold uppercase tracking-widest text-[#A3E635] md:text-sm">
+                  +1 Point
+                </Text>
+              )}
             </View>
           </Pressable>
 
           <Pressable
-            disabled={busy || match?.status !== "LIVE"}
+            disabled={anyPending || match?.status !== "LIVE"}
+            accessibilityRole="button"
+            accessibilityState={{
+              disabled: anyPending || match?.status !== "LIVE",
+              busy: isPending("score:2"),
+            }}
             onPress={() =>
-              runAction(() =>
+              void runAction("score:2", () =>
                 apiFetch(`/matches/${matchId}/score`, {
                   method: "POST",
                   body: JSON.stringify({ expectedSequence: currentSeq, scoringTeam: 2 }),
                 }),
               )
             }
-            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0F1623] px-3 py-6 active:bg-[#131D2E] md:px-6 md:py-10"
+            className="relative flex-1 items-center overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0F1623] px-3 py-6 active:bg-[#131D2E] md:px-6 md:py-10 disabled:opacity-70"
           >
             <View className="pointer-events-none absolute inset-x-0 top-14 items-center opacity-35">
               <CourtWireframe />
@@ -236,10 +275,19 @@ export default function LiveScoreboardScreen() {
                 </View>
               ) : null}
             </View>
-            <View className="w-full items-center border-t border-[#1E293B] pt-3.5">
-              <Text className="text-xs font-bold uppercase tracking-widest text-[#38BDF8] md:text-sm">
-                +1 Point
-              </Text>
+            <View className="min-h-[44px] w-full flex-row items-center justify-center gap-1.5 border-t border-[#1E293B] pt-3.5">
+              {isPending("score:2") ? (
+                <>
+                  <ActivityIndicator size="small" color="#38BDF8" />
+                  <Text className="text-xs font-bold uppercase tracking-widest text-[#38BDF8] md:text-sm">
+                    Syncing...
+                  </Text>
+                </>
+              ) : (
+                <Text className="text-xs font-bold uppercase tracking-widest text-[#38BDF8] md:text-sm">
+                  +1 Point
+                </Text>
+              )}
             </View>
           </Pressable>
         </View>
@@ -252,26 +300,41 @@ export default function LiveScoreboardScreen() {
 
         {isUmpire ? (
           <View className="gap-2.5 md:flex-row">
-            <Pressable
-              disabled={busy || currentSeq === 0 || match?.status === "COMPLETED"}
+            <AppButton
+              className="md:flex-1"
+              variant="destructive"
+              loading={isPending("undo")}
+              loadingText="Undoing..."
+              disabled={
+                (anyPending && !isPending("undo")) ||
+                currentSeq === 0 ||
+                match?.status === "COMPLETED"
+              }
               onPress={() =>
-                runAction(() =>
+                void runAction("undo", () =>
                   apiFetch(`/matches/${matchId}/undo`, {
                     method: "POST",
                     body: JSON.stringify({ expectedSequence: currentSeq }),
                   }),
                 )
               }
-              className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#6B2133] bg-[#2A1219] py-3.5 md:flex-1"
             >
-              <RotateCcw size={15} color="#F87171" />
-              <Text className="text-sm font-bold text-[#F87171]">Undo Last Point</Text>
-            </Pressable>
+              <View className="flex-row items-center gap-2">
+                <RotateCcw size={15} color="#F87171" />
+                <Text className={`text-sm font-bold ${appButtonTextClass.destructive}`}>
+                  Undo Last Point
+                </Text>
+              </View>
+            </AppButton>
 
-            <Pressable
-              disabled={busy}
+            <AppButton
+              className="md:flex-1"
+              variant="secondary"
+              loading={isPending("release")}
+              loadingText="Releasing..."
+              disabled={anyPending && !isPending("release")}
               onPress={() =>
-                runAction(async () => {
+                void runAction("release", async () => {
                   await apiFetch(`/matches/${matchId}/umpire/release`, {
                     method: "POST",
                     body: JSON.stringify({ lockToken: lockToken ?? undefined }),
@@ -279,11 +342,14 @@ export default function LiveScoreboardScreen() {
                   setLockToken(null);
                 })
               }
-              className="flex-row items-center justify-center gap-2 rounded-2xl border border-[#1E293B] bg-[#0F1623] py-3.5 md:flex-1"
             >
-              <Unlock size={15} color="#8E9BB0" />
-              <Text className="text-sm font-bold text-white">Release Umpire</Text>
-            </Pressable>
+              <View className="flex-row items-center gap-2">
+                <Unlock size={15} color="#8E9BB0" />
+                <Text className={`text-sm font-bold ${appButtonTextClass.secondary}`}>
+                  Release Umpire
+                </Text>
+              </View>
+            </AppButton>
           </View>
         ) : null}
       </View>
@@ -332,31 +398,38 @@ export default function LiveScoreboardScreen() {
               </View>
             </View>
 
-            <Pressable
-              disabled={busy}
+            <AppButton
+              loading={isPending("confirm")}
+              loadingText="Confirming..."
+              disabled={anyPending && !isPending("confirm")}
               onPress={() =>
-                runAction(() => apiFetch(`/matches/${matchId}/confirm`, { method: "POST" }))
+                void runAction("confirm", () =>
+                  apiFetch(`/matches/${matchId}/confirm`, { method: "POST" }),
+                )
               }
-              className="items-center rounded-2xl bg-[#10B981] py-3.5"
             >
-              <Text className="text-sm font-bold text-[#04120D]">Confirm Result Now</Text>
-            </Pressable>
+              Confirm Result Now
+            </AppButton>
 
-            <Pressable
-              disabled={busy}
+            <AppButton
+              variant="ghost"
+              loading={isPending("undo-winning")}
+              loadingText="Undoing..."
+              disabled={anyPending && !isPending("undo-winning")}
               onPress={() =>
-                runAction(() =>
+                void runAction("undo-winning", () =>
                   apiFetch(`/matches/${matchId}/undo`, {
                     method: "POST",
                     body: JSON.stringify({ expectedSequence: currentSeq }),
                   }),
                 )
               }
-              className="flex-row items-center justify-center gap-1.5 py-2"
             >
-              <RotateCcw size={14} color="#F87171" />
-              <Text className="text-xs font-bold text-[#F87171]">Undo Winning Point</Text>
-            </Pressable>
+              <View className="flex-row items-center gap-1.5">
+                <RotateCcw size={14} color="#F87171" />
+                <Text className="text-xs font-bold text-[#F87171]">Undo Winning Point</Text>
+              </View>
+            </AppButton>
           </View>
         </View>
       </Modal>

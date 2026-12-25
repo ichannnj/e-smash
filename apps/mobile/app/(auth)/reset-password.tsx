@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { validatePassword } from "@esmash/shared";
 import { completePasswordRecovery } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
+import { AppButton } from "../../src/components/ui/AppButton";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ResetPasswordScreen() {
@@ -13,7 +15,7 @@ export default function ResetPasswordScreen() {
 
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -24,20 +26,19 @@ export default function ResetPasswordScreen() {
       return;
     }
 
-    setBusy(true);
-    try {
-      await completePasswordRecovery(password);
-      setRecoveryPending(false);
-      if (status === "needsOnboarding") {
-        router.replace("/(auth)/onboarding");
-      } else {
-        router.replace("/(tabs)");
+    await run("save", async () => {
+      try {
+        await completePasswordRecovery(password);
+        setRecoveryPending(false);
+        if (status === "needsOnboarding") {
+          router.replace("/(auth)/onboarding");
+        } else {
+          router.replace("/(tabs)");
+        }
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
       }
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (
@@ -56,7 +57,11 @@ export default function ResetPasswordScreen() {
           <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             New Password
           </Text>
-          <Pressable onPress={() => setShowPassword((v) => !v)}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowPassword((v) => !v)}
+            className="min-h-[44px] justify-center px-1 active:opacity-70"
+          >
             <Text className="text-xs font-medium text-emerald-400">
               {showPassword ? "Hide" : "Show"}
             </Text>
@@ -81,15 +86,13 @@ export default function ResetPasswordScreen() {
           </View>
         ) : null}
 
-        <Pressable
+        <AppButton
+          loading={isPending("save")}
+          loadingText="Saving..."
           onPress={() => void handleSave()}
-          disabled={busy}
-          className="rounded-xl bg-emerald-500 py-3.5"
         >
-          <Text className="text-center text-sm font-bold text-slate-950">
-            {busy ? "Saving..." : "Update Password"}
-          </Text>
-        </Pressable>
+          Update Password
+        </AppButton>
       </View>
     </ScrollView>
   );

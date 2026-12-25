@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import * as ExpoLinking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
 import { completeAuthCallback } from "../../src/auth/session";
 import { AuthLoadingScreen } from "../../src/components/AuthGate";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { getBrowserWindow } from "../../src/lib/browser";
 import { useAuthStore } from "../../src/stores/authStore";
 
@@ -54,12 +55,9 @@ export default function AuthCallbackScreen() {
         <View className="w-full max-w-md rounded-2xl border border-[#1E293B] bg-[#0F1623] p-6">
           <Text className="text-xl font-extrabold text-white">Sign-in could not be completed</Text>
           <Text className="mt-2 text-sm text-slate-400">{state.message}</Text>
-          <Pressable
-            onPress={() => router.replace("/(auth)/login")}
-            className="mt-5 items-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
-          >
-            <Text className="text-[15px] font-bold text-[#04120D]">Back to sign in</Text>
-          </Pressable>
+          <AppButton className="mt-5" onPress={() => router.replace("/(auth)/login")}>
+            Back to sign in
+          </AppButton>
         </View>
       </View>
     );

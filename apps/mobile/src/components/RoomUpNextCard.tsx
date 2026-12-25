@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { Pencil } from "lucide-react-native";
 import type { CourtView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { AppButton, appButtonTextClass } from "./ui/AppButton";
 
 function teamPlayers(match: MatchView, team: 1 | 2): string[] {
   const names = match.players
@@ -21,8 +22,8 @@ interface RoomUpNextCardProps {
   firstUpNext: MatchView | null;
   idleCourt?: CourtView;
   isQm: boolean;
-  busy: boolean;
-  runAction: (fn: () => Promise<unknown>) => Promise<void>;
+  isPending: (key: string) => boolean;
+  runAction: (key: string, fn: () => Promise<unknown>) => Promise<void>;
   onManualQueue?: () => void;
 }
 
@@ -31,7 +32,7 @@ export function RoomUpNextCard({
   firstUpNext,
   idleCourt,
   isQm,
-  busy,
+  isPending,
   runAction,
   onManualQueue,
 }: RoomUpNextCardProps) {
@@ -106,69 +107,68 @@ export function RoomUpNextCard({
       {isQm ? (
         <View className="gap-2.5">
           <View className="flex-row gap-2">
-            <Pressable
-              disabled={busy}
+            <AppButton
+              className="flex-1"
+              variant="secondary"
+              loading={isPending("generate")}
+              loadingText="Generating..."
               onPress={() =>
-                runAction(() =>
+                void runAction("generate", () =>
                   apiFetch(`/rooms/${roomId}/queue/generate`, {
                     method: "POST",
                     body: JSON.stringify({}),
                   }),
                 )
               }
-              className="flex-1 items-center rounded-xl border border-[#1E293B] bg-[#0F1623] py-2.5"
             >
-              <Text className="text-xs font-bold text-white">Generate Match</Text>
-            </Pressable>
+              Generate Match
+            </AppButton>
             {onManualQueue ? (
-              <Pressable
-                disabled={busy}
-                onPress={onManualQueue}
-                className="items-center rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5"
-              >
-                <Text className="text-xs font-bold text-[#94A3B8]">Manual</Text>
-              </Pressable>
+              <AppButton variant="secondary" onPress={onManualQueue}>
+                Manual
+              </AppButton>
             ) : null}
             {firstUpNext ? (
               <>
-                <Pressable className="flex-row items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5">
+                <Pressable className="flex-row items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5 active:opacity-80">
                   <Pencil size={12} color="#8E9BB0" />
                   <Text className="text-xs font-bold text-white">Override</Text>
                 </Pressable>
-                <Pressable
-                  disabled={busy}
+                <AppButton
+                  variant="destructive"
+                  loading={isPending("cancel")}
+                  loadingText="Canceling..."
                   onPress={() =>
-                    runAction(() =>
+                    void runAction("cancel", () =>
                       apiFetch(`/rooms/${roomId}/queue/up-next/${firstUpNext.id}`, {
                         method: "DELETE",
                       }),
                     )
                   }
-                  className="items-center justify-center rounded-xl border border-[#6B2133] bg-[#2A1219] px-3.5 py-2.5"
                 >
-                  <Text className="text-xs font-bold text-[#F87171]">Cancel</Text>
-                </Pressable>
+                  Cancel
+                </AppButton>
               </>
             ) : null}
           </View>
 
           {firstUpNext && idleCourt ? (
-            <Pressable
-              disabled={busy}
+            <AppButton
+              loading={isPending("upnext-launch")}
+              loadingText="Launching..."
               onPress={() =>
-                runAction(() =>
+                void runAction("upnext-launch", () =>
                   apiFetch(`/rooms/${roomId}/courts/${idleCourt.id}/launch`, {
                     method: "POST",
                     body: JSON.stringify({ matchId: firstUpNext.id }),
                   }),
                 )
               }
-              className="items-center rounded-xl bg-[#10B981] py-3"
             >
-              <Text className="text-sm font-bold text-[#04120D]">
+              <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
                 Launch to {idleCourt.label} →
               </Text>
-            </Pressable>
+            </AppButton>
           ) : null}
         </View>
       ) : null}

@@ -8,7 +8,12 @@ import { RoomQueueSection } from "../../../src/components/RoomQueueSection";
 import { RoomManualQueueModal } from "../../../src/components/RoomManualQueueModal";
 import { RoomSettingsModal } from "../../../src/components/RoomSettingsModal";
 import { RoomUpNextCard } from "../../../src/components/RoomUpNextCard";
+import { RoomLobbySkeleton } from "../../../src/components/skeletons/RoomLobbySkeleton";
+import { AppButton, appButtonTextClass } from "../../../src/components/ui/AppButton";
+import { PressableCard } from "../../../src/components/ui/PressableCard";
+import { Skeleton } from "../../../src/components/ui/Skeleton";
 import { apiFetch } from "../../../src/lib/api";
+import { usePendingAction } from "../../../src/lib/actionLock";
 import { connectRoomSocket } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
 import { useRoomStore } from "../../../src/stores/roomStore";
@@ -26,7 +31,7 @@ export default function RoomLobbyScreen() {
   const user = useAuthStore((s) => s.user);
   const { snapshot, isConnected, setSnapshot } = useRoomStore();
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [manualQueueOpen, setManualQueueOpen] = useState(false);
 
@@ -59,17 +64,34 @@ export default function RoomLobbyScreen() {
   const idleCourt = (snapshot?.courts ?? []).find((c) => !c.currentMatch);
   const liveCount = (snapshot?.courts ?? []).filter((c) => Boolean(c.currentMatch)).length;
 
-  const runAction = async (fn: () => Promise<unknown>) => {
+  const runAction = async (key: string, fn: () => Promise<unknown>) => {
     setError(null);
-    setBusy(true);
-    try {
-      await fn();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setBusy(false);
-    }
+    await run(key, async () => {
+      try {
+        await fn();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Action failed");
+      }
+    });
   };
+
+  const enterLeaderboard = () => {
+    router.push(`/(tabs)/leaderboards?roomId=${roomId}`);
+    return new Promise<void>((resolve) => setTimeout(resolve, 250));
+  };
+
+  if (roomQuery.isPending) {
+    return (
+      <ScrollView
+        className="flex-1 bg-court-bg"
+        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      >
+        <RoomLobbySkeleton />
+      </ScrollView>
+    );
+  }
+
+  const anyPending = pending.size > 0;
 
   return (
     <ScrollView
@@ -83,10 +105,13 @@ export default function RoomLobbyScreen() {
             <View className="flex-row items-center gap-2">
               {snapshot && snapshot.status !== "ENDED" ? (
                 !myParticipant || myParticipant.queueStatus === "LEFT" ? (
-                  <Pressable
-                    disabled={busy}
+                  <AppButton
+                    size="sm"
+                    loading={isPending("join-queue")}
+                    loadingText="Joining..."
+                    disabled={anyPending && !isPending("join-queue")}
                     onPress={() =>
-                      runAction(async () => {
+                      void runAction("join-queue", async () => {
                         const updated = await apiFetch<RoomSnapshot>("/rooms/join", {
                           method: "POST",
                           body: JSON.stringify({ joinCode: snapshot.code }),
@@ -94,30 +119,35 @@ export default function RoomLobbyScreen() {
                         setSnapshot(updated);
                       })
                     }
-                    className="rounded-xl bg-[#10B981] px-3 py-1.5"
                   >
-                    <Text className="text-xs font-bold text-[#080C16]">
-                      {myParticipant?.queueStatus === "LEFT" ? "Rejoin Queue" : "Join Queue"}
-                    </Text>
-                  </Pressable>
+                    {myParticipant?.queueStatus === "LEFT" ? "Rejoin Queue" : "Join Queue"}
+                  </AppButton>
                 ) : (
-                  <Pressable
-                    disabled={busy}
+                  <AppButton
+                    size="sm"
+                    variant="destructive"
+                    loading={isPending("leave-queue")}
+                    loadingText="Leaving..."
+                    disabled={anyPending && !isPending("leave-queue")}
                     onPress={() =>
-                      runAction(async () => {
+                      void runAction("leave-queue", async () => {
                         const updated = await apiFetch<RoomSnapshot>(`/rooms/${roomId}/leave`, {
                           method: "POST",
                         });
                         setSnapshot(updated);
                       })
                     }
-                    className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 px-3 py-1.5"
                   >
-                    <Text className="text-xs font-bold text-[#F87171]">Leave Queue</Text>
-                  </Pressable>
+                    Leave Queue
+                  </AppButton>
                 )
               ) : null}
-              <Pressable onPress={() => router.back()} className="rounded-xl p-1">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={() => router.back()}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-[#0F1623]"
+              >
                 <ChevronLeft size={20} color="#F8FAFC" />
               </Pressable>
               <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
@@ -159,18 +189,27 @@ export default function RoomLobbyScreen() {
               </View>
               {isQm ? (
                 <View className="flex-row items-center gap-2">
-                  <Pressable
-                    disabled={busy}
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    disabled={anyPending}
                     onPress={() => setSettingsOpen(true)}
-                    className="flex-row items-center gap-1 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3 py-2"
                   >
-                    <Settings size={13} color="#94A3B8" />
-                    <Text className="text-xs font-bold text-[#94A3B8]">Settings</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={busy}
+                    <View className="flex-row items-center gap-1">
+                      <Settings size={13} color="#94A3B8" />
+                      <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
+                        Settings
+                      </Text>
+                    </View>
+                  </AppButton>
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    loading={isPending("toggle-type")}
+                    loadingText="Updating..."
+                    disabled={anyPending && !isPending("toggle-type")}
                     onPress={() =>
-                      runAction(() =>
+                      void runAction("toggle-type", () =>
                         apiFetch(`/rooms/${roomId}`, {
                           method: "PATCH",
                           body: JSON.stringify({
@@ -180,36 +219,45 @@ export default function RoomLobbyScreen() {
                         }),
                       )
                     }
-                    className="rounded-xl border border-[#1E293B] bg-[#0F1623] px-3 py-2"
                   >
-                    <Text className="text-xs font-bold text-[#94A3B8]">
-                      {snapshot?.preferredType === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={busy}
+                    {snapshot?.preferredType === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
+                  </AppButton>
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    loading={isPending("add-court")}
+                    loadingText="Adding..."
+                    disabled={anyPending && !isPending("add-court")}
                     onPress={() =>
-                      runAction(() =>
+                      void runAction("add-court", () =>
                         apiFetch(`/rooms/${roomId}/courts`, {
                           method: "POST",
                           body: JSON.stringify({}),
                         }),
                       )
                     }
-                    className="flex-row items-center gap-1 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2"
                   >
-                    <Plus size={13} color="#F8FAFC" />
-                    <Text className="text-xs font-bold text-white">Add Court</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={busy}
+                    <View className="flex-row items-center gap-1">
+                      <Plus size={13} color="#F8FAFC" />
+                      <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
+                        Add Court
+                      </Text>
+                    </View>
+                  </AppButton>
+                  <AppButton
+                    size="sm"
+                    variant="destructive"
+                    loading={isPending("end")}
+                    loadingText="Ending..."
+                    disabled={anyPending && !isPending("end")}
                     onPress={() =>
-                      runAction(() => apiFetch(`/rooms/${roomId}/end`, { method: "POST" }))
+                      void runAction("end", () =>
+                        apiFetch(`/rooms/${roomId}/end`, { method: "POST" }),
+                      )
                     }
-                    className="rounded-xl border border-[#6B2133] bg-[#2A1219] px-4 py-2"
                   >
-                    <Text className="text-xs font-bold text-[#F87171]">End</Text>
-                  </Pressable>
+                    End
+                  </AppButton>
                 </View>
               ) : null}
             </View>
@@ -291,12 +339,13 @@ export default function RoomLobbyScreen() {
                               {activeSet?.team2Score ?? 0}
                             </Text>
                           </View>
-                          <Pressable
-                            onPress={() => router.push(`/match/${active.id}`)}
-                            className="items-center rounded-xl border border-[#1E293B] bg-[#080C16] py-2"
+                          <AppButton
+                            size="sm"
+                            variant="outline"
+                            onPress={() => void router.push(`/match/${active.id}`)}
                           >
-                            <Text className="text-xs font-bold text-white">Score / Watch</Text>
-                          </Pressable>
+                            Score / Watch
+                          </AppButton>
                         </View>
                       ) : (
                         <View className="gap-3">
@@ -304,20 +353,23 @@ export default function RoomLobbyScreen() {
                             Ready for a match
                           </Text>
                           {isQm && firstUpNext ? (
-                            <Pressable
-                              disabled={busy}
+                            <AppButton
+                              size="sm"
+                              variant="secondary"
+                              loading={isPending(`launch:${court.id}`)}
+                              loadingText="Launching..."
+                              disabled={anyPending && !isPending(`launch:${court.id}`)}
                               onPress={() =>
-                                runAction(() =>
+                                void runAction(`launch:${court.id}`, () =>
                                   apiFetch(`/rooms/${roomId}/courts/${court.id}/launch`, {
                                     method: "POST",
                                     body: JSON.stringify({ matchId: firstUpNext.id }),
                                   }),
                                 )
                               }
-                              className="items-center rounded-xl border border-[#1E293B] bg-[#0F1623] py-2"
                             >
-                              <Text className="text-xs font-bold text-white">Launch Up-Next →</Text>
-                            </Pressable>
+                              Launch Up-Next →
+                            </AppButton>
                           ) : null}
                         </View>
                       )}
@@ -332,14 +384,24 @@ export default function RoomLobbyScreen() {
               firstUpNext={firstUpNext}
               idleCourt={idleCourt}
               isQm={isQm}
-              busy={busy}
+              isPending={isPending}
               runAction={runAction}
               onManualQueue={() => setManualQueueOpen(true)}
             />
 
-            {(leaderboardQuery.data?.length ?? 0) > 0 ? (
-              <Pressable
-                onPress={() => router.push(`/(tabs)/leaderboards?roomId=${roomId}`)}
+            {leaderboardQuery.isPending ? (
+              <View className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-4 py-3">
+                <Skeleton className="h-3 w-28" />
+                <View className="flex-row items-center gap-3">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-16" />
+                </View>
+              </View>
+            ) : (leaderboardQuery.data?.length ?? 0) > 0 ? (
+              <PressableCard
+                loadingText="Entering..."
+                onPress={enterLeaderboard}
                 className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-4 py-3"
               >
                 <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
@@ -358,7 +420,7 @@ export default function RoomLobbyScreen() {
                   ))}
                   <Text className="text-xs font-bold text-[#8E9BB0]">→</Text>
                 </View>
-              </Pressable>
+              </PressableCard>
             ) : null}
           </View>
 
@@ -369,7 +431,7 @@ export default function RoomLobbyScreen() {
               participants={snapshot?.participants ?? []}
               currentUserId={user?.id}
               isQm={isQm}
-              busy={busy}
+              isPending={isPending}
               runAction={runAction}
             />
           </View>
@@ -378,11 +440,11 @@ export default function RoomLobbyScreen() {
 
       <RoomSettingsModal
         visible={settingsOpen}
-        busy={busy}
+        busy={isPending("settings-save")}
         room={snapshot}
         onClose={() => setSettingsOpen(false)}
         onSave={async (patch) => {
-          await runAction(async () => {
+          await runAction("settings-save", async () => {
             await apiFetch(`/rooms/${roomId}`, {
               method: "PATCH",
               body: JSON.stringify(patch),
@@ -393,11 +455,11 @@ export default function RoomLobbyScreen() {
       />
       <RoomManualQueueModal
         visible={manualQueueOpen}
-        busy={busy}
+        busy={isPending("manual-queue")}
         room={snapshot}
         onClose={() => setManualQueueOpen(false)}
         onSubmit={async (payload) => {
-          await runAction(async () => {
+          await runAction("manual-queue", async () => {
             await apiFetch(`/rooms/${roomId}/queue/manual`, {
               method: "POST",
               body: JSON.stringify(payload),

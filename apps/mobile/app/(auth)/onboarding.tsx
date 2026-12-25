@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SkillTier } from "@esmash/shared";
 import { profileSeedFromIdentity } from "../../src/auth/profileSeed";
 import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGate";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { ApiError } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }> = [
@@ -27,8 +29,9 @@ export default function OnboardingScreen() {
   const [skillTier, setSkillTier] = useState<SkillTier>("ADVANCED");
   const [error, setError] = useState<string | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const displayNameTouched = useRef(false);
+  const anyPending = pending.size > 0;
 
   useEffect(() => {
     if (!displayNameTouched.current && !displayName && seed.displayName) {
@@ -43,24 +46,23 @@ export default function OnboardingScreen() {
       setError("Username and display name are required");
       return;
     }
-    setSaving(true);
-    try {
-      await onboard({
-        username: username.trim().replace(/^@/, ""),
-        displayName: displayName.trim(),
-        skillTier,
-        avatarUrl: seed.avatarUrl || undefined,
-      });
-      router.replace("/(tabs)");
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setUsernameError("Username is already taken");
-      } else {
-        setError(err instanceof Error ? err.message : "Onboarding failed");
+    await run("onboard", async () => {
+      try {
+        await onboard({
+          username: username.trim().replace(/^@/, ""),
+          displayName: displayName.trim(),
+          skillTier,
+          avatarUrl: seed.avatarUrl || undefined,
+        });
+        router.replace("/(tabs)");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          setUsernameError("Username is already taken");
+        } else {
+          setError(err instanceof Error ? err.message : "Onboarding failed");
+        }
       }
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (status === "initializing" || status === "resolving") {
@@ -149,15 +151,14 @@ export default function OnboardingScreen() {
             {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
 
             <View className="hidden md:flex pt-2 gap-3">
-              <Pressable
-                disabled={saving}
-                onPress={handleSubmit}
-                className="items-center rounded-xl bg-[#10B981] py-4 active:bg-[#059669]"
+              <AppButton
+                loading={isPending("onboard")}
+                loadingText="Saving..."
+                disabled={anyPending && !isPending("onboard")}
+                onPress={() => void handleSubmit()}
               >
-                <Text className="text-[15px] font-bold text-[#04120D]">
-                  {saving ? "Saving..." : "Enter the Court  →"}
-                </Text>
-              </Pressable>
+                Enter the Court →
+              </AppButton>
               <Text className="text-center text-[12.5px] text-[#8E9BB0]">
                 You can update your profile anytime.
               </Text>
@@ -215,15 +216,14 @@ export default function OnboardingScreen() {
         </View>
 
         <View className="gap-3.5 pt-2 md:hidden">
-          <Pressable
-            disabled={saving}
-            onPress={handleSubmit}
-            className="items-center rounded-xl bg-[#10B981] py-4 active:bg-[#059669]"
+          <AppButton
+            loading={isPending("onboard")}
+            loadingText="Saving..."
+            disabled={anyPending && !isPending("onboard")}
+            onPress={() => void handleSubmit()}
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {saving ? "Saving..." : "Enter the Court  →"}
-            </Text>
-          </Pressable>
+            Enter the Court →
+          </AppButton>
 
           <Text className="text-center text-[12.5px] text-[#8E9BB0]">
             You can update your profile anytime.
