@@ -69,10 +69,18 @@ export function createAuthStore(deps: AuthDeps) {
       }
       if (!session || event === "INITIAL_SESSION") return;
 
-      deps.setAccessToken(session.accessToken);
-      set({ accessToken: session.accessToken, identity: session.identity });
+      const prevIdentityId = get().identity?.id;
+      const nextIdentityId = session.identity.id;
+      const identityChanged = Boolean(nextIdentityId && nextIdentityId !== prevIdentityId);
 
-      if (event === "SIGNED_IN" && get().status !== "ready") {
+      deps.setAccessToken(session.accessToken);
+      set({
+        accessToken: session.accessToken,
+        identity: session.identity,
+        ...(identityChanged ? { user: null } : {}),
+      });
+
+      if ((event === "SIGNED_IN" && get().status !== "ready") || identityChanged) {
         void get().resolve();
       }
     };

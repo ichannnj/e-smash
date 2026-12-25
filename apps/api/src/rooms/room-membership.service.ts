@@ -223,7 +223,10 @@ export class RoomMembershipService {
 
       await tx.roomParticipant.update({
         where: { id: participant.id },
-        data: { queueStatus: ParticipantQueueStatus.LEFT },
+        data: {
+          queueStatus: ParticipantQueueStatus.LEFT,
+          ...(participant.role === ParticipantRole.CO_QM ? { role: ParticipantRole.PLAYER } : {}),
+        },
       });
     });
 

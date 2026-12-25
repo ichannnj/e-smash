@@ -8,7 +8,7 @@ import {
   WebSocketServer,
   WsException,
 } from "@nestjs/websockets";
-import { RoomVisibility } from "@prisma/client";
+import { ParticipantQueueStatus, RoomVisibility } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
 import { SupabaseTokenVerifier } from "../auth/supabase-token.verifier";
 import { PrismaService } from "../prisma/prisma.service";
@@ -139,9 +139,9 @@ export class RoomsGateway implements OnGatewayConnection, OnGatewayInit {
 
     const participant = await this.prisma.roomParticipant.findUnique({
       where: { roomId_userId: { roomId, userId } },
-      select: { id: true },
+      select: { id: true, queueStatus: true },
     });
-    if (!participant) {
+    if (!participant || participant.queueStatus === ParticipantQueueStatus.LEFT) {
       throw new WsException("Private room access denied");
     }
   }

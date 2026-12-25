@@ -22,6 +22,7 @@ interface RoomUpNextCardProps {
   roomId: string;
   firstUpNext: MatchView | null;
   idleCourt?: CourtView;
+  isRanked?: boolean;
   isQm: boolean;
   requireCourtCheckIn: boolean;
   isPending: (key: string) => boolean;
@@ -34,6 +35,7 @@ export function RoomUpNextCard({
   roomId,
   firstUpNext,
   idleCourt,
+  isRanked = false,
   isQm,
   requireCourtCheckIn,
   isPending,
@@ -60,6 +62,13 @@ export function RoomUpNextCard({
 
       {firstUpNext ? (
         <View className="gap-2.5">
+          {isRanked && firstUpNext.players.some((p) => p.userId === null) ? (
+            <View className="self-start rounded-full border border-court-border bg-court-bg px-2.5 py-0.5">
+              <Text className="text-[10px] font-semibold text-court-muted">
+                Session & Club only · Unranked globally
+              </Text>
+            </View>
+          ) : null}
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
               <Text className="text-[11px] font-bold uppercase tracking-wider text-court-muted">

@@ -1,5 +1,5 @@
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
-import { MatchStatus, RoomVisibility } from "@prisma/client";
+import { MatchStatus, ParticipantQueueStatus, RoomVisibility } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 
 const PLAYER_USER_SELECT = {
@@ -27,8 +27,8 @@ export async function requireRoomParticipant(
   const participant = await prisma.roomParticipant.findUnique({
     where: { roomId_userId: { roomId, userId: user.id } },
   });
-  if (!participant) {
-    throw new ForbiddenException("Not a participant of this room");
+  if (!participant || participant.queueStatus === ParticipantQueueStatus.LEFT) {
+    throw new ForbiddenException("Active room participation is required");
   }
   return participant;
 }
@@ -88,7 +88,9 @@ export async function fetchRoomSnapshot(
   }
   if (requesterSupabaseAuthId && room.visibility === RoomVisibility.PRIVATE) {
     const user = await requireRoomUser(prisma, requesterSupabaseAuthId);
-    const isParticipant = room.participants.some((p) => p.userId === user.id);
+    const isParticipant = room.participants.some(
+      (p) => p.userId === user.id && p.queueStatus !== ParticipantQueueStatus.LEFT,
+    );
     if (!isParticipant) {
       throw new ForbiddenException("Private room access denied");
     }

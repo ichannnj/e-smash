@@ -7,16 +7,12 @@ import {
 } from "@nestjs/common";
 import { ClubMemberStatus, ClubRole, RoomVisibility } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { RedisService } from "../redis/redis.service";
-import { getIsoWeekKey, upsertHeadToHeadPairs } from "../stats/head-to-head.helper";
+import { upsertHeadToHeadPairs } from "../stats/head-to-head.helper";
 import { computeTeamEloDeltas } from "../stats/rating";
 
 @Injectable()
 export class GuestClaimService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async claimGuest(supabaseAuthId: string, rawGuestClaimCode: string) {
     const guestClaimCode = rawGuestClaimCode?.trim().toUpperCase();
@@ -182,69 +178,14 @@ export class GuestClaimService {
         });
       }
 
-      let globalSingles = user.singlesRating;
-      let globalDoubles = user.doublesRating;
-      let globalHeadToHeads = 0;
-      const weeklyWins = new Map<string, number>();
-
-      if (participant.room.isRanked) {
-        for (const match of statsMatches) {
-          const mine = match.players.find((p) => p.participantId === participant.id);
-          if (!mine) continue;
-          const team1 = match.players.filter((p) => p.team === 1);
-          const team2 = match.players.filter((p) => p.team === 2);
-          const { team1Delta, team2Delta } = computeTeamEloDeltas(
-            team1.map((p) => p.ratingBefore),
-            team2.map((p) => p.ratingBefore),
-            match.winningTeam as 1 | 2,
-          );
-          const delta = mine.team === 1 ? team1Delta : team2Delta;
-          const isSingles = match.matchType === "SINGLES";
-          const current = isSingles ? globalSingles : globalDoubles;
-          const ratingAfter = Math.max(100, current + delta);
-          if (isSingles) globalSingles = ratingAfter;
-          else globalDoubles = ratingAfter;
-
-          if (!participant.room.clubId) {
-            await tx.matchPlayer.update({
-              where: { id: mine.id },
-              data: { ratingAfter, ratingDelta: ratingAfter - current },
-            });
-          }
-
-          globalHeadToHeads += await upsertHeadToHeadPairs(tx, {
-            matchId: match.id,
-            matchType: match.matchType,
-            winningTeam: match.winningTeam,
-            team1,
-            team2,
-            clubId: null,
-            now: match.completedAt ?? new Date(),
-            onlyInvolvingUserId: user.id,
-          });
-
-          if (mine.team === match.winningTeam) {
-            const weekKey = getIsoWeekKey(match.completedAt ?? new Date());
-            weeklyWins.set(weekKey, (weeklyWins.get(weekKey) ?? 0) + 1);
-          }
-        }
-
-        await tx.user.update({
-          where: { id: user.id },
-          data: { singlesRating: globalSingles, doublesRating: globalDoubles },
-        });
-      }
+      const globalHeadToHeads = 0;
 
       const preferredSingles = participant.room.preferredType === "SINGLES";
       const effectiveRating = participant.room.clubId
         ? preferredSingles
           ? clubSingles
           : clubDoubles
-        : participant.room.isRanked
-          ? preferredSingles
-            ? globalSingles
-            : globalDoubles
-          : participant.effectiveRating;
+        : participant.effectiveRating;
 
       const updated = await tx.roomParticipant.update({
         where: { id: participant.id },
@@ -270,19 +211,10 @@ export class GuestClaimService {
           clubMemberId,
           clubHeadToHeads,
           globalHeadToHeads,
-          weeklyWins: [...weeklyWins.values()].reduce((a, b) => a + b, 0),
+          weeklyWins: 0,
         },
-        weeklyWins: [...weeklyWins.entries()],
       };
     });
-
-    if (outcome.weeklyWins.length > 0) {
-      const pipeline = this.redis.getClient().pipeline();
-      for (const [weekKey, wins] of outcome.weeklyWins) {
-        pipeline.zincrby(`leaderboard:weekly:${weekKey}`, wins, user.id);
-      }
-      await pipeline.exec();
-    }
 
     return {
       participant: outcome.participant,

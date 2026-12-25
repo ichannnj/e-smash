@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
-export type AuthMode = "signin" | "signup" | "magic";
+export type AuthMode = "signin" | "signup";
 
 interface AuthModeSwitcherProps {
   mode: AuthMode;
@@ -15,7 +15,6 @@ export function AuthModeSwitcher({ mode, disabled, onChange }: AuthModeSwitcherP
         [
           ["signin", "Sign in"],
           ["signup", "Create account"],
-          ["magic", "Magic link"],
         ] as const
       ).map(([key, label]) => {
         const active = mode === key;
