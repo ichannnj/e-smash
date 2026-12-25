@@ -1,10 +1,17 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { MatchStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedlockService } from "../redis/redlock.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
 import { RoomsService } from "../rooms/rooms.service";
 import { StatsService } from "../stats/stats.service";
 import { MatchAlertsService } from "./match-alerts.service";
+import { isQmRole, requireActiveRoomParticipant } from "./match-auth.helper";
 import { MatchesConfirmQueue } from "./matches.confirm-queue";
 import { resolveMatchUserId, umpireLockKey } from "./match-umpire.service";
 
@@ -25,16 +32,42 @@ export class MatchFinalizationService {
     const userId = await resolveMatchUserId(this.prisma, supabaseAuthId);
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
-      include: { players: true },
+      include: {
+        players: true,
+        room: { select: { isRanked: true } },
+      },
     });
     if (!match) {
       throw new NotFoundException("Match not found");
     }
-    if (match.status !== "PENDING_CONFIRM") {
+
+    const participant = await requireActiveRoomParticipant(this.prisma, match.roomId, userId);
+
+    if (match.status === MatchStatus.COMPLETED) {
+      return match;
+    }
+    if (match.status !== MatchStatus.PENDING_CONFIRM) {
       throw new BadRequestException("Match is not pending confirmation");
     }
 
     const player = match.players.find((p) => p.userId === userId);
+    const isQm = isQmRole(participant.role);
+    if (match.room.isRanked) {
+      const isLosingPlayer = Boolean(
+        player && match.winningTeam != null && player.team !== match.winningTeam,
+      );
+      const isNonPlayingQm = isQm && !player;
+      if (!isLosingPlayer && !isNonPlayingQm) {
+        throw new ForbiddenException(
+          "In ranked matches, early confirmation requires a losing-team player or non-playing Queuemaster",
+        );
+      }
+    } else if (!player && !isQm) {
+      throw new ForbiddenException(
+        "Only match participants or a Queuemaster can confirm this match",
+      );
+    }
+
     if (player) {
       await this.prisma.matchPlayer.update({
         where: { id: player.id },
@@ -43,12 +76,28 @@ export class MatchFinalizationService {
     }
 
     await this.confirmQueue.cancelAutoConfirm(matchId);
-    return this.finalizeMatch(matchId);
+    const finalized = await this.finalizeMatch(matchId);
+    if (finalized) {
+      return finalized;
+    }
+    return this.prisma.match.findUnique({ where: { id: matchId } });
   }
 
   async finalizeMatch(matchId: string) {
     const finalized = await this.prisma.$transaction(async (tx) => {
-      const match = await tx.match.findUnique({
+      const now = new Date();
+      const claimed = await tx.match.updateMany({
+        where: { id: matchId, status: MatchStatus.PENDING_CONFIRM },
+        data: {
+          status: MatchStatus.COMPLETED,
+          completedAt: now,
+        },
+      });
+      if (claimed.count !== 1) {
+        return null;
+      }
+
+      const completed = await tx.match.findUnique({
         where: { id: matchId },
         include: {
           players: true,
@@ -56,38 +105,34 @@ export class MatchFinalizationService {
           activeOnCourt: { select: { label: true } },
         },
       });
-      if (!match || match.status !== "PENDING_CONFIRM") {
+      if (!completed) {
         return null;
       }
 
-      const completed = await tx.match.update({
-        where: { id: matchId },
-        data: {
-          status: "COMPLETED",
-          completedAt: new Date(),
-        },
-      });
-
-      if (match.courtId) {
+      if (completed.courtId) {
         await tx.court.updateMany({
-          where: { id: match.courtId, currentMatchId: matchId },
+          where: { id: completed.courtId, currentMatchId: matchId },
           data: { currentMatchId: null },
         });
       }
 
-      const participantIds = match.players.map((p) => p.participantId);
+      const participantIds = completed.players.map((p) => p.participantId);
       if (participantIds.length > 0) {
         await tx.roomParticipant.updateMany({
           where: { id: { in: participantIds } },
-          data: { queueStatus: "WAITING", gamesPlayed: { increment: 1 } },
+          data: {
+            queueStatus: "WAITING",
+            gamesPlayed: { increment: 1 },
+            queuedSince: now,
+          },
         });
       }
 
       if (completed.winningTeam === 1 || completed.winningTeam === 2) {
-        const winnerPids = match.players
+        const winnerPids = completed.players
           .filter((p) => p.team === completed.winningTeam)
           .map((p) => p.participantId);
-        const loserPids = match.players
+        const loserPids = completed.players
           .filter((p) => p.team !== completed.winningTeam)
           .map((p) => p.participantId);
         if (winnerPids.length > 0) {
@@ -109,17 +154,17 @@ export class MatchFinalizationService {
         roomId: completed.roomId,
         matchType: completed.matchType,
         winningTeam: completed.winningTeam,
-        players: match.players,
-        clubId: match.room.clubId,
-        isRanked: match.room.isRanked,
+        players: completed.players,
+        clubId: completed.room.clubId,
+        isRanked: completed.room.isRanked,
       });
 
       const finalizedPlayers = await tx.matchPlayer.findMany({ where: { matchId } });
       return {
         completed,
         players: finalizedPlayers,
-        isRanked: match.room.isRanked,
-        courtLabel: match.activeOnCourt?.label ?? null,
+        isRanked: completed.room.isRanked,
+        courtLabel: completed.activeOnCourt?.label ?? null,
       };
     });
 
@@ -132,7 +177,7 @@ export class MatchFinalizationService {
         players: finalized.players,
         isRanked: finalized.isRanked,
       });
-      await this.redlock.releaseLock(umpireLockKey(matchId), "").catch(() => false);
+      await this.redlock.forceRelease(umpireLockKey(matchId)).catch(() => undefined);
       this.matchAlerts.emitCompleted({
         match: finalized.completed,
         players: finalized.players,

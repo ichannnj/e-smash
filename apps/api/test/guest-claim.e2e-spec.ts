@@ -359,4 +359,97 @@ describe("Session leaderboard, guest claim & backfill (e2e)", () => {
     expect(member.wins).toBe(1);
     expect(member.clubSinglesRating).toBeGreaterThan(1350);
   });
+
+  it("strips guestClaimCode from queue payloads, lets QM rotate it, and blocks non-member claim in PRIVATE club", async () => {
+    const privClubRes = await app.inject({
+      method: "POST",
+      url: "/clubs",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { name: "Private Guest Club", visibility: "PRIVATE" },
+    });
+    expect(privClubRes.statusCode).toBe(201);
+    const privClub = privClubRes.json();
+
+    const privRoomRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { name: "Private Guest Room", clubId: privClub.id, courtCount: 1 },
+    });
+    expect(privRoomRes.statusCode).toBe(201);
+    const privRoomId = privRoomRes.json().id;
+
+    const addGuestRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${privRoomId}/guests`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { guestName: "Secret Guest" },
+    });
+    expect(addGuestRes.statusCode).toBe(201);
+    const guestId = addGuestRes.json().participant.id;
+    const initialCode = addGuestRes.json().claimCode;
+
+    // Queue & room snapshot never expose guestClaimCode
+    const queueRes = await app.inject({
+      method: "GET",
+      url: `/rooms/${privRoomId}/queue`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(queueRes.statusCode).toBe(200);
+    const guestRow = queueRes.json().participants.find((p: { id: string }) => p.id === guestId);
+    expect(guestRow.guestClaimCode).toBeUndefined();
+
+    // Non-member cannot claim guest in PRIVATE club, and code remains intact
+    const outsiderClaim = await app.inject({
+      method: "POST",
+      url: "/auth/claim-guest",
+      headers: { authorization: `Bearer ${claimantToken}` },
+      payload: { guestClaimCode: initialCode },
+    });
+    expect(outsiderClaim.statusCode).toBe(403);
+
+    // QM can retrieve and rotate the claim code; old code is rejected
+    const getCodeRes = await app.inject({
+      method: "GET",
+      url: `/rooms/${privRoomId}/guests/${guestId}/claim-code`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(getCodeRes.statusCode).toBe(200);
+    expect(getCodeRes.json().guestClaimCode).toBe(initialCode);
+
+    const rotateRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${privRoomId}/guests/${guestId}/rotate-claim-code`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(rotateRes.statusCode).toBe(201);
+    const rotatedCode = rotateRes.json().guestClaimCode;
+    expect(rotatedCode).toBeTruthy();
+    expect(rotatedCode).not.toBe(initialCode);
+
+    // Join private club first, then old code is 404 and rotated code succeeds
+    const joinClubRes = await app.inject({
+      method: "POST",
+      url: "/clubs/join",
+      headers: { authorization: `Bearer ${claimantToken}` },
+      payload: { inviteCode: privClub.inviteCode },
+    });
+    expect(joinClubRes.statusCode).toBe(201);
+
+    const oldClaimRes = await app.inject({
+      method: "POST",
+      url: "/auth/claim-guest",
+      headers: { authorization: `Bearer ${claimantToken}` },
+      payload: { guestClaimCode: initialCode },
+    });
+    expect(oldClaimRes.statusCode).toBe(404);
+
+    const validClaimRes = await app.inject({
+      method: "POST",
+      url: "/auth/claim-guest",
+      headers: { authorization: `Bearer ${claimantToken}` },
+      payload: { guestClaimCode: rotatedCode },
+    });
+    expect(validClaimRes.statusCode).toBe(201);
+  });
 });
