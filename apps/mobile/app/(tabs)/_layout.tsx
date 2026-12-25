@@ -1,9 +1,10 @@
-import { useWindowDimensions, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
 import { AuthGate } from "../../src/components/AuthGate";
 import { DesktopNavBar } from "../../src/components/DesktopNavBar";
+import { ShuttlecockLogo } from "../../src/components/LoginArtwork";
 import { useThemeColors } from "../../src/lib/theme";
 
 export default function TabsLayout() {
@@ -16,7 +17,23 @@ export default function TabsLayout() {
   return (
     <AuthGate>
       <View className="flex-1 bg-court-bg">
-        {isDesktop ? <DesktopNavBar /> : null}
+        {isDesktop ? (
+          <DesktopNavBar />
+        ) : (
+          <View
+            className="bg-court-bg px-4 pb-2.5"
+            style={{ paddingTop: Math.max(insets.top, 12) }}
+          >
+            <View className="flex-row items-center justify-center gap-2">
+              <ShuttlecockLogo
+                size={22}
+                primaryColor={colors.isDark ? colors.accent : colors.primary}
+                bandColor={colors.accent}
+              />
+              <Text className="text-base font-black tracking-tight text-court-ink">ESmash</Text>
+            </View>
+          </View>
+        )}
         <Tabs
           screenOptions={{
             headerShown: false,

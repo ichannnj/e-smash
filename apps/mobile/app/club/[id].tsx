@@ -158,7 +158,7 @@ export default function ClubDetailScreen() {
       refreshControl={refreshControl}
     >
       <View className="mx-auto w-full max-w-md md:max-w-5xl">
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -167,22 +167,6 @@ export default function ClubDetailScreen() {
           >
             <ArrowLeft size={18} color={colors.ink} />
           </Pressable>
-          {club?.myMembership ? (
-            <AppButton
-              variant="destructive"
-              size="sm"
-              loading={isPending("leave")}
-              loadingText="Leaving..."
-              onPress={() => void handleLeaveClub()}
-            >
-              <View className="flex-row items-center gap-1">
-                <LogOut size={14} color={colors.danger} />
-                <Text className={`text-xs font-semibold ${appButtonTextClass.destructive}`}>
-                  Leave
-                </Text>
-              </View>
-            </AppButton>
-          ) : null}
         </View>
 
         {error ? (
@@ -337,6 +321,23 @@ export default function ClubDetailScreen() {
                 retrying={clubQuery.isFetching}
                 onRetry={() => void clubQuery.refetch()}
               />
+            ) : null}
+            {club.myMembership ? (
+              <View className="pt-2">
+                <AppButton
+                  variant="destructive"
+                  loading={isPending("leave")}
+                  loadingText="Leaving..."
+                  onPress={() => void handleLeaveClub()}
+                >
+                  <View className="flex-row items-center justify-center gap-1.5">
+                    <LogOut size={16} color={colors.danger} />
+                    <Text className={`text-sm font-semibold ${appButtonTextClass.destructive}`}>
+                      Leave Club
+                    </Text>
+                  </View>
+                </AppButton>
+              </View>
             ) : null}
           </View>
         ) : (
