@@ -58,7 +58,7 @@ export function RoomSettingsModal({
   }, [room, visible]);
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title="Room & Match Settings">
+    <BottomSheetModal visible={visible} onClose={onClose} busy={busy} title="Room & Match Settings">
       <View className="gap-1.5">
         <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Room Name

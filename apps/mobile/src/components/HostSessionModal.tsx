@@ -55,6 +55,7 @@ export function HostSessionModal({
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
+      busy={busy}
       eyebrow="Room Setup"
       title="Host New Room"
     >

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -8,8 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { courtColors } from "../../lib/theme";
+import { useEscapeKey } from "../../lib/useEscapeKey";
 
 export interface BottomSheetModalProps {
   visible: boolean;
@@ -18,6 +20,7 @@ export interface BottomSheetModalProps {
   title?: string;
   eyebrow?: string;
   closeLabel?: string;
+  busy?: boolean;
   contentContainerClassName?: string;
 }
 
@@ -28,16 +31,48 @@ export function BottomSheetModal({
   title,
   eyebrow,
   closeLabel = "Close",
+  busy = false,
   contentContainerClassName = "",
 }: BottomSheetModalProps) {
+  const insets = useSafeAreaInsets();
+  const handleDismiss = useCallback(() => {
+    if (busy) return;
+    onClose();
+  }, [busy, onClose]);
+
+  useEscapeKey(visible && !busy, handleDismiss);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={handleDismiss}
+      accessibilityViewIsModal
+      statusBarTranslucent
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1 justify-end bg-black/80 md:justify-center md:px-4"
+        className="flex-1 justify-end md:justify-center md:px-4"
       >
+        <Pressable
+          testID="bottom-sheet-backdrop"
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          disabled={busy}
+          onPress={handleDismiss}
+          className="absolute inset-0 bg-black/80"
+        />
+
         <View className="mx-auto max-h-[92%] w-full max-w-md overflow-hidden rounded-t-3xl border-t border-court-border bg-court-surface md:max-w-lg md:rounded-3xl md:border">
-          <View className="flex-row items-center justify-between gap-3 border-b border-court-border px-5 pb-3 pt-4 md:px-6">
+          <View className="items-center pt-2.5 md:hidden">
+            <View
+              testID="bottom-sheet-drag-handle"
+              className="h-1 w-10 rounded-full bg-court-border"
+            />
+          </View>
+
+          <View className="flex-row items-center justify-between gap-3 border-b border-court-border px-5 pb-3 pt-2.5 md:px-6 md:pt-4">
             <View className="flex-1">
               {eyebrow ? (
                 <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-accent">
@@ -68,7 +103,8 @@ export function BottomSheetModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             className="shrink"
-            contentContainerClassName={`gap-4 px-5 pb-7 pt-4 md:px-6 md:pb-6 ${contentContainerClassName}`}
+            contentContainerClassName={`gap-4 px-5 pt-4 md:px-6 ${contentContainerClassName}`}
+            contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 12, 28) }}
           >
             {children}
           </ScrollView>

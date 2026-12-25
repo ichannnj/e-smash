@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import type { MatchFinishedPayload } from "@esmash/shared";
 import { router } from "expo-router";
 import { Trophy } from "lucide-react-native";
 import { apiFetch } from "../../lib/api";
 import { courtColors } from "../../lib/theme";
+import { useEscapeKey } from "../../lib/useEscapeKey";
 import { useAlertStore } from "../../stores/alertStore";
 import { AppButton } from "../ui/AppButton";
 
@@ -34,9 +35,13 @@ export function MatchFinishedModal() {
     setBusy(false);
   }, [finished?.matchId, finished?.status]);
 
+  const isPending = finished?.status === "PENDING_CONFIRM";
+  const canDismiss = Boolean(finished) && !isPending && !busy;
+
+  useEscapeKey(canDismiss, dismissFinished);
+
   if (!finished) return null;
 
-  const isPending = finished.status === "PENDING_CONFIRM";
   const courtLabel = finished.courtLabel ?? "Court";
   const rating = ratingLabel(finished);
 
@@ -67,10 +72,22 @@ export function MatchFinishedModal() {
       visible
       transparent
       animationType="fade"
-      onRequestClose={dismissFinished}
+      onRequestClose={canDismiss ? dismissFinished : () => {}}
+      accessibilityViewIsModal
       statusBarTranslucent
     >
-      <View className="flex-1 items-center justify-center bg-black/80 px-4">
+      <View className="flex-1 items-center justify-center px-4">
+        {canDismiss ? (
+          <Pressable
+            testID="match-finished-backdrop"
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+            onPress={dismissFinished}
+            className="absolute inset-0 bg-black/80"
+          />
+        ) : (
+          <View testID="match-finished-backdrop" className="absolute inset-0 bg-black/80" />
+        )}
         <View className="w-full max-w-md gap-4 rounded-3xl border border-court-border bg-court-surface p-5">
           <View className="items-center gap-1.5">
             <View className="h-11 w-11 items-center justify-center rounded-full bg-court-surface-accent">
