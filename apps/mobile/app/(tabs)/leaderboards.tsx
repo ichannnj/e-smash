@@ -330,6 +330,7 @@ export default function LeaderboardsScreen() {
       <LeaderboardShareModal
         visible={shareOpen}
         onClose={() => setShareOpen(false)}
+        kind={tab}
         title={
           tab === "weekly"
             ? `Weekly Global · ${getWeekBadge()}`
@@ -339,6 +340,7 @@ export default function LeaderboardsScreen() {
         rank={myEntry?.rank ?? null}
         rating={myEntry?.rating ?? currentUser?.doublesRating ?? 1200}
         subtitle={myEntry?.subtitle ?? "ESmash Competitor"}
+        isGuest={myEntry?.isGuest ?? false}
       />
     </ScrollView>
   );
