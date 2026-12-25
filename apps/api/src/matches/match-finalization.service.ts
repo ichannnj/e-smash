@@ -4,6 +4,7 @@ import { RedlockService } from "../redis/redlock.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
 import { RoomsService } from "../rooms/rooms.service";
 import { StatsService } from "../stats/stats.service";
+import { MatchAlertsService } from "./match-alerts.service";
 import { MatchesConfirmQueue } from "./matches.confirm-queue";
 import { resolveMatchUserId, umpireLockKey } from "./match-umpire.service";
 
@@ -17,6 +18,7 @@ export class MatchFinalizationService {
     private readonly roomsService: RoomsService,
     private readonly roomsGateway: RoomsGateway,
     private readonly statsService: StatsService,
+    private readonly matchAlerts: MatchAlertsService,
   ) {}
 
   async confirmResult(matchId: string, supabaseAuthId: string) {
@@ -48,7 +50,11 @@ export class MatchFinalizationService {
     const finalized = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.findUnique({
         where: { id: matchId },
-        include: { players: true, room: { select: { clubId: true, isRanked: true } } },
+        include: {
+          players: true,
+          room: { select: { clubId: true, isRanked: true } },
+          activeOnCourt: { select: { label: true } },
+        },
       });
       if (!match || match.status !== "PENDING_CONFIRM") {
         return null;
@@ -108,7 +114,13 @@ export class MatchFinalizationService {
         isRanked: match.room.isRanked,
       });
 
-      return { completed, players: match.players, isRanked: match.room.isRanked };
+      const finalizedPlayers = await tx.matchPlayer.findMany({ where: { matchId } });
+      return {
+        completed,
+        players: finalizedPlayers,
+        isRanked: match.room.isRanked,
+        courtLabel: match.activeOnCourt?.label ?? null,
+      };
     });
 
     if (finalized) {
@@ -121,6 +133,11 @@ export class MatchFinalizationService {
         isRanked: finalized.isRanked,
       });
       await this.redlock.releaseLock(umpireLockKey(matchId), "").catch(() => false);
+      this.matchAlerts.emitCompleted({
+        match: finalized.completed,
+        players: finalized.players,
+        courtLabel: finalized.courtLabel,
+      });
       const snapshot = await this.roomsService.getRoomSnapshot(finalized.completed.roomId);
       this.roomsGateway.emitRoomSnapshot(finalized.completed.roomId, snapshot);
     }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ExpoLinking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
 import { completeAuthCallback } from "../../src/auth/session";
 import { AuthLoadingScreen } from "../../src/components/AuthGate";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { getBrowserWindow } from "../../src/lib/browser";
 import { useAuthStore } from "../../src/stores/authStore";
 
@@ -11,6 +13,7 @@ type CallbackState = { phase: "loading" } | { phase: "done" } | { phase: "error"
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const status = useAuthStore((s) => s.status);
   const [state, setState] = useState<CallbackState>({ phase: "loading" });
   const nativeUrl = ExpoLinking.useURL();
@@ -50,16 +53,27 @@ export default function AuthCallbackScreen() {
   }
   if (state.phase === "error") {
     return (
-      <View className="flex-1 items-center justify-center bg-[#080C16] px-6">
-        <View className="w-full max-w-md rounded-2xl border border-[#1E293B] bg-[#0F1623] p-6">
-          <Text className="text-xl font-extrabold text-white">Sign-in could not be completed</Text>
-          <Text className="mt-2 text-sm text-slate-400">{state.message}</Text>
-          <Pressable
-            onPress={() => router.replace("/(auth)/login")}
-            className="mt-5 items-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
+      <View
+        className="flex-1 items-center justify-center bg-court-bg px-6"
+        style={{
+          paddingTop: Math.max(insets.top, 16),
+          paddingBottom: Math.max(insets.bottom, 16),
+        }}
+      >
+        <View className="w-full max-w-md rounded-2xl border border-court-border bg-court-surface p-6">
+          <Text accessibilityRole="header" className="text-xl font-extrabold text-court-ink">
+            Sign-in could not be completed
+          </Text>
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            className="mt-2 text-sm text-court-muted"
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">Back to sign in</Text>
-          </Pressable>
+            {state.message}
+          </Text>
+          <AppButton className="mt-5" onPress={() => router.replace("/(auth)/login")}>
+            Back to sign in
+          </AppButton>
         </View>
       </View>
     );

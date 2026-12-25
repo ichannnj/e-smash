@@ -1,4 +1,43 @@
-import { applyScorePoint, applyUndo, createInitialBwfState, type ScorePointRecord } from "./engine";
+import {
+  applyScorePoint,
+  applyUndo,
+  computeServingTeam,
+  createInitialBwfState,
+  isMatchNearEnd,
+  isMatchPoint,
+  type BwfMatchState,
+  type ScorePointRecord,
+} from "./engine";
+
+function playToScore(state: BwfMatchState, target1: number, target2: number): BwfMatchState {
+  let next = state;
+  const startSet = next.currentSet;
+  let active = next.sets.find((s) => s.setNumber === next.currentSet)!;
+  let t1 = active.team1Score;
+  let t2 = active.team2Score;
+  while (t1 < target1 || t2 < target2) {
+    if (t1 < target1) {
+      next = applyScorePoint(next, 1);
+      t1++;
+    }
+    if (next.status !== "LIVE") break;
+    if (t2 < target2) {
+      next = applyScorePoint(next, 2);
+      t2++;
+    }
+    if (next.status !== "LIVE" || next.currentSet !== startSet) break;
+    active = next.sets.find((s) => s.setNumber === next.currentSet)!;
+    t1 = active.team1Score;
+    t2 = active.team2Score;
+  }
+  return next;
+}
+
+function buildState(format: BwfMatchState["format"], target1 = 0, target2 = 0): BwfMatchState {
+  let state = createInitialBwfState(format);
+  state = playToScore(state, target1, target2);
+  return state;
+}
 
 describe("BWF Scoring Engine", () => {
   it("wins SINGLE_SET_21 at 21-19 and transitions to PENDING_CONFIRM", () => {
@@ -65,5 +104,51 @@ describe("BWF Scoring Engine", () => {
       team2Score: 0,
       winner: null,
     });
+  });
+
+  it("detects exact match point for SINGLE_SET_21 across deuce and cap", () => {
+    expect(isMatchPoint(buildState("SINGLE_SET_21", 18, 0))).toBe(false);
+    expect(isMatchPoint(buildState("SINGLE_SET_21", 20, 19))).toBe(true);
+    expect(isMatchPoint(buildState("SINGLE_SET_21", 20, 20))).toBe(false);
+    expect(isMatchPoint(buildState("SINGLE_SET_21", 21, 20))).toBe(true);
+    expect(isMatchPoint(buildState("SINGLE_SET_21", 29, 29))).toBe(true);
+  });
+
+  it("detects near-end threshold for SINGLE_SET_21, SINGLE_SET_30 and BWF_BEST_OF_3", () => {
+    expect(isMatchNearEnd(buildState("SINGLE_SET_21", 17, 0))).toBe(false);
+    expect(isMatchNearEnd(buildState("SINGLE_SET_21", 18, 0))).toBe(true);
+    expect(isMatchNearEnd(buildState("SINGLE_SET_21", 20, 20))).toBe(true);
+
+    expect(isMatchNearEnd(buildState("SINGLE_SET_30", 26, 0))).toBe(false);
+    expect(isMatchNearEnd(buildState("SINGLE_SET_30", 27, 0))).toBe(true);
+    expect(isMatchNearEnd(buildState("SINGLE_SET_30", 29, 28))).toBe(true);
+
+    const set1 = buildState("BWF_BEST_OF_3", 20, 10);
+    expect(isMatchNearEnd(set1)).toBe(false);
+
+    let set2Clinch = buildState("BWF_BEST_OF_3", 21, 10);
+    expect(set2Clinch.currentSet).toBe(2);
+    set2Clinch = playToScore(set2Clinch, 18, 0);
+    expect(isMatchNearEnd(set2Clinch)).toBe(true);
+
+    let set2OtherTeamNotClinching = buildState("BWF_BEST_OF_3", 21, 10);
+    set2OtherTeamNotClinching = playToScore(set2OtherTeamNotClinching, 0, 18);
+    expect(isMatchNearEnd(set2OtherTeamNotClinching)).toBe(false);
+  });
+
+  it("derives serving side from the last active rally and handles undos", () => {
+    const event = (sequence: number, scoringTeam: 1 | 2, isUndo = false): ScorePointRecord => ({
+      sequence,
+      setNumber: 1,
+      scoringTeam,
+      team1Score: 0,
+      team2Score: 0,
+      isUndo,
+    });
+
+    expect(computeServingTeam([])).toBeNull();
+    expect(computeServingTeam([event(1, 1), event(2, 2)])).toBe(2);
+    expect(computeServingTeam([event(1, 1), event(2, 2), event(3, 1, true)])).toBe(1);
+    expect(computeServingTeam([event(1, 1), event(2, 1, true)])).toBeNull();
   });
 });

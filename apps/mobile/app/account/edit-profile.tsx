@@ -1,6 +1,15 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AVATAR_PRESETS,
   canonicalizeDisplayName,
@@ -9,27 +18,32 @@ import {
   type UserProfile,
 } from "@esmash/shared";
 import { AuthGate } from "../../src/components/AuthGate";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const PRESET_SWATCHES: Record<string, string> = {
-  "preset:shuttle-emerald": "bg-emerald-500",
-  "preset:shuttle-amber": "bg-amber-500",
-  "preset:shuttle-sky": "bg-sky-500",
-  "preset:racket-crimson": "bg-rose-500",
-  "preset:racket-violet": "bg-violet-500",
-  "preset:court-gold": "bg-yellow-500",
+  "preset:shuttle-emerald": "bg-court-primary",
+  "preset:shuttle-amber": "bg-court-warning",
+  "preset:shuttle-sky": "bg-court-info",
+  "preset:racket-crimson": "bg-court-danger",
+  "preset:racket-violet": "bg-court-violet",
+  "preset:court-gold": "bg-court-gold",
 };
 
 function EditProfileContent() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const resolve = useAuthStore((s) => s.resolve);
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
   const [username, setUsername] = useState(user?.username ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
-  const [busy, setBusy] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -50,120 +64,139 @@ function EditProfileContent() {
       return;
     }
 
-    setBusy(true);
-    try {
-      await apiFetch<UserProfile>("/auth/me", {
-        method: "PATCH",
-        body: JSON.stringify({
-          displayName: dn.value,
-          username: un.value,
-          avatarUrl: av.value,
-        }),
-      });
-      await resolve();
-      router.back();
-    } catch (err) {
-      const status =
-        typeof err === "object" && err !== null && "status" in err
-          ? Number((err as { status?: unknown }).status)
-          : 0;
-      if (status === 409) {
-        setError("That username is already taken. Try another one.");
-      } else {
-        setError(err instanceof Error ? err.message : "Could not update profile.");
+    await run("save", async () => {
+      try {
+        await apiFetch<UserProfile>("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({
+            displayName: dn.value,
+            username: un.value,
+            avatarUrl: av.value,
+          }),
+        });
+        await resolve();
+        router.back();
+      } catch (err) {
+        const status =
+          typeof err === "object" && err !== null && "status" in err
+            ? Number((err as { status?: unknown }).status)
+            : 0;
+        if (status === 409) {
+          setError("That username is already taken. Try another one.");
+        } else {
+          setError(err instanceof Error ? err.message : "Could not update profile.");
+        }
       }
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-4 py-6">
-      <View className="mx-auto w-full max-w-md gap-4">
-        <Text className="text-2xl font-bold text-slate-50">Edit Profile</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-court-bg"
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-4"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="mx-auto w-full max-w-md gap-4">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
+            Edit Profile
+          </Text>
 
-        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-4">
-          <View>
-            <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Display Name
-            </Text>
-            <TextInput
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder="Your name"
-              placeholderTextColor="#64748B"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
-            />
-          </View>
-
-          <View>
-            <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Username
-            </Text>
-            <TextInput
-              value={username}
-              onChangeText={setUsername}
-              placeholder="username"
-              placeholderTextColor="#64748B"
-              autoCapitalize="none"
-              autoCorrect={false}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
-            />
-          </View>
-
-          <View>
-            <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Avatar Preset
-            </Text>
-            <View className="flex-row flex-wrap gap-3">
-              {AVATAR_PRESETS.map((preset) => {
-                const selected = avatarUrl === preset;
-                return (
-                  <Pressable
-                    key={preset}
-                    onPress={() => setAvatarUrl(preset)}
-                    className={`h-10 w-10 rounded-full ${PRESET_SWATCHES[preset] ?? "bg-slate-600"} ${
-                      selected ? "border-2 border-white" : "opacity-75"
-                    }`}
-                  />
-                );
-              })}
+          <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-4">
+            <View>
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
+                Display Name
+              </Text>
+              <TextInput
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder="Your name"
+                placeholderTextColor={colors.subtle}
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
+              />
             </View>
-          </View>
 
-          <View>
-            <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Or Custom HTTPS Avatar URL
-            </Text>
-            <TextInput
-              value={avatarUrl}
-              onChangeText={setAvatarUrl}
-              placeholder="https://example.com/avatar.png"
-              placeholderTextColor="#64748B"
-              autoCapitalize="none"
-              autoCorrect={false}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
-            />
-          </View>
-
-          {error ? (
-            <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-              <Text className="text-xs text-rose-300">{error}</Text>
+            <View>
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
+                Username
+              </Text>
+              <TextInput
+                value={username}
+                onChangeText={setUsername}
+                placeholder="username"
+                placeholderTextColor={colors.subtle}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
+              />
             </View>
-          ) : null}
 
-          <Pressable
-            onPress={() => void handleSave()}
-            disabled={busy}
-            className="rounded-xl bg-emerald-500 py-3.5"
-          >
-            <Text className="text-center text-sm font-bold text-slate-950">
-              {busy ? "Saving..." : "Save Changes"}
-            </Text>
-          </Pressable>
+            <View>
+              <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-court-muted">
+                Avatar Preset
+              </Text>
+              <View className="flex-row flex-wrap gap-3">
+                {AVATAR_PRESETS.map((preset) => {
+                  const selected = avatarUrl === preset;
+                  return (
+                    <Pressable
+                      key={preset}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Avatar preset ${preset.replace("preset:", "").replace(/-/g, " ")}`}
+                      accessibilityState={{ selected }}
+                      onPress={() => setAvatarUrl(preset)}
+                      className={`h-11 w-11 min-h-[44px] min-w-[44px] rounded-full active:opacity-70 ${
+                        PRESET_SWATCHES[preset] ?? "bg-court-border"
+                      } ${selected ? "border-2 border-court-ink" : "opacity-75"}`}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+
+            <View>
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
+                Or Custom HTTPS Avatar URL
+              </Text>
+              <TextInput
+                value={avatarUrl}
+                onChangeText={setAvatarUrl}
+                placeholder="https://example.com/avatar.png"
+                placeholderTextColor={colors.subtle}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-court-ink"
+              />
+            </View>
+
+            {error ? (
+              <View
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="rounded-xl border border-court-danger/40 bg-court-danger/10 p-3"
+              >
+                <Text className="text-xs text-court-danger">{error}</Text>
+              </View>
+            ) : null}
+
+            <AppButton
+              loading={isPending("save")}
+              loadingText="Saving..."
+              onPress={() => void handleSave()}
+            >
+              Save Changes
+            </AppButton>
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

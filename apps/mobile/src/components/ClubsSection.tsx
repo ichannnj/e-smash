@@ -4,7 +4,13 @@ import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Shield, Users } from "lucide-react-native";
 import { apiFetch } from "../lib/api";
+import { usePendingAction } from "../lib/actionLock";
+import { useThemeColors } from "../lib/theme";
 import { useAuthStore } from "../stores/authStore";
+import { ClubsSkeleton } from "./skeletons/ClubsSkeleton";
+import { AppButton, appButtonTextClass } from "./ui/AppButton";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
+import { PressableCard } from "./ui/PressableCard";
 
 interface ClubSummary {
   id: string;
@@ -21,16 +27,22 @@ interface ClubsListResponse {
   discoverClubs: ClubSummary[];
 }
 
+function enterDestination(push: () => void): Promise<void> {
+  push();
+  return new Promise((resolve) => setTimeout(resolve, 250));
+}
+
 export function ClubsSection() {
   const router = useRouter();
+  const colors = useThemeColors();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const { isPending, pending, run } = usePendingAction();
 
   const [inviteCode, setInviteCode] = useState("");
   const [clubName, setClubName] = useState("");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [showCreate, setShowCreate] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const clubsQuery = useQuery({
@@ -42,82 +54,114 @@ export function ClubsSection() {
   const handleJoinClub = async (codeOverride?: string) => {
     const code = (codeOverride ?? inviteCode).trim().toUpperCase();
     if (!code) return;
+    const key = `join:${code}`;
     setError(null);
-    setBusy(true);
-    try {
-      const club = await apiFetch<{ id: string }>("/clubs/join", {
-        method: "POST",
-        body: JSON.stringify({ inviteCode: code }),
-      });
-      setInviteCode("");
-      await queryClient.invalidateQueries({ queryKey: ["clubs"] });
-      router.push(`/club/${club.id}` as never);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join club");
-    } finally {
-      setBusy(false);
-    }
+    await run(key, async () => {
+      try {
+        const club = await apiFetch<{ id: string }>("/clubs/join", {
+          method: "POST",
+          body: JSON.stringify({ inviteCode: code }),
+        });
+        setInviteCode("");
+        await queryClient.invalidateQueries({ queryKey: ["clubs"] });
+        router.push(`/club/${club.id}` as never);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not join club");
+      }
+    });
   };
 
   const handleCreateClub = async () => {
     if (!clubName.trim()) return;
     setError(null);
-    setBusy(true);
-    try {
-      const club = await apiFetch<{ id: string }>("/clubs", {
-        method: "POST",
-        body: JSON.stringify({ name: clubName.trim(), visibility }),
-      });
-      setClubName("");
-      setShowCreate(false);
-      await queryClient.invalidateQueries({ queryKey: ["clubs"] });
-      router.push(`/club/${club.id}` as never);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create club");
-    } finally {
-      setBusy(false);
-    }
+    await run("create", async () => {
+      try {
+        const club = await apiFetch<{ id: string }>("/clubs", {
+          method: "POST",
+          body: JSON.stringify({ name: clubName.trim(), visibility }),
+        });
+        setClubName("");
+        setShowCreate(false);
+        await queryClient.invalidateQueries({ queryKey: ["clubs"] });
+        router.push(`/club/${club.id}` as never);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not create club");
+      }
+    });
   };
+
+  if (user && clubsQuery.isPending) return <ClubsSkeleton />;
 
   const myClubs = clubsQuery.data?.myClubs ?? [];
   const discoverClubs = clubsQuery.data?.discoverClubs ?? [];
 
+  if (clubsQuery.isError) {
+    return (
+      <View className="mt-6 gap-4">
+        <Text accessibilityRole="header" className="text-lg font-bold text-court-ink">
+          Clubs
+        </Text>
+        <ErrorState
+          title="Couldn't load clubs"
+          message={errorMessage(clubsQuery.error, "Could not load clubs")}
+          retrying={clubsQuery.isFetching}
+          onRetry={() => void clubsQuery.refetch()}
+        />
+      </View>
+    );
+  }
+  const anyPending = pending.size > 0;
+  const codeKey = `join:${inviteCode.trim().toUpperCase()}`;
+
   return (
     <View className="mt-6 gap-4">
       <View className="flex-row items-center justify-between">
-        <Text className="text-lg font-bold text-white">Clubs</Text>
-        <Pressable
-          onPress={() => setShowCreate((v) => !v)}
-          className="flex-row items-center gap-1 rounded-full bg-emerald-500/20 px-3 py-1.5"
-        >
-          <Plus size={14} color="#34d399" />
-          <Text className="text-xs font-semibold text-emerald-300">New Club</Text>
-        </Pressable>
+        <Text accessibilityRole="header" className="text-lg font-bold text-court-ink">
+          Clubs
+        </Text>
+        <AppButton size="sm" variant="secondary" onPress={() => setShowCreate((value) => !value)}>
+          <View className="flex-row items-center gap-1">
+            <Plus size={14} color={colors.primary} />
+            <Text className={`text-xs font-semibold ${appButtonTextClass.secondary}`}>
+              New Club
+            </Text>
+          </View>
+        </AppButton>
       </View>
 
-      {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="text-xs text-court-danger"
+        >
+          {error}
+        </Text>
+      ) : null}
 
       {showCreate ? (
-        <View className="gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+        <View className="gap-3 rounded-2xl border border-court-border bg-court-surface/90 p-4">
           <TextInput
             value={clubName}
             onChangeText={setClubName}
             placeholder="Club name (e.g. Eastside Smashers)"
-            placeholderTextColor="#64748b"
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
+            placeholderTextColor={colors.subtle}
+            className="rounded-xl border border-court-border bg-court-bg px-3 py-2.5 text-sm text-court-ink"
           />
           <View className="flex-row gap-2">
             {(["PUBLIC", "PRIVATE"] as const).map((vis) => (
               <Pressable
                 key={vis}
+                accessibilityRole="button"
+                accessibilityState={{ selected: visibility === vis }}
                 onPress={() => setVisibility(vis)}
-                className={`flex-1 items-center rounded-xl py-2 ${
-                  visibility === vis ? "bg-emerald-500" : "bg-slate-800"
+                className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+                  visibility === vis ? "bg-court-primary" : "bg-court-border"
                 }`}
               >
                 <Text
                   className={`text-xs font-semibold ${
-                    visibility === vis ? "text-slate-950" : "text-slate-300"
+                    visibility === vis ? "text-court-on-primary" : "text-court-ink"
                   }`}
                 >
                   {vis}
@@ -125,13 +169,14 @@ export function ClubsSection() {
               </Pressable>
             ))}
           </View>
-          <Pressable
-            disabled={busy}
-            onPress={handleCreateClub}
-            className="items-center rounded-xl bg-emerald-500 py-2.5"
+          <AppButton
+            loading={isPending("create")}
+            loadingText="Creating..."
+            disabled={anyPending && !isPending("create")}
+            onPress={() => void handleCreateClub()}
           >
-            <Text className="text-sm font-bold text-slate-950">Create Club</Text>
-          </Pressable>
+            Create Club
+          </AppButton>
         </View>
       ) : null}
 
@@ -140,69 +185,91 @@ export function ClubsSection() {
           value={inviteCode}
           onChangeText={setInviteCode}
           placeholder="Club invite code"
-          placeholderTextColor="#64748b"
+          placeholderTextColor={colors.subtle}
           autoCapitalize="characters"
-          className="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-white"
+          className="flex-1 rounded-xl border border-court-border bg-court-surface px-3 py-2.5 text-sm text-court-ink"
         />
-        <Pressable
-          disabled={busy}
-          onPress={() => handleJoinClub()}
-          className="items-center justify-center rounded-xl bg-slate-800 px-4"
+        <AppButton
+          variant="secondary"
+          disabled={anyPending && !isPending(codeKey)}
+          loading={isPending(codeKey)}
+          loadingText="Joining..."
+          onPress={() => void handleJoinClub()}
         >
-          <Text className="text-xs font-semibold text-white">Join</Text>
-        </Pressable>
+          Join
+        </AppButton>
       </View>
 
       <View className="gap-2">
-        <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <Text
+          accessibilityRole="header"
+          className="text-xs font-semibold uppercase tracking-wider text-court-muted"
+        >
           My Clubs ({myClubs.length})
         </Text>
+        {myClubs.length === 0 ? (
+          <Text className="text-xs text-court-subtle">
+            No clubs joined yet. Create or join one with an invite code above.
+          </Text>
+        ) : null}
         {myClubs.map((club) => (
-          <Pressable
+          <PressableCard
             key={club.id}
-            onPress={() => router.push(`/club/${club.id}` as never)}
-            className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5"
+            accessibilityLabel={`Open club ${club.name}`}
+            loadingText="Entering..."
+            onPress={() => enterDestination(() => router.push(`/club/${club.id}` as never))}
+            className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface p-3.5"
           >
             <View className="gap-1">
               <View className="flex-row items-center gap-2">
-                <Text className="text-sm font-semibold text-white">{club.name}</Text>
-                {club.visibility === "PRIVATE" ? <Shield size={12} color="#94a3b8" /> : null}
+                <Text className="text-sm font-semibold text-court-ink">{club.name}</Text>
+                {club.visibility === "PRIVATE" ? <Shield size={12} color={colors.muted} /> : null}
               </View>
-              <Text className="text-xs text-slate-400">
+              <Text className="text-xs text-court-muted">
                 {club.myRole} · {club._count?.members ?? 0} members · {club._count?.rooms ?? 0} live
               </Text>
             </View>
-            <Users size={16} color="#34d399" />
-          </Pressable>
+            <Users size={16} color={colors.primary} />
+          </PressableCard>
         ))}
       </View>
 
       {discoverClubs.length > 0 ? (
         <View className="gap-2">
-          <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <Text
+            accessibilityRole="header"
+            className="text-xs font-semibold uppercase tracking-wider text-court-muted"
+          >
             Discover Public Clubs
           </Text>
           {discoverClubs.map((club) => (
             <View
               key={club.id}
-              className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5"
+              className="flex-row items-center justify-between gap-2 rounded-2xl border border-court-border bg-court-surface/50 p-3.5"
             >
-              <Pressable
-                onPress={() => router.push(`/club/${club.id}` as never)}
-                className="flex-1 gap-1"
+              <PressableCard
+                accessibilityLabel={`Open club ${club.name}`}
+                containerClassName="flex-1"
+                loadingText="Entering..."
+                onPress={() => enterDestination(() => router.push(`/club/${club.id}` as never))}
               >
-                <Text className="text-sm font-semibold text-white">{club.name}</Text>
-                <Text className="text-xs text-slate-400">
-                  {club._count?.members ?? 0} members · {club._count?.rooms ?? 0} live
-                </Text>
-              </Pressable>
-              <Pressable
-                disabled={busy}
-                onPress={() => handleJoinClub(club.inviteCode)}
-                className="rounded-xl bg-emerald-500/20 px-3 py-1.5"
+                <View className="gap-1">
+                  <Text className="text-sm font-semibold text-court-ink">{club.name}</Text>
+                  <Text className="text-xs text-court-muted">
+                    {club._count?.members ?? 0} members · {club._count?.rooms ?? 0} live
+                  </Text>
+                </View>
+              </PressableCard>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                disabled={anyPending && !isPending(`join:${club.inviteCode}`)}
+                loading={isPending(`join:${club.inviteCode}`)}
+                loadingText="Joining..."
+                onPress={() => void handleJoinClub(club.inviteCode)}
               >
-                <Text className="text-xs font-semibold text-emerald-300">Join</Text>
-              </Pressable>
+                Join
+              </AppButton>
             </View>
           ))}
         </View>

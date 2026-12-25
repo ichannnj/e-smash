@@ -1,5 +1,10 @@
 import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from "@nestjs/common";
-import { UpdateProfileInput } from "@esmash/shared";
+import {
+  UpdateProfileInput,
+  type RegisterPushTokenInput,
+  type UnregisterPushTokenInput,
+} from "@esmash/shared";
+import { PushTokensService } from "../notifications/push-tokens.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AuthService, DevTokenDto, OnboardUserDto } from "./auth.service";
 import { CurrentAuthUser } from "./current-user.decorator";
@@ -10,6 +15,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly accountDeletionService: AccountDeletionService,
+    private readonly pushTokens: PushTokensService,
   ) {}
 
   @Post("dev-token")
@@ -45,5 +51,23 @@ export class AuthController {
   @Post("claim-guest")
   claimGuest(@CurrentAuthUser() authUser: AuthUser, @Body() body: { guestClaimCode: string }) {
     return this.authService.claimGuest(authUser.supabaseAuthId, body.guestClaimCode);
+  }
+
+  @UseGuards(SupabaseJwtGuard)
+  @Post("push-tokens")
+  registerPushToken(
+    @CurrentAuthUser() authUser: AuthUser,
+    @Body() body: Partial<RegisterPushTokenInput>,
+  ) {
+    return this.pushTokens.register(authUser.supabaseAuthId, body);
+  }
+
+  @UseGuards(SupabaseJwtGuard)
+  @Delete("push-tokens")
+  unregisterPushToken(
+    @CurrentAuthUser() authUser: AuthUser,
+    @Body() body: Partial<UnregisterPushTokenInput>,
+  ) {
+    return this.pushTokens.unregister(authUser.supabaseAuthId, body);
   }
 }
