@@ -4,7 +4,7 @@ import type { MatchFinishedPayload } from "@esmash/shared";
 import { router } from "expo-router";
 import { Trophy } from "lucide-react-native";
 import { apiFetch } from "../../lib/api";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { useEscapeKey } from "../../lib/useEscapeKey";
 import { useAlertStore } from "../../stores/alertStore";
 import { AppButton } from "../ui/AppButton";
@@ -25,6 +25,7 @@ function ratingLabel(payload: MatchFinishedPayload): string | null {
 }
 
 export function MatchFinishedModal() {
+  const colors = useThemeColors();
   const finished = useAlertStore((state) => state.finishedModal);
   const dismissFinished = useAlertStore((state) => state.dismissFinished);
   const [busy, setBusy] = useState(false);
@@ -91,12 +92,12 @@ export function MatchFinishedModal() {
         <View className="w-full max-w-md gap-4 rounded-3xl border border-court-border bg-court-surface p-5">
           <View className="items-center gap-1.5">
             <View className="h-11 w-11 items-center justify-center rounded-full bg-court-surface-accent">
-              <Trophy size={22} color={courtColors.accent} />
+              <Trophy size={22} color={colors.accent} />
             </View>
             <Text className="text-[11px] font-bold uppercase tracking-[0.2em] text-court-accent">
               {isPending ? "Confirm Result" : "Match Finished"}
             </Text>
-            <Text accessibilityRole="header" className="text-xl font-black text-white">
+            <Text accessibilityRole="header" className="text-xl font-black text-court-ink">
               {courtLabel} · {winnerLabel(finished)}
             </Text>
           </View>
@@ -105,7 +106,7 @@ export function MatchFinishedModal() {
             {finished.setsJson.map((set) => (
               <View key={set.setNumber} className="flex-row items-center justify-between">
                 <Text className="text-xs font-semibold text-court-muted">Set {set.setNumber}</Text>
-                <Text className="text-sm font-black text-white">
+                <Text className="text-sm font-black text-court-ink">
                   {set.team1Score} – {set.team2Score}
                 </Text>
               </View>

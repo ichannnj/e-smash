@@ -30,7 +30,7 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
   return (
     <View className="gap-5">
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-sm font-bold text-white">
+        <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
           Club Leaderboard
         </Text>
         {leaderboardQuery.isError ? (
@@ -51,7 +51,7 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
               <View className="flex-row items-center gap-3">
                 <Text className="w-5 text-xs font-bold text-court-primary">#{entry.rank}</Text>
                 <View className="gap-0.5">
-                  <Text className="text-sm font-semibold text-white">
+                  <Text className="text-sm font-semibold text-court-ink">
                     {entry.user?.displayName ?? "Player"}
                   </Text>
                   <Text className="text-[11px] text-court-muted">
@@ -73,7 +73,7 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
       </View>
 
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-sm font-bold text-white">
+        <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
           Club Beat List (H2H)
         </Text>
         {h2hQuery.isError ? (
@@ -94,12 +94,12 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
               className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/50 p-3"
             >
               <View className="gap-0.5">
-                <Text className="text-sm font-semibold text-white">
+                <Text className="text-sm font-semibold text-court-ink">
                   {entry.opponent?.displayName ?? "Opponent"}
                 </Text>
                 <Text className="text-[11px] text-court-muted">{entry.matchType}</Text>
               </View>
-              <Text className="text-sm font-bold text-white">
+              <Text className="text-sm font-bold text-court-ink">
                 {entry.wins}W – {entry.losses}L
               </Text>
             </View>

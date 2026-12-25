@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { CourtWireframe, ShuttlecockLogo } from "../LoginArtwork";
 
 const THEME = {
@@ -13,7 +13,7 @@ const THEME = {
   },
   2: {
     label: "text-court-info",
-    score: "text-white",
+    score: "text-court-ink",
     card: "border-court-border bg-court-surface active:bg-court-surface-pressed",
     divider: "border-court-border",
     serving: "bg-court-surface-info",
@@ -42,6 +42,7 @@ export function ScoreTapCard({
   disabled,
   onScore,
 }: ScoreTapCardProps) {
+  const colors = useThemeColors();
   const palette = THEME[team];
   const footerText = isReadOnly ? "Read-only · Claim umpire to score" : "+1 Point";
   const accessibilityLabel = isReadOnly
@@ -58,14 +59,17 @@ export function ScoreTapCard({
       className={`relative flex-1 items-center overflow-hidden rounded-2xl border px-3 py-6 md:px-6 md:py-10 disabled:opacity-70 ${palette.card}`}
     >
       <View className="pointer-events-none absolute inset-x-0 top-14 items-center opacity-40">
-        <CourtWireframe />
+        <CourtWireframe stroke={colors.borderGreen} accentStroke={colors.border} />
       </View>
       <Text
         className={`self-start text-[10px] font-bold uppercase tracking-widest md:text-xs ${palette.label}`}
       >
         Team {team}
       </Text>
-      <Text className="mt-1 self-start text-sm font-bold text-white md:text-lg" numberOfLines={2}>
+      <Text
+        className="mt-1 self-start text-sm font-bold text-court-ink md:text-lg"
+        numberOfLines={2}
+      >
         {teamName}
       </Text>
       <Text
@@ -77,7 +81,11 @@ export function ScoreTapCard({
       <View className="mb-4 h-7 justify-center">
         {isServing ? (
           <View className={`flex-row items-center gap-1.5 rounded-lg px-3 py-1 ${palette.serving}`}>
-            <ShuttlecockLogo size={12} />
+            <ShuttlecockLogo
+              size={12}
+              primaryColor={colors.isDark ? colors.accent : colors.primary}
+              bandColor={colors.accent}
+            />
             <Text
               className={`text-[10px] font-bold uppercase tracking-widest ${palette.servingText}`}
             >
@@ -91,10 +99,7 @@ export function ScoreTapCard({
       >
         {isLoading ? (
           <>
-            <ActivityIndicator
-              size="small"
-              color={team === 1 ? courtColors.accent : courtColors.info}
-            />
+            <ActivityIndicator size="small" color={team === 1 ? colors.accent : colors.info} />
             <Text
               className={`text-xs font-bold uppercase tracking-widest md:text-sm ${palette.label}`}
             >

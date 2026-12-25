@@ -61,7 +61,7 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
 
   return (
     <View className="gap-2">
-      <Text accessibilityRole="header" className="text-sm font-bold text-white">
+      <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
         Post-Session Recap
       </Text>
       {pastSessions.length === 0 ? (
@@ -111,7 +111,7 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
                 <View className="gap-1">
                   <Text className="text-[11px] font-bold text-court-muted">Top Winners</Text>
                   {recap.topWinners.map((winner) => (
-                    <Text key={winner.participantId} className="text-xs text-white">
+                    <Text key={winner.participantId} className="text-xs text-court-ink">
                       {winner.displayName}
                       {winner.isGuest ? " (Guest)" : ""}: {winner.wins}W-{winner.losses}L
                     </Text>
@@ -123,7 +123,7 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
                 <View className="gap-1">
                   <Text className="text-[11px] font-bold text-court-muted">Rating Movers</Text>
                   {recap.ratingMovers.map((mover) => (
-                    <Text key={mover.participantId} className="text-xs text-white">
+                    <Text key={mover.participantId} className="text-xs text-court-ink">
                       {mover.displayName}: {mover.delta >= 0 ? "+" : ""}
                       {mover.delta} → {mover.ratingAfter}
                     </Text>
@@ -135,7 +135,7 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
                 <View className="gap-1">
                   <Text className="text-[11px] font-bold text-court-muted">Notable Upsets</Text>
                   {recap.notableUpsets.map((upset) => (
-                    <Text key={upset.matchId} className="text-xs text-white">
+                    <Text key={upset.matchId} className="text-xs text-court-ink">
                       {upset.winners.join(" & ")} beat {upset.losers.join(" & ")} (
                       {upset.winnerAvgRating} vs {upset.loserAvgRating})
                     </Text>
@@ -144,7 +144,7 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
               ) : null}
 
               <View className="gap-1.5 rounded-xl bg-court-bg/70 p-3">
-                <Text selectable className="text-xs leading-5 text-white">
+                <Text selectable className="text-xs leading-5 text-court-ink">
                   {recap.shareText}
                 </Text>
               </View>

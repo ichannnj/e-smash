@@ -3,7 +3,7 @@ import { Modal, Text, View } from "react-native";
 import type { CourtCallEventPayload, RoomSnapshot } from "@esmash/shared";
 import { Clock } from "lucide-react-native";
 import { apiFetch } from "../../lib/api";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { useAlertStore } from "../../stores/alertStore";
 import { useRoomStore } from "../../stores/roomStore";
 import { AppButton } from "../ui/AppButton";
@@ -21,7 +21,7 @@ function TeamColumn({ players, team }: { players: CourtCallEventPayload["players
       </Text>
       {members.map((player) => (
         <View key={player.participantId} className="flex-row items-center justify-between gap-2">
-          <Text className="flex-1 text-xs font-bold text-white" numberOfLines={1}>
+          <Text className="flex-1 text-xs font-bold text-court-ink" numberOfLines={1}>
             {player.displayName}
           </Text>
           {player.lockedInAt ? (
@@ -34,6 +34,7 @@ function TeamColumn({ players, team }: { players: CourtCallEventPayload["players
 }
 
 export function CourtCallModal() {
+  const colors = useThemeColors();
   const courtCall = useAlertStore((state) => state.courtCall);
   const dismissCourtCall = useAlertStore((state) => state.dismissCourtCall);
   const [busy, setBusy] = useState(false);
@@ -93,7 +94,7 @@ export function CourtCallModal() {
             <Text className="text-[11px] font-bold uppercase tracking-[0.2em] text-court-accent">
               Court Call
             </Text>
-            <Text accessibilityRole="header" className="text-2xl font-black text-white">
+            <Text accessibilityRole="header" className="text-2xl font-black text-court-ink">
               {courtCall.courtLabel}
             </Text>
             <View
@@ -101,7 +102,7 @@ export function CourtCallModal() {
                 urgent ? "bg-court-danger-surface" : "bg-court-surface-accent"
               }`}
             >
-              <Clock size={13} color={urgent ? courtColors.danger : courtColors.accent} />
+              <Clock size={13} color={urgent ? colors.danger : colors.accent} />
               <Text
                 accessibilityLiveRegion="polite"
                 className={`text-xs font-bold ${

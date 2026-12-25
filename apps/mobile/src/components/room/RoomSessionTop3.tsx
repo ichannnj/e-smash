@@ -39,9 +39,9 @@ export function RoomSessionTop3({ loading, entries, onPress }: RoomSessionTop3Pr
         {entries.map((entry) => (
           <View key={entry.participantId} className="flex-row items-center gap-1.5">
             <View className="h-4 w-4 items-center justify-center rounded-full border border-court-border">
-              <Text className="text-[9px] font-bold text-white">{entry.rank}</Text>
+              <Text className="text-[9px] font-bold text-court-ink">{entry.rank}</Text>
             </View>
-            <Text className="text-xs font-semibold text-white">
+            <Text className="text-xs font-semibold text-court-ink">
               {entry.displayName.split(" ")[0] ?? "Guest"}
             </Text>
           </View>

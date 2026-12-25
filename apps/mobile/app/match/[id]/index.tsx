@@ -12,7 +12,7 @@ import { AppButton, appButtonTextClass } from "../../../src/components/ui/AppBut
 import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
 import { activeSetScore, matchRules, teamDisplayName } from "../../../src/lib/matchScoreboard";
-import { courtColors } from "../../../src/lib/theme";
+import { useThemeColors } from "../../../src/lib/theme";
 import { subscribeMatchEvents } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
 import { useRoomStore } from "../../../src/stores/roomStore";
@@ -20,6 +20,7 @@ import { useRoomStore } from "../../../src/stores/roomStore";
 export default function LiveScoreboardScreen() {
   const { id: matchId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const colors = useThemeColors();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [lockToken, setLockToken] = useState<string | null>(null);
@@ -110,8 +111,8 @@ export default function LiveScoreboardScreen() {
     <RefreshControl
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      tintColor={courtColors.accent}
-      colors={[courtColors.accent]}
+      tintColor={colors.accent}
+      colors={[colors.accent]}
     />
   );
 
@@ -147,7 +148,7 @@ export default function LiveScoreboardScreen() {
               : "border-court-border bg-court-surface"
           }`}
         >
-          <Text accessibilityRole="header" className="text-lg font-bold text-white">
+          <Text accessibilityRole="header" className="text-lg font-bold text-court-ink">
             {isError ? "Couldn't load match" : "Match unavailable"}
           </Text>
           <Text
@@ -202,7 +203,7 @@ export default function LiveScoreboardScreen() {
                 onPress={() => router.back()}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-surface"
               >
-                <ChevronLeft size={20} color={courtColors.white} />
+                <ChevronLeft size={20} color={colors.ink} />
               </Pressable>
               <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
                 {isUmpire ? "Live Umpire" : "Live Spectator"}
@@ -227,7 +228,7 @@ export default function LiveScoreboardScreen() {
           <View className="md:flex-row md:items-baseline md:justify-between">
             <Text
               accessibilityRole="header"
-              className="text-3xl font-black tracking-tight text-white md:text-4xl"
+              className="text-3xl font-black tracking-tight text-court-ink md:text-4xl"
             >
               Live Match
             </Text>
@@ -346,7 +347,7 @@ export default function LiveScoreboardScreen() {
               }
             >
               <View className="flex-row items-center gap-2">
-                <RotateCcw size={15} color={courtColors.danger} />
+                <RotateCcw size={15} color={colors.danger} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.destructive}`}>
                   Undo Last Point
                 </Text>
@@ -370,7 +371,7 @@ export default function LiveScoreboardScreen() {
               }
             >
               <View className="flex-row items-center gap-2">
-                <Unlock size={15} color={courtColors.muted} />
+                <Unlock size={15} color={colors.muted} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.secondary}`}>
                   Release Umpire
                 </Text>

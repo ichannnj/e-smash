@@ -20,7 +20,7 @@ const KIND_STYLES: Record<AlertBanner["kind"], { box: string; title: string; bod
   },
   finished: {
     box: "border-court-border bg-court-surface",
-    title: "text-white",
+    title: "text-court-ink",
     body: "text-court-muted",
   },
   court_call_expired: {

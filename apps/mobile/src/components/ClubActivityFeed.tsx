@@ -22,7 +22,7 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
 
   return (
     <View className="gap-2">
-      <Text accessibilityRole="header" className="text-sm font-bold text-white">
+      <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
         Session Activity
       </Text>
       {activityQuery.isError ? (
@@ -41,7 +41,7 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
             className="rounded-2xl border border-court-border bg-court-surface/50 p-3"
           >
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="flex-1 text-xs font-semibold text-white">{event.summary}</Text>
+              <Text className="flex-1 text-xs font-semibold text-court-ink">{event.summary}</Text>
               <Text className="text-[10px] uppercase tracking-wide text-court-subtle">
                 {event.type === "SESSION_CREATED"
                   ? "Created"

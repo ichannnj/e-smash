@@ -29,8 +29,6 @@ export interface CourtThemeColors {
   dangerBorder: string;
   violet: string;
   gold: string;
-  /** Legacy alias kept for unmigrated components during expand phase. */
-  white: string;
 }
 
 /** Crisp Court Chalk (Light) palette — independently contrast-tuned for WCAG 2.2 AA. */
@@ -62,7 +60,6 @@ export const LIGHT_THEME_COLORS: CourtThemeColors = {
   dangerBorder: "#FCA5A5",
   violet: "#7C3AED",
   gold: "#B45309",
-  white: "#FFFFFF",
 };
 
 /** Deep Court Night (Dark) palette — independently contrast-tuned for WCAG 2.2 AA. */
@@ -94,7 +91,6 @@ export const DARK_THEME_COLORS: CourtThemeColors = {
   dangerBorder: "#6B2133",
   violet: "#8B5CF6",
   gold: "#EAB308",
-  white: "#F4FAF7",
 };
 
 export function isThemePreference(value: unknown): value is ThemePreference {

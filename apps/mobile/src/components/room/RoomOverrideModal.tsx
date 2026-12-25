@@ -191,7 +191,7 @@ export function RoomOverrideModal({
                     : "border-court-border bg-court-bg"
                 }`}
               >
-                <Text className="text-xs font-bold text-white">{playerName(p)}</Text>
+                <Text className="text-xs font-bold text-court-ink">{playerName(p)}</Text>
                 {inTeam1 ? (
                   <Text className="text-[11px] font-bold text-court-primary">Team 1</Text>
                 ) : inTeam2 ? (

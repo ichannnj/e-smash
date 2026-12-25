@@ -5,7 +5,7 @@ import type { ParticipantRole, RoomParticipantView, RoomSnapshot } from "@esmash
 import { apiFetch } from "../../lib/api";
 import { copyToClipboard } from "../../lib/clipboard";
 import { hapticSuccess } from "../../lib/haptics";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { AppButton, appButtonTextClass } from "../ui/AppButton";
 import type { RoomConnectionStatus } from "../../stores/roomStore";
 
@@ -48,6 +48,7 @@ export function RoomHeader({
   onBack,
   onOpenSettings,
 }: RoomHeaderProps) {
+  const colors = useThemeColors();
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied" | "failed">("idle");
   const code = snapshot?.code ?? "---";
   const isLive = connectionStatus === "connected";
@@ -118,7 +119,7 @@ export function RoomHeader({
             onPress={onBack}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-surface"
           >
-            <ChevronLeft size={20} color={courtColors.white} />
+            <ChevronLeft size={20} color={colors.ink} />
           </Pressable>
           <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
             Room Lobby
@@ -149,7 +150,7 @@ export function RoomHeader({
       <View className="gap-3 md:flex-row md:items-center md:justify-between">
         <Text
           accessibilityRole="header"
-          className="text-2xl font-black tracking-tight text-white md:text-3xl"
+          className="text-2xl font-black tracking-tight text-court-ink md:text-3xl"
         >
           {snapshot?.name ?? "Room"}
         </Text>
@@ -165,9 +166,9 @@ export function RoomHeader({
           >
             <Text className="text-xs font-bold tracking-widest text-court-info">{code}</Text>
             {copyFeedback === "copied" ? (
-              <Check size={14} color={courtColors.primary} />
+              <Check size={14} color={colors.primary} />
             ) : (
-              <Copy size={14} color={courtColors.info} />
+              <Copy size={14} color={colors.info} />
             )}
             {copyFeedback === "copied" ? (
               <Text
@@ -195,7 +196,7 @@ export function RoomHeader({
                 onPress={onOpenSettings}
               >
                 <View className="flex-row items-center gap-1">
-                  <Settings size={13} color={courtColors.muted} />
+                  <Settings size={13} color={colors.muted} />
                   <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                     Settings
                   </Text>
@@ -237,7 +238,7 @@ export function RoomHeader({
                 }
               >
                 <View className="flex-row items-center gap-1">
-                  <Plus size={13} color={courtColors.white} />
+                  <Plus size={13} color={colors.ink} />
                   <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                     Add Court
                   </Text>

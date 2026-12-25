@@ -4,7 +4,7 @@ import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { Skeleton } from "./ui/Skeleton";
 import { usePendingAction } from "../lib/actionLock";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 
 interface LeaderboardShareModalProps {
   visible: boolean;
@@ -27,6 +27,7 @@ export function LeaderboardShareModal({
   rating,
   subtitle,
 }: LeaderboardShareModalProps) {
+  const colors = useThemeColors();
   const { isPending, run } = usePendingAction();
   const [qrStatus, setQrStatus] = useState<"loading" | "loaded" | "error">("loading");
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(WEBSITE_URL)}`;
@@ -65,33 +66,33 @@ export function LeaderboardShareModal({
       canvas.height = 420;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.fillStyle = courtColors.bg;
+        ctx.fillStyle = colors.bg;
         ctx.fillRect(0, 0, 720, 420);
-        ctx.strokeStyle = courtColors.primary;
+        ctx.strokeStyle = colors.primary;
         ctx.lineWidth = 4;
         ctx.strokeRect(16, 16, 688, 388);
 
-        ctx.fillStyle = courtColors.primary;
+        ctx.fillStyle = colors.primary;
         ctx.font = "bold 20px sans-serif";
         ctx.fillText("ESMASH RANKING", 44, 68);
 
-        ctx.fillStyle = courtColors.muted;
+        ctx.fillStyle = colors.muted;
         ctx.font = "18px sans-serif";
         ctx.fillText(title, 44, 98);
 
-        ctx.fillStyle = courtColors.white;
+        ctx.fillStyle = colors.ink;
         ctx.font = "bold 44px sans-serif";
         ctx.fillText(rank ? `#${rank} ${playerName}` : playerName, 44, 175);
 
-        ctx.fillStyle = courtColors.primary;
+        ctx.fillStyle = colors.primary;
         ctx.font = "bold 32px sans-serif";
         ctx.fillText(`${rating} ELO`, 44, 228);
 
-        ctx.fillStyle = courtColors.muted;
+        ctx.fillStyle = colors.muted;
         ctx.font = "20px sans-serif";
         ctx.fillText(subtitle, 44, 268);
 
-        ctx.fillStyle = courtColors.subtle;
+        ctx.fillStyle = colors.subtle;
         ctx.font = "16px sans-serif";
         ctx.fillText(WEBSITE_URL, 44, 368);
 
@@ -122,8 +123,10 @@ export function LeaderboardShareModal({
 
       <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-court-border bg-court-bg p-4">
         <View className="flex-1 gap-1">
-          <Text className="text-2xl font-black text-white">{rank ? `#${rank}` : "Unranked"}</Text>
-          <Text className="text-base font-bold text-white" numberOfLines={2}>
+          <Text className="text-2xl font-black text-court-ink">
+            {rank ? `#${rank}` : "Unranked"}
+          </Text>
+          <Text className="text-base font-bold text-court-ink" numberOfLines={2}>
             {playerName}
           </Text>
           <Text className="text-sm font-bold text-court-primary">{rating} ELO</Text>
@@ -136,12 +139,12 @@ export function LeaderboardShareModal({
                 accessibilityRole="alert"
                 accessibilityLabel="QR code unavailable"
                 accessibilityLiveRegion="polite"
-                className="h-full w-full items-center justify-center border border-dashed border-white px-1"
+                className="h-full w-full items-center justify-center border border-dashed border-slate-300 px-1"
               >
-                <Text className="text-center text-[10px] font-bold leading-3 text-court-surface">
+                <Text className="text-center text-[10px] font-bold leading-3 text-slate-900">
                   QR unavailable
                 </Text>
-                <Text className="mt-1 text-center text-[8px] leading-3 text-court-subtle">
+                <Text className="mt-1 text-center text-[8px] leading-3 text-slate-600">
                   esmash.app
                 </Text>
               </View>

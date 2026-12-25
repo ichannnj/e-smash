@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useColorScheme } from "react-native";
 import {
-  DARK_THEME_COLORS,
   getThemeColors,
   resolveThemePreference,
   type CourtThemeColors,
@@ -19,12 +18,6 @@ export {
   type ResolvedTheme,
   type ThemePreference,
 } from "./themePalettes";
-
-/**
- * Legacy static dark palette mirror kept temporarily during the expand phase
- * so unmigrated screens continue compiling green until migrated to `useThemeColors()`.
- */
-export const courtColors = DARK_THEME_COLORS;
 
 export interface ReactiveThemeColors extends CourtThemeColors {
   resolvedTheme: ResolvedTheme;
