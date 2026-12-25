@@ -72,8 +72,8 @@ export function RoomHeader({
 
   return (
     <View className="gap-3">
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <View className="flex-row flex-wrap items-center gap-2">
           {snapshot && snapshot.status !== "ENDED" ? (
             !myParticipant || myParticipant.queueStatus === "LEFT" ? (
               <AppButton
@@ -125,7 +125,7 @@ export function RoomHeader({
             Room Lobby
           </Text>
         </View>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row flex-wrap items-center gap-2">
           <View className="flex-row items-center gap-1.5 rounded-md bg-court-surface-accent px-2.5 py-1">
             <View
               className={`h-1.5 w-1.5 rounded-full ${isLive ? "bg-court-primary" : "bg-court-danger"}`}
@@ -155,7 +155,7 @@ export function RoomHeader({
           {snapshot?.name ?? "Room"}
         </Text>
 
-        <View className="flex-row items-center justify-between gap-4">
+        <View className="flex-row flex-wrap items-center justify-between gap-3">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={code === "---" ? "Copy room code" : `Copy room code ${code}`}

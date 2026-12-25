@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
@@ -10,6 +11,7 @@ import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
 
@@ -65,7 +67,11 @@ export default function ForgotPasswordScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerClassName="flex-grow justify-center px-5 py-8"
+        contentContainerClassName="flex-grow justify-center px-5"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 16) + 16,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">

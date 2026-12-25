@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ExpoLinking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
 import { completeAuthCallback } from "../../src/auth/session";
@@ -12,6 +13,7 @@ type CallbackState = { phase: "loading" } | { phase: "done" } | { phase: "error"
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const status = useAuthStore((s) => s.status);
   const [state, setState] = useState<CallbackState>({ phase: "loading" });
   const nativeUrl = ExpoLinking.useURL();
@@ -51,7 +53,13 @@ export default function AuthCallbackScreen() {
   }
   if (state.phase === "error") {
     return (
-      <View className="flex-1 items-center justify-center bg-court-bg px-6">
+      <View
+        className="flex-1 items-center justify-center bg-court-bg px-6"
+        style={{
+          paddingTop: Math.max(insets.top, 16),
+          paddingBottom: Math.max(insets.bottom, 16),
+        }}
+      >
         <View className="w-full max-w-md rounded-2xl border border-court-border bg-court-surface p-6">
           <Text accessibilityRole="header" className="text-xl font-extrabold text-court-ink">
             Sign-in could not be completed

@@ -14,58 +14,77 @@ export function LeaderboardPodium({ entries }: LeaderboardPodiumProps) {
   if (!first) return null;
 
   return (
-    <View className="flex-row items-end gap-2.5 md:gap-4">
+    <View className="flex-row items-end gap-1.5 sm:gap-2.5 md:gap-4">
       {second ? (
         <View
-          className={`flex-1 items-center gap-1.5 rounded-2xl border p-3.5 md:p-5 ${
+          className={`min-w-0 flex-1 items-center gap-1 rounded-2xl border px-2 py-3 sm:gap-1.5 sm:p-3.5 md:p-5 ${
             second.isMe
               ? "border-court-primary bg-court-surface-green"
               : "border-court-border bg-court-surface"
           }`}
         >
           <PodiumRank rankLabel="#2" rankClassName="text-court-primary" isMe={second.isMe} />
-          <PlayerAvatar size={44} />
-          <Text className="mt-1 text-sm font-bold text-court-ink md:text-base" numberOfLines={2}>
+          <PlayerAvatar size={40} />
+          <Text
+            className="mt-1 text-center text-xs font-bold text-court-ink sm:text-sm md:text-base"
+            numberOfLines={2}
+          >
             {second.name}
           </Text>
-          <Text className="text-xs font-bold text-court-primary md:text-sm">
+          <Text className="text-center text-[11px] font-bold text-court-primary sm:text-xs md:text-sm">
             {second.rating} ELO
           </Text>
-          <Text className="text-[11px] text-court-muted">{second.subtitle}</Text>
+          <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
+            {second.subtitle}
+          </Text>
         </View>
       ) : null}
 
       <View
-        className={`flex-1 items-center gap-1.5 rounded-2xl border px-3.5 py-5 md:px-5 md:py-7 ${
+        className={`min-w-0 flex-1 items-center gap-1 rounded-2xl border px-2 py-4 sm:gap-1.5 sm:px-3.5 sm:py-5 md:px-5 md:py-7 ${
           first.isMe
             ? "border-court-primary bg-court-surface-green"
             : "border-court-warning-border bg-court-warning-surface"
         }`}
       >
         <PodiumRank rankLabel="#1" rankClassName="text-court-warning" isMe={first.isMe} />
-        <PlayerAvatar size={50} />
-        <Text className="mt-1 text-base font-bold text-court-ink md:text-lg" numberOfLines={2}>
+        <PlayerAvatar size={46} />
+        <Text
+          className="mt-1 text-center text-sm font-bold text-court-ink sm:text-base md:text-lg"
+          numberOfLines={2}
+        >
           {first.name}
         </Text>
-        <Text className="text-xs font-bold text-court-warning md:text-sm">{first.rating} ELO</Text>
-        <Text className="text-[11px] text-court-muted">{first.subtitle}</Text>
+        <Text className="text-center text-[11px] font-bold text-court-warning sm:text-xs md:text-sm">
+          {first.rating} ELO
+        </Text>
+        <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
+          {first.subtitle}
+        </Text>
       </View>
 
       {third ? (
         <View
-          className={`flex-1 items-center gap-1.5 rounded-2xl border p-3.5 md:p-5 ${
+          className={`min-w-0 flex-1 items-center gap-1 rounded-2xl border px-2 py-3 sm:gap-1.5 sm:p-3.5 md:p-5 ${
             third.isMe
               ? "border-court-primary bg-court-surface-green"
               : "border-court-border bg-court-surface"
           }`}
         >
           <PodiumRank rankLabel="#3" rankClassName="text-court-muted" isMe={third.isMe} />
-          <PlayerAvatar size={44} />
-          <Text className="mt-1 text-sm font-bold text-court-ink md:text-base" numberOfLines={2}>
+          <PlayerAvatar size={40} />
+          <Text
+            className="mt-1 text-center text-xs font-bold text-court-ink sm:text-sm md:text-base"
+            numberOfLines={2}
+          >
             {third.name}
           </Text>
-          <Text className="text-xs font-bold text-court-muted md:text-sm">{third.rating} ELO</Text>
-          <Text className="text-[11px] text-court-muted">{third.subtitle}</Text>
+          <Text className="text-center text-[11px] font-bold text-court-muted sm:text-xs md:text-sm">
+            {third.rating} ELO
+          </Text>
+          <Text className="text-center text-[10px] text-court-muted sm:text-[11px]">
+            {third.subtitle}
+          </Text>
         </View>
       ) : null}
     </View>

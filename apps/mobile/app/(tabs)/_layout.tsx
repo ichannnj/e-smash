@@ -1,4 +1,5 @@
 import { useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
 import { AuthGate } from "../../src/components/AuthGate";
@@ -7,8 +8,10 @@ import { useThemeColors } from "../../src/lib/theme";
 
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const isDesktop = width >= 768;
+  const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <AuthGate>
@@ -22,8 +25,8 @@ export default function TabsLayout() {
               : {
                   backgroundColor: colors.surface,
                   borderTopColor: colors.border,
-                  height: 66,
-                  paddingBottom: 8,
+                  height: 58 + bottomInset,
+                  paddingBottom: bottomInset,
                   paddingTop: 6,
                 },
             tabBarActiveTintColor: colors.accent,

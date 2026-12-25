@@ -90,7 +90,7 @@ export function RoomSettingsModal({
         <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Next Match Mode
         </Text>
-        <View className="flex-row gap-2">
+        <View className="flex-row flex-wrap gap-2">
           {(["DOUBLES", "SINGLES"] as const).map((mode) => {
             const active = preferredType === mode;
             return (
@@ -99,14 +99,14 @@ export function RoomSettingsModal({
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => setPreferredType(mode)}
-                className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-2.5 ${
+                className={`min-h-[44px] min-w-[110px] flex-1 items-center justify-center rounded-xl border px-2.5 py-2.5 ${
                   active
                     ? "border-court-primary bg-court-surface-green"
                     : "border-court-border bg-court-bg"
                 }`}
               >
                 <Text
-                  className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
+                  className={`text-center text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
                 >
                   {mode === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
                 </Text>
@@ -146,7 +146,7 @@ export function RoomSettingsModal({
         </View>
       </View>
 
-      <View className="flex-row gap-2">
+      <View className="flex-row flex-wrap gap-2">
         {(["PUBLIC", "PRIVATE"] as const).map((vis) => {
           const active = visibility === vis;
           return (
@@ -155,14 +155,14 @@ export function RoomSettingsModal({
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               onPress={() => setVisibility(vis)}
-              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-2.5 ${
+              className={`min-h-[44px] min-w-[110px] flex-1 items-center justify-center rounded-xl border px-2.5 py-2.5 ${
                 active
                   ? "border-court-primary bg-court-surface-green"
                   : "border-court-border bg-court-bg"
               }`}
             >
               <Text
-                className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
+                className={`text-center text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
               >
                 {vis}
               </Text>

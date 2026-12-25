@@ -56,11 +56,11 @@ export function RoomQueueSection({
           return (
             <View
               key={p.id}
-              className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface px-3.5 py-3"
+              className="flex-row flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-court-border bg-court-surface px-3.5 py-3"
             >
-              <View className="flex-1 flex-row items-center gap-3 pr-2">
+              <View className="min-w-[140px] flex-1 flex-row items-center gap-3 pr-2">
                 <PlayerAvatar size={36} />
-                <View className="flex-1">
+                <View className="min-w-0 flex-1">
                   <Text className="text-sm font-bold text-court-ink" numberOfLines={2}>
                     {p.user?.displayName ?? p.guestName ?? "Player"}
                     {isMe ? " (You)" : ""}
@@ -70,7 +70,7 @@ export function RoomQueueSection({
                   </Text>
                 </View>
               </View>
-              <View className="flex-row items-center gap-2">
+              <View className="ml-auto flex-row items-center gap-2">
                 <View className="rounded-md bg-court-surface-info px-2.5 py-1">
                   <Text className="text-xs font-bold text-court-info">{p.effectiveRating}</Text>
                 </View>

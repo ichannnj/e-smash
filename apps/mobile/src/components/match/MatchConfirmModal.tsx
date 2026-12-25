@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Modal, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RotateCcw } from "lucide-react-native";
 import { AppButton } from "../ui/AppButton";
 import { hapticWarning } from "../../lib/haptics";
@@ -36,6 +37,7 @@ export function MatchConfirmModal({
   onUndo,
 }: MatchConfirmModalProps) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const urgent = isConfirmUrgent(secondsLeft);
 
   useEffect(() => {
@@ -55,7 +57,10 @@ export function MatchConfirmModal({
       accessibilityViewIsModal
     >
       <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
-        <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-court-border bg-court-surface px-5 pb-7 pt-3 md:rounded-3xl md:border md:p-6">
+        <View
+          className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-court-border bg-court-surface px-5 pt-3 md:rounded-3xl md:border md:p-6"
+          style={{ paddingBottom: Math.max(insets.bottom, 20) + 8 }}
+        >
           <View className="h-1 w-10 self-center rounded-full bg-court-border md:hidden" />
 
           <View

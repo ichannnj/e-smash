@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { validatePassword } from "@esmash/shared";
 import { completePasswordRecovery } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
@@ -19,6 +20,7 @@ import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const status = useAuthStore((s) => s.status);
   const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
@@ -58,7 +60,11 @@ export default function ResetPasswordScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerClassName="flex-grow justify-center px-5 py-8"
+        contentContainerClassName="flex-grow justify-center px-5"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 16) + 16,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">

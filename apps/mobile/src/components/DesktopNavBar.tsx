@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 import { Home, Moon, Sun, Swords, Trophy, User } from "lucide-react-native";
 import { ShuttlecockLogo } from "./LoginArtwork";
@@ -21,12 +22,16 @@ const NAV_ITEMS = [
 export function DesktopNavBar() {
   const pathname = usePathname();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const colors = useThemeColors();
   const toggleLightDark = useThemeStore((s) => s.toggleLightDark);
 
   return (
-    <View className="border-b border-court-border/80 bg-court-surface px-6 py-3">
+    <View
+      className="border-b border-court-border/80 bg-court-surface px-6 pb-3"
+      style={{ paddingTop: Math.max(insets.top, 12) }}
+    >
       <View className="mx-auto w-full max-w-6xl flex-row items-center justify-between gap-4">
         <Pressable
           accessibilityRole="button"

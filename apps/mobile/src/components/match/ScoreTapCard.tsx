@@ -74,11 +74,13 @@ export function ScoreTapCard({
       </Text>
       <Text
         accessibilityLiveRegion="polite"
-        className={`my-6 text-7xl font-black md:my-8 md:text-8xl ${palette.score}`}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className={`my-5 text-6xl font-black sm:my-6 sm:text-7xl md:my-8 md:text-8xl ${palette.score}`}
       >
         {score}
       </Text>
-      <View className="mb-4 h-7 justify-center">
+      <View className="mb-4 min-h-[28px] justify-center">
         {isServing ? (
           <View className={`flex-row items-center gap-1.5 rounded-lg px-3 py-1 ${palette.serving}`}>
             <ShuttlecockLogo
@@ -108,7 +110,7 @@ export function ScoreTapCard({
           </>
         ) : (
           <Text
-            className={`text-center text-[11px] font-bold uppercase tracking-widest md:text-sm ${palette.label}`}
+            className={`text-center text-[11px] font-bold uppercase tracking-wider md:text-sm md:tracking-widest ${palette.label}`}
           >
             {footerText}
           </Text>
