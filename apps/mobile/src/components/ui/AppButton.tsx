@@ -16,37 +16,40 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { hapticImpact } from "../../lib/haptics";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors, type CourtThemeColors } from "../../lib/theme";
 
 export type AppButtonVariant = "primary" | "secondary" | "destructive" | "ghost" | "outline";
 export type AppButtonSize = "sm" | "md" | "lg";
 
-const VARIANTS: Record<AppButtonVariant, { button: string; text: string; spinner: string }> = {
+const VARIANTS: Record<
+  AppButtonVariant,
+  { button: string; text: string; spinner: (colors: CourtThemeColors) => string }
+> = {
   primary: {
-    button: "bg-court-primary active:bg-court-primary-pressed",
-    text: "text-court-on-primary",
-    spinner: courtColors.onPrimary,
+    button: "bg-court-cta active:bg-court-cta-pressed",
+    text: "text-court-on-cta",
+    spinner: (colors) => colors.onCta,
   },
   secondary: {
     button: "border border-court-border bg-court-surface active:bg-court-surface-pressed",
-    text: "text-white",
-    spinner: courtColors.white,
+    text: "text-court-ink",
+    spinner: (colors) => colors.ink,
   },
   destructive: {
     button:
       "border border-court-danger-border bg-court-danger-surface active:bg-court-danger-surface",
     text: "text-court-danger",
-    spinner: courtColors.danger,
+    spinner: (colors) => colors.danger,
   },
   ghost: {
     button: "bg-transparent active:bg-court-surface",
-    text: "text-white",
-    spinner: courtColors.white,
+    text: "text-court-ink",
+    spinner: (colors) => colors.ink,
   },
   outline: {
     button: "border border-court-border bg-transparent active:bg-court-surface",
-    text: "text-white",
-    spinner: courtColors.white,
+    text: "text-court-ink",
+    spinner: (colors) => colors.ink,
   },
 };
 
@@ -90,6 +93,7 @@ export function AppButton({
   ...pressableProps
 }: AppButtonProps) {
   const reduced = useReducedMotion();
+  const colors = useThemeColors();
   const scale = useSharedValue(1);
   const palette = VARIANTS[variant];
   const isDisabled = Boolean(disabled || loading);
@@ -149,7 +153,7 @@ export function AppButton({
           </View>
           {loading ? (
             <View className="absolute inset-0 flex-row items-center justify-center gap-2">
-              <ActivityIndicator size="small" color={palette.spinner} />
+              <ActivityIndicator size="small" color={palette.spinner(colors)} />
               {loadingText ? (
                 <Text className={`text-sm font-bold ${palette.text}`}>{loadingText}</Text>
               ) : null}
