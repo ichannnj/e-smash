@@ -2,6 +2,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -11,6 +12,7 @@ import { RoomVisibility } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
 import { SupabaseTokenVerifier } from "../auth/supabase-token.verifier";
 import { PrismaService } from "../prisma/prisma.service";
+import { SocketPresenceService } from "../redis/socket-presence.service";
 import { fetchRoomSnapshot } from "./room-snapshot.helper";
 
 export interface RoomJoinPayload {
@@ -26,14 +28,19 @@ export interface MatchJoinPayload {
  * and user-scoped (`user:{userId}`) real-time channels.
  */
 @WebSocketGateway({ cors: { origin: "*" } })
-export class RoomsGateway implements OnGatewayConnection {
+export class RoomsGateway implements OnGatewayConnection, OnGatewayInit {
   @WebSocketServer()
   server?: Server;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokenVerifier: SupabaseTokenVerifier,
+    private readonly presence: SocketPresenceService,
   ) {}
+
+  afterInit(server: Server): void {
+    this.presence.attach(server);
+  }
 
   async handleConnection(client: Socket): Promise<void> {
     const userId = await this.authenticateClient(client);
@@ -108,6 +115,10 @@ export class RoomsGateway implements OnGatewayConnection {
 
   emitRoomSnapshot(roomId: string, snapshot: unknown): void {
     this.emitToRoom(roomId, "room:snapshot", snapshot);
+  }
+
+  async hasActiveSocket(userId: string): Promise<boolean> {
+    return this.presence.isUserConnected(userId);
   }
 
   private async authorizeRoomAccess(

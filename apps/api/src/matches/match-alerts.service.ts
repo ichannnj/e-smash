@@ -1,6 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { MatchStatus, ParticipantRole } from "@prisma/client";
-import { WS_EVENTS, type MatchNearEndPayload } from "@esmash/shared";
+import { WS_EVENTS, type MatchFinishedPayload, type MatchNearEndPayload } from "@esmash/shared";
+import { buildFinishedPushAlert, buildNearEndPushAlert } from "../notifications/push-alerts";
+import { PushNotificationsService } from "../notifications/push-notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { buildMatchFinishedPayload } from "../rooms/court-call.helpers";
 import { RoomsGateway } from "../rooms/rooms.gateway";
@@ -23,6 +25,7 @@ export class MatchAlertsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: RoomsGateway,
+    @Optional() private readonly pushNotifications?: PushNotificationsService,
   ) {}
 
   async emitNearEnd(notice: NearEndNotice): Promise<void> {
@@ -68,6 +71,11 @@ export class MatchAlertsService {
     for (const userId of recipients) {
       this.gateway.emitToUser(userId, WS_EVENTS.SERVER.MATCH_NEAR_END, payload);
     }
+    if (this.pushNotifications) {
+      await this.pushNotifications
+        .notifyUsersIfOffline([...recipients], buildNearEndPushAlert(payload))
+        .catch(() => undefined);
+    }
   }
 
   emitPendingConfirm(
@@ -85,6 +93,7 @@ export class MatchAlertsService {
   ): void {
     const payload = buildMatchFinishedPayload(match, "PENDING_CONFIRM", courtLabel);
     this.emitFinished(payload);
+    this.notifyOfflineFinished(payload);
   }
 
   emitCompleted(args: {
@@ -121,7 +130,17 @@ export class MatchAlertsService {
         ratingDelta: player.ratingDelta,
       };
       this.gateway.emitToUser(player.userId, WS_EVENTS.SERVER.MATCH_FINISHED, personalPayload);
+      this.notifyOfflineFinished(personalPayload, player.userId);
     }
+  }
+
+  private notifyOfflineFinished(payload: MatchFinishedPayload, userId?: string): void {
+    if (!this.pushNotifications) return;
+    const alert = buildFinishedPushAlert(payload);
+    const task = userId
+      ? this.pushNotifications.notifyUserIfOffline(userId, alert)
+      : this.pushNotifications.notifyUsersIfOffline(payload.playerUserIds ?? [], alert);
+    void task.catch(() => undefined);
   }
 
   private emitFinished(payload: ReturnType<typeof buildMatchFinishedPayload>): void {

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 import { RoomsModule } from "../rooms/rooms.module";
 import { StatsModule } from "../stats/stats.module";
 import { MatchAlertsService } from "./match-alerts.service";
@@ -10,7 +11,7 @@ import { MatchesController } from "./matches.controller";
 import { MatchesService } from "./matches.service";
 
 @Module({
-  imports: [AuthModule, RoomsModule, StatsModule],
+  imports: [AuthModule, RoomsModule, StatsModule, NotificationsModule],
   controllers: [MatchesController],
   providers: [
     MatchesService,

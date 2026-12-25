@@ -228,10 +228,34 @@ async function lockInFromNotification(matchId: string): Promise<void> {
   }
 }
 
-export function setupAlertInfrastructure(): () => void {
+let pendingNotificationRoute: string | null = null;
+let notificationRouteHandler: ((route: string) => boolean | void) | null = null;
+
+export function consumePendingNotificationRoute(): string | null {
+  const route = pendingNotificationRoute;
+  pendingNotificationRoute = null;
+  return route;
+}
+
+function openNotificationRoute(route: string): void {
+  if (notificationRouteHandler) {
+    const handled = notificationRouteHandler(route);
+    if (handled !== false) return;
+  }
+  pendingNotificationRoute = route;
+}
+
+export function setupAlertInfrastructure(
+  onNotificationRoute?: (route: string) => boolean | void,
+): () => void {
+  notificationRouteHandler = onNotificationRoute ?? null;
   const detachWebAudio = attachWebAudioUnlock();
-  void setupNativeNotifications((matchId) => void lockInFromNotification(matchId));
+  void setupNativeNotifications(
+    (matchId) => void lockInFromNotification(matchId),
+    (route) => openNotificationRoute(route),
+  );
   return () => {
+    notificationRouteHandler = null;
     detachWebAudio();
     teardownNativeNotifications();
     releaseAlertAudio();

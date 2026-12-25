@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import type { Session } from "@supabase/supabase-js";
 import { apiFetch, configureApiAuth } from "../lib/api";
 import { getBrowserWindow } from "../lib/browser";
+import { unregisterExpoPushToken } from "../lib/pushNotifications";
 import { queryClient } from "../lib/queryClient";
 import { IS_SUPABASE_CONFIGURED, supabase } from "../lib/supabase";
 import { disconnectRoomSocket, setRoomSocketToken } from "../sockets/roomSocket";
@@ -80,6 +81,7 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 function clearSessionSideEffects(): void {
+  void unregisterExpoPushToken();
   disconnectRoomSocket();
   setAccessToken(null);
   queryClient.clear();
