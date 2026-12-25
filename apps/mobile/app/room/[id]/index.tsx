@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { RoomSnapshot, SessionLeaderboardEntry } from "@esmash/shared";
@@ -24,6 +25,7 @@ import { useRoomStore } from "../../../src/stores/roomStore";
 export default function RoomLobbyScreen() {
   const { id: roomId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const {
@@ -98,7 +100,11 @@ export default function RoomLobbyScreen() {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
-        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+        contentContainerClassName="px-4 md:px-8"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
       >
         <RoomLobbySkeleton />
       </ScrollView>
@@ -112,7 +118,11 @@ export default function RoomLobbyScreen() {
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      contentContainerClassName="px-4 md:px-8"
+      contentContainerStyle={{
+        paddingTop: Math.max(insets.top, 12) + 8,
+        paddingBottom: Math.max(insets.bottom, 16) + 16,
+      }}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}

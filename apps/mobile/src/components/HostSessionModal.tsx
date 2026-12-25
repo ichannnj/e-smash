@@ -121,21 +121,21 @@ export function HostSessionModal({
         <Text className="text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
           Visibility
         </Text>
-        <View className="flex-row gap-2">
+        <View className="flex-row flex-wrap gap-2">
           {(["PUBLIC", "PRIVATE"] as const).map((v) => (
             <Pressable
               key={v}
               accessibilityRole="button"
               accessibilityState={{ selected: visibility === v }}
               onPress={() => setVisibility(v)}
-              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-3 ${
+              className={`min-h-[44px] min-w-[120px] flex-1 items-center justify-center rounded-xl border px-2.5 py-2.5 ${
                 visibility === v
                   ? "border-court-primary bg-court-surface-green"
                   : "border-court-border bg-court-bg"
               }`}
             >
               <Text
-                className={`text-[12px] font-bold ${
+                className={`text-center text-[12px] font-bold ${
                   visibility === v ? "text-court-accent" : "text-court-ink"
                 }`}
               >
@@ -150,21 +150,21 @@ export function HostSessionModal({
         <Text className="text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
           Scoring Format
         </Text>
-        <View className="flex-row gap-2">
+        <View className="flex-row flex-wrap gap-2">
           {FORMATS.map((f) => (
             <Pressable
               key={f.key}
               accessibilityRole="button"
               accessibilityState={{ selected: defaultFormat === f.key }}
               onPress={() => setDefaultFormat(f.key)}
-              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-3 ${
+              className={`min-h-[44px] min-w-[92px] flex-1 items-center justify-center rounded-xl border px-2 py-2.5 ${
                 defaultFormat === f.key
                   ? "border-court-primary bg-court-surface-green"
                   : "border-court-border bg-court-bg"
               }`}
             >
               <Text
-                className={`text-[12px] font-bold ${
+                className={`text-center text-[12px] font-bold ${
                   defaultFormat === f.key ? "text-court-accent" : "text-court-ink"
                 }`}
               >

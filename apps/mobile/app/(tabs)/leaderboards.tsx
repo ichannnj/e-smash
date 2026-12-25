@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { LeaderboardEntry, RoomSummary, SessionLeaderboardEntry } from "@esmash/shared";
@@ -29,6 +30,7 @@ function getWeekBadge(): string {
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const currentUser = useAuthStore((s) => s.user);
   const [search, setSearch] = useState("");
@@ -150,10 +152,13 @@ export default function LeaderboardsScreen() {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
-        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+        contentContainerClassName="px-4 pb-8 md:px-8 md:pb-8"
         refreshControl={refreshControl}
       >
-        <View className="mx-auto w-full max-w-md md:max-w-5xl">
+        <View
+          className="mx-auto w-full max-w-md md:max-w-5xl"
+          style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+        >
           <LeaderboardsSkeleton />
         </View>
       </ScrollView>
@@ -163,10 +168,13 @@ export default function LeaderboardsScreen() {
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      contentContainerClassName="px-4 pb-8 md:px-8 md:pb-8"
       refreshControl={refreshControl}
     >
-      <View className="mx-auto w-full max-w-md gap-6 md:max-w-5xl">
+      <View
+        className="mx-auto w-full max-w-md gap-6 md:max-w-5xl"
+        style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+      >
         <View className="gap-4 md:flex-row md:items-end md:justify-between">
           <View>
             <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
@@ -188,12 +196,12 @@ export default function LeaderboardsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === "weekly" }}
               onPress={() => setTab("weekly")}
-              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+              className={`min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-80 ${
                 tab === "weekly" ? "bg-court-surface-accent" : ""
               }`}
             >
               <Text
-                className={`text-xs font-bold ${
+                className={`text-center text-[11px] font-bold leading-tight sm:text-xs ${
                   tab === "weekly" ? "text-court-accent" : "text-court-muted"
                 }`}
               >
@@ -204,12 +212,12 @@ export default function LeaderboardsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === "session" }}
               onPress={() => setTab("session")}
-              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+              className={`min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-80 ${
                 tab === "session" ? "bg-court-surface-accent" : ""
               }`}
             >
               <Text
-                className={`text-xs font-bold ${
+                className={`text-center text-[11px] font-bold leading-tight sm:text-xs ${
                   tab === "session" ? "text-court-accent" : "text-court-muted"
                 }`}
               >
@@ -220,9 +228,11 @@ export default function LeaderboardsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/stats")}
-              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-court-muted">Beat List (H2H)</Text>
+              <Text className="text-center text-[11px] font-bold leading-tight text-court-muted sm:text-xs">
+                Beat List (H2H)
+              </Text>
             </Pressable>
           </View>
         </View>

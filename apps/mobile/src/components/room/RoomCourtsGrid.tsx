@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import type { CourtView, MatchPlayerView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../../lib/api";
 import { AppButton } from "../ui/AppButton";
@@ -61,6 +61,8 @@ export function RoomCourtsGrid({
   runAction,
   onOpenMatch,
 }: RoomCourtsGridProps) {
+  const { width } = useWindowDimensions();
+  const isCompactPhone = width < 375;
   const liveCount = courts.filter((court) => court.currentMatch?.status === "LIVE").length;
 
   return (
@@ -93,7 +95,9 @@ export function RoomCourtsGrid({
           return (
             <View
               key={court.id}
-              className={`w-[48%] justify-between gap-3 rounded-2xl border p-3.5 xl:w-[31.8%] ${cardTone}`}
+              className={`${
+                isCompactPhone ? "w-full" : "w-[48%] xl:w-[31.8%]"
+              } justify-between gap-3 rounded-2xl border p-3.5 ${cardTone}`}
             >
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-bold text-court-ink">{court.label}</Text>

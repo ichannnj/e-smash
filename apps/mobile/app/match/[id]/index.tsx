@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, RotateCcw, Unlock } from "lucide-react-native";
@@ -20,6 +21,7 @@ import { useRoomStore } from "../../../src/stores/roomStore";
 export default function LiveScoreboardScreen() {
   const { id: matchId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -120,7 +122,11 @@ export default function LiveScoreboardScreen() {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
-        contentContainerClassName="flex-grow px-4 py-6 md:px-8 md:py-10"
+        contentContainerClassName="flex-grow px-4 md:px-8"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         refreshControl={refreshControl}
       >
         <LiveScoreboardSkeleton />
@@ -138,7 +144,11 @@ export default function LiveScoreboardScreen() {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
-        contentContainerClassName="flex-grow justify-center px-4 py-6 md:px-8 md:py-10"
+        contentContainerClassName="flex-grow justify-center px-4 md:px-8"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         refreshControl={refreshControl}
       >
         <View
@@ -190,12 +200,16 @@ export default function LiveScoreboardScreen() {
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
-      contentContainerClassName="flex-grow px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="flex-grow px-4 md:px-8"
+      contentContainerStyle={{
+        paddingTop: Math.max(insets.top, 12) + 8,
+        paddingBottom: Math.max(insets.bottom, 16) + 16,
+      }}
       refreshControl={refreshControl}
     >
       <View className="mx-auto w-full max-w-md gap-5 md:max-w-4xl md:gap-6">
         <View className="gap-2">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Pressable
                 accessibilityRole="button"

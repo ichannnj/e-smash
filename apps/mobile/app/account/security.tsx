@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { validatePassword } from "@esmash/shared";
 import {
@@ -32,6 +33,7 @@ import { useAuthStore } from "../../src/stores/authStore";
 
 function SecurityContent() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const signOut = useAuthStore((s) => s.signOut);
 
@@ -197,7 +199,11 @@ function SecurityContent() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-4 py-6"
+        contentContainerClassName="px-4"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-5">

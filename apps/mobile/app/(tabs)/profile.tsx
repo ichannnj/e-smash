@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { PressableCard } from "../../src/components/ui/PressableCard";
@@ -24,6 +25,7 @@ const PRESET_COLORS: Record<string, string> = {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, signOut } = useAuthStore();
   const preference = useThemeStore((s) => s.preference);
   const setPreference = useThemeStore((s) => s.setPreference);
@@ -51,9 +53,12 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="px-4 pb-8 md:px-8 md:pb-10"
     >
-      <View className="mx-auto w-full max-w-md gap-5 md:max-w-2xl">
+      <View
+        className="mx-auto w-full max-w-md gap-5 md:max-w-2xl"
+        style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+      >
         <View className="rounded-2xl border border-court-border bg-court-surface p-5 md:p-7">
           <View className="flex-row items-center gap-4">
             <View className={`h-14 w-14 items-center justify-center rounded-full ${avatarBg}`}>

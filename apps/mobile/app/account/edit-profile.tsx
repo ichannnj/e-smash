@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AVATAR_PRESETS,
   canonicalizeDisplayName,
@@ -34,6 +35,7 @@ const PRESET_SWATCHES: Record<string, string> = {
 
 function EditProfileContent() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const resolve = useAuthStore((s) => s.resolve);
@@ -95,7 +97,11 @@ function EditProfileContent() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-4 py-6"
+        contentContainerClassName="px-4"
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 12) + 8,
+          paddingBottom: Math.max(insets.bottom, 16) + 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-4">

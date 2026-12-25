@@ -1,4 +1,5 @@
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { HeadToHeadEntry } from "@esmash/shared";
@@ -11,6 +12,7 @@ import { useThemeColors } from "../../src/lib/theme";
 
 export default function BeatListScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const h2hQuery = useQuery({
     queryKey: ["stats", "head-to-head"],
@@ -32,10 +34,13 @@ export default function BeatListScreen() {
     return (
       <ScrollView
         className="flex-1 bg-court-bg"
-        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+        contentContainerClassName="px-4 pb-8 md:px-8 md:pb-8"
         refreshControl={refreshControl}
       >
-        <View className="mx-auto w-full max-w-md md:max-w-5xl">
+        <View
+          className="mx-auto w-full max-w-md md:max-w-5xl"
+          style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+        >
           <BeatListSkeleton />
         </View>
       </ScrollView>
@@ -45,10 +50,13 @@ export default function BeatListScreen() {
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      contentContainerClassName="px-4 pb-8 md:px-8 md:pb-8"
       refreshControl={refreshControl}
     >
-      <View className="mx-auto w-full max-w-md gap-6 md:max-w-5xl">
+      <View
+        className="mx-auto w-full max-w-md gap-6 md:max-w-5xl"
+        style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+      >
         <View className="gap-4 md:flex-row md:items-end md:justify-between">
           <View>
             <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
@@ -70,25 +78,31 @@ export default function BeatListScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/leaderboards?tab=weekly")}
-              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-court-muted">Weekly Global</Text>
+              <Text className="text-center text-[11px] font-bold leading-tight text-court-muted sm:text-xs">
+                Weekly Global
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="tab"
               accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/leaderboards?tab=session")}
-              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-court-muted">Session Live</Text>
+              <Text className="text-center text-[11px] font-bold leading-tight text-court-muted sm:text-xs">
+                Session Live
+              </Text>
             </Pressable>
             <View
               accessible
               accessibilityRole="tab"
               accessibilityState={{ selected: true }}
-              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl bg-court-surface-accent py-2.5"
+              className="min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl bg-court-surface-accent px-1.5 py-2"
             >
-              <Text className="text-xs font-bold text-court-accent">Beat List (H2H)</Text>
+              <Text className="text-center text-[11px] font-bold leading-tight text-court-accent sm:text-xs">
+                Beat List (H2H)
+              </Text>
             </View>
           </View>
         </View>
@@ -127,11 +141,11 @@ export default function BeatListScreen() {
                   key={`${entry.opponentId}-${entry.matchType}`}
                   className="gap-3.5 rounded-2xl border border-court-border bg-court-surface p-4 md:w-[49%]"
                 >
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-3">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <View className="min-w-0 flex-1 flex-row items-center gap-3">
                       <PlayerAvatar size={40} />
-                      <View className="gap-1">
-                        <Text className="text-base font-extrabold text-court-ink">
+                      <View className="min-w-0 flex-1 gap-1">
+                        <Text className="text-base font-extrabold text-court-ink" numberOfLines={2}>
                           {entry.opponent?.displayName ?? "Opponent"}
                         </Text>
                         <View className="self-start rounded-md bg-court-surface-info px-2 py-0.5">
