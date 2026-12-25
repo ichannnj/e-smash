@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
+import { AppButton } from "./ui/AppButton";
 
 interface RoomSettingsModalProps {
   visible: boolean;
@@ -57,9 +58,9 @@ export function RoomSettingsModal({
         <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-4 md:rounded-3xl md:border md:p-6">
           <View className="flex-row items-center justify-between">
             <Text className="text-lg font-extrabold text-white">Room & Match Settings</Text>
-            <Pressable onPress={onClose} className="px-2 py-1">
-              <Text className="text-xs font-bold text-[#94A3B8]">Close</Text>
-            </Pressable>
+            <AppButton size="sm" variant="ghost" onPress={onClose}>
+              Close
+            </AppButton>
           </View>
 
           <View className="gap-1.5">
@@ -165,8 +166,10 @@ export function RoomSettingsModal({
             })}
           </View>
 
-          <Pressable
-            disabled={busy || !name.trim()}
+          <AppButton
+            disabled={!name.trim()}
+            loading={busy}
+            loadingText="Saving..."
             onPress={() =>
               onSave({
                 name: name.trim(),
@@ -176,10 +179,9 @@ export function RoomSettingsModal({
                 visibility,
               })
             }
-            className="items-center rounded-2xl bg-[#10B981] py-3.5"
           >
-            <Text className="text-sm font-bold text-[#04120D]">Save Settings</Text>
-          </Pressable>
+            Save Settings
+          </AppButton>
         </View>
       </View>
     </Modal>

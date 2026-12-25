@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubActivityEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { ClubActivitySkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubActivityFeedProps {
   clubId: string;
@@ -15,6 +16,8 @@ export function ClubActivityFeed({ clubId }: ClubActivityFeedProps) {
   });
 
   const events = activityQuery.data ?? [];
+
+  if (activityQuery.isPending) return <ClubActivitySkeleton />;
 
   return (
     <View className="gap-2">

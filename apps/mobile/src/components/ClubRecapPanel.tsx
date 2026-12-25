@@ -3,6 +3,9 @@ import { Pressable, Share, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubSessionRecap } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { usePendingAction } from "../lib/actionLock";
+import { ClubRecapSkeleton } from "./skeletons/ClubPanelSkeletons";
+import { AppButton } from "./ui/AppButton";
 
 interface RecapRoom {
   id: string;
@@ -21,6 +24,7 @@ interface ClipboardNavigator {
 export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");
   const [status, setStatus] = useState<string | null>(null);
+  const { isPending, run } = usePendingAction();
 
   useEffect(() => {
     if (!selectedRoomId && pastSessions.length > 0) {
@@ -39,17 +43,19 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
   const handleShare = async () => {
     if (!recap) return;
     setStatus(null);
-    try {
-      const nav = (globalThis as { navigator?: ClipboardNavigator }).navigator;
-      if (nav?.clipboard?.writeText) {
-        await nav.clipboard.writeText(recap.shareText);
-        setStatus("Copied recap to clipboard");
-        return;
+    await run("share", async () => {
+      try {
+        const nav = (globalThis as { navigator?: ClipboardNavigator }).navigator;
+        if (nav?.clipboard?.writeText) {
+          await nav.clipboard.writeText(recap.shareText);
+          setStatus("Copied recap to clipboard");
+          return;
+        }
+        await Share.share({ message: recap.shareText });
+      } catch {
+        setStatus("Could not share — select the text below to copy it.");
       }
-      await Share.share({ message: recap.shareText });
-    } catch {
-      setStatus("Could not share — select the text below to copy it.");
-    }
+    });
   };
 
   return (
@@ -57,6 +63,8 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
       <Text className="text-sm font-bold text-white">Post-Session Recap</Text>
       {pastSessions.length === 0 ? (
         <Text className="text-xs text-slate-500">No ended sessions to recap yet.</Text>
+      ) : recapQuery.isPending ? (
+        <ClubRecapSkeleton />
       ) : (
         <>
           <View className="flex-row flex-wrap gap-2">
@@ -134,12 +142,13 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
                   {recap.shareText}
                 </Text>
               </View>
-              <Pressable
-                onPress={handleShare}
-                className="items-center rounded-xl bg-emerald-500 px-3 py-2"
+              <AppButton
+                loading={isPending("share")}
+                loadingText="Sharing..."
+                onPress={() => void handleShare()}
               >
-                <Text className="text-xs font-bold text-slate-950">Share / Copy Recap</Text>
-              </Pressable>
+                Share / Copy Recap
+              </AppButton>
               {status ? <Text className="text-[11px] text-slate-400">{status}</Text> : null}
             </View>
           ) : null}

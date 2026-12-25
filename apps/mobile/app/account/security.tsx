@@ -14,7 +14,9 @@ import {
 } from "../../src/auth/session";
 import { AuthGate } from "../../src/components/AuthGate";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 function SecurityContent() {
@@ -28,9 +30,10 @@ function SecurityContent() {
   const [needsNonce, setNeedsNonce] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const anyPending = pending.size > 0;
 
   const loadIdentities = async () => {
     try {
@@ -52,16 +55,15 @@ function SecurityContent() {
 
   const handleRequestNonce = async () => {
     clearFeedback();
-    setBusy(true);
-    try {
-      await requestReauthentication();
-      setNeedsNonce(true);
-      setInfo("We sent a 6-digit verification code to your email.");
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("nonce", async () => {
+      try {
+        await requestReauthentication();
+        setNeedsNonce(true);
+        setInfo("We sent a 6-digit verification code to your email.");
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
 
   const handleUpdatePassword = async () => {
@@ -71,26 +73,25 @@ function SecurityContent() {
       setError(check.error);
       return;
     }
-    setBusy(true);
-    try {
-      await updateUserPassword(newPassword, needsNonce ? nonce : undefined);
-      setNewPassword("");
-      setNonce("");
-      setNeedsNonce(false);
-      setInfo("Password updated.");
-    } catch (err) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code?: unknown }).code ?? "")
-          : "";
-      if (code === "reauthentication_needed") {
-        await handleRequestNonce();
-        return;
+    await run("password", async () => {
+      try {
+        await updateUserPassword(newPassword, needsNonce ? nonce : undefined);
+        setNewPassword("");
+        setNonce("");
+        setNeedsNonce(false);
+        setInfo("Password updated.");
+      } catch (err) {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code ?? "")
+            : "";
+        if (code === "reauthentication_needed") {
+          await handleRequestNonce();
+          return;
+        }
+        setError(mapSupabaseAuthError(err).message);
       }
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const handleUpdateEmail = async () => {
@@ -99,32 +100,30 @@ function SecurityContent() {
       setError("Enter a new email address.");
       return;
     }
-    setBusy(true);
-    try {
-      await updateUserEmail(newEmail);
-      setNewEmail("");
-      setInfo(
-        "Confirmation links sent to both your current and new email addresses. Confirm both to complete the change.",
-      );
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("email", async () => {
+      try {
+        await updateUserEmail(newEmail);
+        setNewEmail("");
+        setInfo(
+          "Confirmation links sent to both your current and new email addresses. Confirm both to complete the change.",
+        );
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
 
   const handleLinkGoogle = async () => {
     clearFeedback();
-    setBusy(true);
-    try {
-      await linkGoogleIdentity();
-      await loadIdentities();
-      setInfo("Google account linked.");
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("link-google", async () => {
+      try {
+        await linkGoogleIdentity();
+        await loadIdentities();
+        setInfo("Google account linked.");
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
 
   const handleUnlink = async (identity: UserIdentity) => {
@@ -133,34 +132,33 @@ function SecurityContent() {
       setError("You cannot unlink your only sign-in method.");
       return;
     }
-    setBusy(true);
-    try {
-      await unlinkUserIdentity(identity);
-      await loadIdentities();
-      setInfo(`Unlinked ${identity.provider}.`);
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run(`unlink:${identity.id}`, async () => {
+      try {
+        await unlinkUserIdentity(identity);
+        await loadIdentities();
+        setInfo(`Unlinked ${identity.provider}.`);
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
 
   const handleSignOutScope = async (scope: "others" | "global") => {
     clearFeedback();
-    setBusy(true);
-    try {
-      await signOutScope(scope);
-      if (scope === "global") {
-        await signOut();
-        router.replace("/(auth)/login");
-      } else {
-        setInfo("Signed out of all other devices.");
+    const key = scope === "global" ? "signout-global" : "signout-others";
+    await run(key, async () => {
+      try {
+        await signOutScope(scope);
+        if (scope === "global") {
+          await signOut();
+          router.replace("/(auth)/login");
+        } else {
+          setInfo("Signed out of all other devices.");
+        }
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
       }
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const handleDeleteAccount = async () => {
@@ -169,16 +167,15 @@ function SecurityContent() {
       setError('Type "DELETE" to confirm account deletion.');
       return;
     }
-    setBusy(true);
-    try {
-      await apiFetch("/auth/me", { method: "DELETE" });
-      await signOut();
-      router.replace("/(auth)/login");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete account.");
-    } finally {
-      setBusy(false);
-    }
+    await run("delete", async () => {
+      try {
+        await apiFetch("/auth/me", { method: "DELETE" });
+        await signOut();
+        router.replace("/(auth)/login");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not delete account.");
+      }
+    });
   };
 
   return (
@@ -202,7 +199,11 @@ function SecurityContent() {
         <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
           <View className="flex-row items-center justify-between">
             <Text className="text-base font-bold text-slate-100">Change / Set Password</Text>
-            <Pressable onPress={() => setShowPassword((v) => !v)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowPassword((v) => !v)}
+              className="min-h-[44px] justify-center px-1 active:opacity-70"
+            >
               <Text className="text-xs font-medium text-emerald-400">
                 {showPassword ? "Hide" : "Show"}
               </Text>
@@ -231,13 +232,14 @@ function SecurityContent() {
               className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
             />
           ) : null}
-          <Pressable
+          <AppButton
+            loading={isPending("password")}
+            loadingText="Updating..."
+            disabled={anyPending && !isPending("password")}
             onPress={() => void handleUpdatePassword()}
-            disabled={busy}
-            className="rounded-xl bg-emerald-500 py-3"
           >
-            <Text className="text-center text-sm font-bold text-slate-950">Update Password</Text>
-          </Pressable>
+            Update Password
+          </AppButton>
         </View>
 
         {/* Email */}
@@ -256,13 +258,15 @@ function SecurityContent() {
             autoCorrect={false}
             className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
           />
-          <Pressable
+          <AppButton
+            variant="secondary"
+            loading={isPending("email")}
+            loadingText="Sending..."
+            disabled={anyPending && !isPending("email")}
             onPress={() => void handleUpdateEmail()}
-            disabled={busy}
-            className="rounded-xl border border-slate-700 bg-slate-800 py-3"
           >
-            <Text className="text-center text-sm font-semibold text-white">Send Email Change</Text>
-          </Pressable>
+            Send Email Change
+          </AppButton>
         </View>
 
         {/* Linked Providers */}
@@ -274,43 +278,50 @@ function SecurityContent() {
               className="flex-row items-center justify-between rounded-xl bg-slate-950 px-3 py-2.5"
             >
               <Text className="text-sm font-medium capitalize text-slate-200">{id.provider}</Text>
-              <Pressable onPress={() => void handleUnlink(id)} disabled={busy}>
-                <Text className="text-xs font-semibold text-rose-400">Unlink</Text>
-              </Pressable>
+              <AppButton
+                size="sm"
+                variant="destructive"
+                loading={isPending(`unlink:${id.id}`)}
+                loadingText="Unlinking..."
+                disabled={anyPending && !isPending(`unlink:${id.id}`)}
+                onPress={() => void handleUnlink(id)}
+              >
+                Unlink
+              </AppButton>
             </View>
           ))}
-          <Pressable
+          <AppButton
+            variant="secondary"
+            loading={isPending("link-google")}
+            loadingText="Linking..."
+            disabled={anyPending && !isPending("link-google")}
             onPress={() => void handleLinkGoogle()}
-            disabled={busy}
-            className="rounded-xl border border-slate-700 bg-slate-800 py-3"
           >
-            <Text className="text-center text-sm font-semibold text-white">
-              Link Google Account
-            </Text>
-          </Pressable>
+            Link Google Account
+          </AppButton>
         </View>
 
         {/* Sessions */}
         <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
           <Text className="text-base font-bold text-slate-100">Sessions</Text>
-          <Pressable
+          <AppButton
+            variant="secondary"
+            loading={isPending("signout-others")}
+            loadingText="Signing out..."
+            disabled={anyPending && !isPending("signout-others")}
             onPress={() => void handleSignOutScope("others")}
-            disabled={busy}
-            className="rounded-xl border border-slate-700 bg-slate-800 py-3"
           >
-            <Text className="text-center text-sm font-semibold text-white">
-              Sign out other devices
-            </Text>
-          </Pressable>
-          <Pressable
+            Sign out other devices
+          </AppButton>
+          <AppButton
+            variant="destructive"
+            loading={isPending("signout-global")}
+            loadingText="Signing out..."
+            disabled={anyPending && !isPending("signout-global")}
             onPress={() => void handleSignOutScope("global")}
-            disabled={busy}
-            className="rounded-xl border border-amber-500/40 bg-amber-500/10 py-3"
           >
-            <Text className="text-center text-sm font-semibold text-amber-300">
-              Sign out everywhere
-            </Text>
-          </Pressable>
+            Sign out everywhere
+          </AppButton>
         </View>
 
         {/* Danger Zone */}
@@ -327,13 +338,15 @@ function SecurityContent() {
             autoCapitalize="characters"
             className="rounded-xl border border-rose-500/40 bg-slate-950 px-4 py-3 text-sm text-white"
           />
-          <Pressable
+          <AppButton
+            variant="destructive"
+            loading={isPending("delete")}
+            loadingText="Deleting..."
+            disabled={anyPending && !isPending("delete")}
             onPress={() => void handleDeleteAccount()}
-            disabled={busy}
-            className="rounded-xl bg-rose-600 py-3"
           >
-            <Text className="text-center text-sm font-bold text-white">Delete Account</Text>
-          </Pressable>
+            Delete Account
+          </AppButton>
         </View>
       </View>
     </ScrollView>

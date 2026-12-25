@@ -1,4 +1,4 @@
-import { Switch, Text, View } from "react-native";
+import { ActivityIndicator, Switch, Text, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
 import { PlayerAvatar } from "./LoginArtwork";
@@ -15,8 +15,8 @@ interface RoomQueueSectionProps {
   participants: RoomSnapshot["participants"];
   currentUserId?: string;
   isQm: boolean;
-  busy: boolean;
-  runAction: (fn: () => Promise<unknown>) => Promise<void>;
+  isPending: (key: string) => boolean;
+  runAction: (key: string, fn: () => Promise<unknown>) => Promise<void>;
 }
 
 export function RoomQueueSection({
@@ -24,7 +24,7 @@ export function RoomQueueSection({
   participants,
   currentUserId,
   isQm,
-  busy,
+  isPending,
   runAction,
 }: RoomQueueSectionProps) {
   return (
@@ -75,11 +75,14 @@ export function RoomQueueSection({
                     {p.queueStatus.replace("_", " ")}
                   </Text>
                 </View>
+                {isPending(`bench:${p.id}`) ? (
+                  <ActivityIndicator size="small" color="#10B981" />
+                ) : null}
                 <Switch
-                  disabled={!canToggle || busy}
+                  disabled={!canToggle || isPending(`bench:${p.id}`)}
                   value={isReady}
                   onValueChange={(val) =>
-                    runAction(() =>
+                    void runAction(`bench:${p.id}`, () =>
                       apiFetch(`/rooms/${roomId}/queue/bench/${p.userId}`, {
                         method: "PATCH",
                         body: JSON.stringify({ status: val ? "WAITING" : "BENCHED" }),

@@ -1,4 +1,6 @@
-import { Image, Modal, Platform, Pressable, Share, Text, View } from "react-native";
+import { Image, Modal, Platform, Share, Text, View } from "react-native";
+import { AppButton } from "./ui/AppButton";
+import { usePendingAction } from "../lib/actionLock";
 
 interface LeaderboardShareModalProps {
   visible: boolean;
@@ -21,6 +23,7 @@ export function LeaderboardShareModal({
   rating,
   subtitle,
 }: LeaderboardShareModalProps) {
+  const { isPending, run } = usePendingAction();
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(WEBSITE_URL)}`;
 
   const handleDownloadOrShare = async () => {
@@ -104,9 +107,9 @@ export function LeaderboardShareModal({
             <Text className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
               ESmash Ranking
             </Text>
-            <Pressable onPress={onClose}>
-              <Text className="text-xs font-bold text-[#94A3B8]">Close</Text>
-            </Pressable>
+            <AppButton size="sm" variant="ghost" onPress={onClose}>
+              Close
+            </AppButton>
           </View>
 
           <Text className="text-xs text-[#94A3B8]">{title}</Text>
@@ -128,14 +131,21 @@ export function LeaderboardShareModal({
             </View>
           </View>
 
-          <Pressable
-            onPress={handleDownloadOrShare}
-            className="items-center rounded-2xl bg-[#10B981] py-3.5"
+          <AppButton
+            loading={isPending("share")}
+            loadingText={Platform.OS === "web" ? "Preparing..." : "Sharing..."}
+            onPress={() =>
+              void run("share", async () => {
+                try {
+                  await handleDownloadOrShare();
+                } catch {
+                  // Native share sheet can be dismissed or unavailable.
+                }
+              })
+            }
           >
-            <Text className="text-sm font-bold text-[#04120D]">
-              {Platform.OS === "web" ? "Download Shareable Image" : "Share Ranking"}
-            </Text>
-          </Pressable>
+            {Platform.OS === "web" ? "Download Shareable Image" : "Share Ranking"}
+          </AppButton>
         </View>
       </View>
     </Modal>

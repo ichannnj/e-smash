@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubHeadToHeadEntry, ClubLeaderboardEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { ClubStatsSkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubStatsPanelsProps {
   clubId: string;
@@ -22,6 +23,8 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
 
   const leaderboard = leaderboardQuery.data ?? [];
   const beatList = h2hQuery.data ?? [];
+
+  if (leaderboardQuery.isPending || h2hQuery.isPending) return <ClubStatsSkeleton />;
 
   return (
     <View className="gap-5">

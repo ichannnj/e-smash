@@ -25,8 +25,9 @@ export function DesktopNavBar() {
     <View className="border-b border-slate-800/80 bg-[#0B111E] px-6 py-3">
       <View className="mx-auto w-full max-w-6xl flex-row items-center justify-between gap-4">
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.replace("/(tabs)")}
-          className="flex-row items-center gap-2.5"
+          className="min-h-[44px] flex-row items-center gap-2.5 active:opacity-80"
         >
           <ShuttlecockLogo size={26} />
           <Text className="text-lg font-black tracking-tight text-white">ESmash</Text>
@@ -38,8 +39,10 @@ export function DesktopNavBar() {
             return (
               <Pressable
                 key={href}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => router.replace(href)}
-                className={`flex-row items-center gap-2 rounded-xl px-3.5 py-2 ${
+                className={`min-h-[44px] flex-row items-center gap-2 rounded-xl px-3.5 py-2 active:opacity-80 ${
                   active
                     ? "bg-emerald-500/15 border border-emerald-500/30"
                     : "hover:bg-slate-800/60"
@@ -59,8 +62,9 @@ export function DesktopNavBar() {
         </View>
 
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.replace("/(tabs)/profile")}
-          className="flex-row items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5"
+          className="min-h-[44px] flex-row items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 active:opacity-80"
         >
           <Text className="text-xs font-bold text-slate-100">
             {user?.displayName?.split(" ")[0] ?? "Player"}

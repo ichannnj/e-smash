@@ -11,6 +11,8 @@ import {
   verifyEmailOtp,
 } from "../../auth/session";
 import { mapSupabaseAuthError } from "./authError";
+import { AppButton } from "../ui/AppButton";
+import { usePendingAction } from "../../lib/actionLock";
 
 type AuthMode = "signin" | "signup" | "magic";
 
@@ -22,10 +24,11 @@ export function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState("");
   const [awaitingOtp, setAwaitingOtp] = useState<"signup" | "email" | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [showResend, setShowResend] = useState(false);
+  const anyPending = pending.size > 0;
 
   const resetFeedback = () => {
     setError(null);
@@ -46,16 +49,15 @@ export function AuthForm() {
       setError("Enter your email and password.");
       return;
     }
-    setBusy(true);
-    try {
-      await signInWithPassword(email, password);
-    } catch (err) {
-      const mapped = mapSupabaseAuthError(err);
-      setError(mapped.message);
-      setShowResend(Boolean(mapped.showResendConfirmation));
-    } finally {
-      setBusy(false);
-    }
+    await run("signin", async () => {
+      try {
+        await signInWithPassword(email, password);
+      } catch (err) {
+        const mapped = mapSupabaseAuthError(err);
+        setError(mapped.message);
+        setShowResend(Boolean(mapped.showResendConfirmation));
+      }
+    });
   };
 
   const handlePasswordSignUp = async () => {
@@ -69,19 +71,18 @@ export function AuthForm() {
       setError(pwCheck.error);
       return;
     }
-    setBusy(true);
-    try {
-      const result = await signUpWithPassword(email, password);
-      if (result.needsEmailConfirmation) {
-        setAwaitingOtp("signup");
-        setInfo("Check your email for a 6-digit confirmation code or link.");
+    await run("signup", async () => {
+      try {
+        const result = await signUpWithPassword(email, password);
+        if (result.needsEmailConfirmation) {
+          setAwaitingOtp("signup");
+          setInfo("Check your email for a 6-digit confirmation code or link.");
+        }
+      } catch (err) {
+        const mapped = mapSupabaseAuthError(err);
+        setError(mapped.message);
       }
-    } catch (err) {
-      const mapped = mapSupabaseAuthError(err);
-      setError(mapped.message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const handleSendMagicLink = async () => {
@@ -90,17 +91,16 @@ export function AuthForm() {
       setError("Enter your email address.");
       return;
     }
-    setBusy(true);
-    try {
-      await sendMagicLink(email);
-      setAwaitingOtp("email");
-      setInfo("We sent a magic link and 6-digit code to your email.");
-    } catch (err) {
-      const mapped = mapSupabaseAuthError(err);
-      setError(mapped.message);
-    } finally {
-      setBusy(false);
-    }
+    await run("magic", async () => {
+      try {
+        await sendMagicLink(email);
+        setAwaitingOtp("email");
+        setInfo("We sent a magic link and 6-digit code to your email.");
+      } catch (err) {
+        const mapped = mapSupabaseAuthError(err);
+        setError(mapped.message);
+      }
+    });
   };
 
   const handleVerifyOtp = async () => {
@@ -110,41 +110,67 @@ export function AuthForm() {
       setError("Enter the 6-digit code from your email.");
       return;
     }
-    setBusy(true);
-    try {
-      await verifyEmailOtp(email, otp, awaitingOtp);
-    } catch (err) {
-      const mapped = mapSupabaseAuthError(err);
-      setError(mapped.message);
-    } finally {
-      setBusy(false);
-    }
+    await run("verify", async () => {
+      try {
+        await verifyEmailOtp(email, otp, awaitingOtp);
+      } catch (err) {
+        const mapped = mapSupabaseAuthError(err);
+        setError(mapped.message);
+      }
+    });
   };
 
   const handleResendConfirmation = async () => {
     resetFeedback();
-    setBusy(true);
-    try {
-      await resendSignupConfirmation(email);
-      setInfo("Confirmation email resent. Check your inbox.");
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("resend", async () => {
+      try {
+        await resendSignupConfirmation(email);
+        setInfo("Confirmation email resent. Check your inbox.");
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
 
   const handleGoogleSignIn = async () => {
     resetFeedback();
-    setBusy(true);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("google", async () => {
+      try {
+        await signInWithGoogle();
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
+
+  const primaryKey = awaitingOtp
+    ? "verify"
+    : mode === "signin"
+      ? "signin"
+      : mode === "signup"
+        ? "signup"
+        : "magic";
+  const primaryLabel = awaitingOtp
+    ? "Verify code"
+    : mode === "signin"
+      ? "Sign in"
+      : mode === "signup"
+        ? "Create account"
+        : "Send magic link";
+  const primaryLoadingText = awaitingOtp
+    ? "Verifying..."
+    : mode === "signin"
+      ? "Signing in..."
+      : mode === "signup"
+        ? "Creating..."
+        : "Sending...";
+  const handlePrimary = awaitingOtp
+    ? handleVerifyOtp
+    : mode === "signin"
+      ? handlePasswordSignIn
+      : mode === "signup"
+        ? handlePasswordSignUp
+        : handleSendMagicLink;
 
   return (
     <View className="rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
@@ -161,8 +187,13 @@ export function AuthForm() {
           return (
             <Pressable
               key={key}
+              disabled={anyPending}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active, disabled: anyPending }}
               onPress={() => handleModeChange(key)}
-              className={`flex-1 rounded-lg py-2 ${active ? "bg-emerald-500" : ""}`}
+              className={`min-h-[44px] flex-1 justify-center rounded-lg active:opacity-80 ${
+                active ? "bg-court-primary" : ""
+              }`}
             >
               <Text
                 className={`text-center text-xs font-semibold ${
@@ -201,7 +232,11 @@ export function AuthForm() {
             <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Password
             </Text>
-            <Pressable onPress={() => setShowPassword((v) => !v)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowPassword((v) => !v)}
+              className="min-h-[44px] justify-center px-1 active:opacity-70"
+            >
               <Text className="text-xs font-medium text-emerald-400">
                 {showPassword ? "Hide" : "Show"}
               </Text>
@@ -222,8 +257,9 @@ export function AuthForm() {
           />
           {mode === "signin" && (
             <Pressable
+              accessibilityRole="button"
               onPress={() => router.push("/(auth)/forgot-password" as never)}
-              className="mb-4 self-end"
+              className="mb-4 min-h-[44px] self-end justify-center px-1 active:opacity-70"
             >
               <Text className="text-xs font-medium text-slate-400 underline">Forgot password?</Text>
             </Pressable>
@@ -257,11 +293,16 @@ export function AuthForm() {
         <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
           <Text className="text-xs text-rose-300">{error}</Text>
           {showResend && (
-            <Pressable onPress={handleResendConfirmation} disabled={busy} className="mt-2">
-              <Text className="text-xs font-semibold text-emerald-400 underline">
-                Resend confirmation email
-              </Text>
-            </Pressable>
+            <AppButton
+              size="sm"
+              variant="ghost"
+              loading={isPending("resend")}
+              loadingText="Resending..."
+              disabled={anyPending && !isPending("resend")}
+              onPress={() => void handleResendConfirmation()}
+            >
+              Resend confirmation email
+            </AppButton>
           )}
         </View>
       )}
@@ -275,45 +316,36 @@ export function AuthForm() {
       {/* Primary Action Button */}
       {awaitingOtp ? (
         <View className="gap-2">
-          <Pressable
-            onPress={handleVerifyOtp}
-            disabled={busy}
-            className="rounded-xl bg-emerald-500 py-3.5"
+          <AppButton
+            loading={isPending(primaryKey)}
+            loadingText={primaryLoadingText}
+            disabled={anyPending && !isPending(primaryKey)}
+            onPress={() => void handlePrimary()}
           >
-            <Text className="text-center text-sm font-bold text-slate-950">
-              {busy ? "Verifying..." : "Verify code"}
-            </Text>
-          </Pressable>
+            {primaryLabel}
+          </AppButton>
           {awaitingOtp === "signup" && (
-            <Pressable onPress={handleResendConfirmation} disabled={busy} className="py-2">
-              <Text className="text-center text-xs font-medium text-slate-400 underline">
-                Resend confirmation email
-              </Text>
-            </Pressable>
+            <AppButton
+              variant="ghost"
+              loading={isPending("resend")}
+              loadingText="Resending..."
+              disabled={anyPending && !isPending("resend")}
+              onPress={() => void handleResendConfirmation()}
+            >
+              Resend confirmation email
+            </AppButton>
           )}
         </View>
       ) : (
-        <Pressable
-          onPress={
-            mode === "signin"
-              ? handlePasswordSignIn
-              : mode === "signup"
-                ? handlePasswordSignUp
-                : handleSendMagicLink
-          }
-          disabled={busy}
-          className="mt-2 rounded-xl bg-emerald-500 py-3.5"
+        <AppButton
+          className="mt-2"
+          loading={isPending(primaryKey)}
+          loadingText={primaryLoadingText}
+          disabled={anyPending && !isPending(primaryKey)}
+          onPress={() => void handlePrimary()}
         >
-          <Text className="text-center text-sm font-bold text-slate-950">
-            {busy
-              ? "Please wait..."
-              : mode === "signin"
-                ? "Sign in"
-                : mode === "signup"
-                  ? "Create account"
-                  : "Send magic link"}
-          </Text>
-        </Pressable>
+          {primaryLabel}
+        </AppButton>
       )}
 
       {/* Divider + Google OAuth */}
@@ -323,13 +355,15 @@ export function AuthForm() {
         <View className="h-px flex-1 bg-slate-800" />
       </View>
 
-      <Pressable
-        onPress={handleGoogleSignIn}
-        disabled={busy}
-        className="rounded-xl border border-slate-700 bg-slate-900 py-3.5"
+      <AppButton
+        variant="secondary"
+        loading={isPending("google")}
+        loadingText="Connecting..."
+        disabled={anyPending && !isPending("google")}
+        onPress={() => void handleGoogleSignIn()}
       >
-        <Text className="text-center text-sm font-semibold text-white">Continue with Google</Text>
-      </Pressable>
+        Continue with Google
+      </AppButton>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,11 @@ import type { MatchFormat, MatchType, RoomSnapshot, RoomSummary } from "@esmash/
 import { HostSessionModal } from "../../src/components/HostSessionModal";
 import { ClubsSection } from "../../src/components/ClubsSection";
 import { CourtWireframe, PlayerAvatar } from "../../src/components/LoginArtwork";
+import { HomeHubSkeleton } from "../../src/components/skeletons/HomeHubSkeleton";
+import { AppButton, appButtonTextClass } from "../../src/components/ui/AppButton";
+import { PressableCard } from "../../src/components/ui/PressableCard";
 import { apiFetch } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function HomeHubScreen() {
@@ -27,7 +31,7 @@ export default function HomeHubScreen() {
   const [preferredType, setPreferredType] = useState<MatchType>("DOUBLES");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [isRanked, setIsRanked] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const { isPending, run } = usePendingAction();
 
   const roomsQuery = useQuery({
     queryKey: ["rooms"],
@@ -39,51 +43,48 @@ export default function HomeHubScreen() {
     const code = joinCode.trim().toUpperCase();
     if (!code) return;
     setError(null);
-    setBusy(true);
-    try {
-      const snapshot = await apiFetch<RoomSnapshot>("/rooms/join", {
-        method: "POST",
-        body: JSON.stringify({ joinCode: code }),
-      });
-      await queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      router.push(`/room/${snapshot.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join room");
-    } finally {
-      setBusy(false);
-    }
+    await run("join", async () => {
+      try {
+        const snapshot = await apiFetch<RoomSnapshot>("/rooms/join", {
+          method: "POST",
+          body: JSON.stringify({ joinCode: code }),
+        });
+        await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+        router.push(`/room/${snapshot.id}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not join room");
+      }
+    });
   };
 
   const handleCreate = async () => {
     if (!roomName.trim()) return;
     setError(null);
-    setBusy(true);
-    try {
-      const snapshot = await apiFetch<RoomSnapshot>("/rooms", {
-        method: "POST",
-        body: JSON.stringify({
-          name: roomName.trim(),
-          venueName: venueName.trim() || undefined,
-          courtCount,
-          defaultFormat,
-          preferredType,
-          visibility,
-          isRanked,
-        }),
-      });
-      setCreateOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      router.push(`/room/${snapshot.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create room");
-    } finally {
-      setBusy(false);
-    }
+    await run("create", async () => {
+      try {
+        const snapshot = await apiFetch<RoomSnapshot>("/rooms", {
+          method: "POST",
+          body: JSON.stringify({
+            name: roomName.trim(),
+            venueName: venueName.trim() || undefined,
+            courtCount,
+            defaultFormat,
+            preferredType,
+            visibility,
+            isRanked,
+          }),
+        });
+        setCreateOpen(false);
+        await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+        router.push(`/room/${snapshot.id}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not create room");
+      }
+    });
   };
 
   const handleEnterRoom = async (room: RoomSummary) => {
     setError(null);
-    setBusy(true);
     try {
       await apiFetch<RoomSnapshot>("/rooms/join", {
         method: "POST",
@@ -93,10 +94,21 @@ export default function HomeHubScreen() {
       router.push(`/room/${room.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not enter room");
-    } finally {
-      setBusy(false);
     }
   };
+
+  if (user && roomsQuery.isPending) {
+    return (
+      <ScrollView
+        className="flex-1 bg-court-bg"
+        contentContainerClassName="px-5 pb-8 md:px-8 md:py-8"
+      >
+        <View style={{ paddingTop: Math.max(insets.top, 12) + 8 }}>
+          <HomeHubSkeleton />
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -140,13 +152,18 @@ export default function HomeHubScreen() {
             </View>
           </View>
 
-          <Pressable
+          <AppButton
+            variant="primary"
+            className="hidden md:flex"
             onPress={() => setCreateOpen(true)}
-            className="hidden md:flex flex-row items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 py-3 active:bg-[#059669]"
           >
-            <Plus size={16} color="#04120D" />
-            <Text className="text-sm font-bold text-[#04120D]">Host New Session</Text>
-          </Pressable>
+            <View className="flex-row items-center gap-2">
+              <Plus size={16} color="#04120D" />
+              <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
+                Host New Session
+              </Text>
+            </View>
+          </AppButton>
         </View>
 
         <View className="gap-5 lg:flex-row lg:items-start lg:gap-8">
@@ -178,30 +195,34 @@ export default function HomeHubScreen() {
                   placeholderTextColor="#CBD5E1"
                   className="flex-1 rounded-xl border border-[#1E293B] bg-[#080C16] px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
                 />
-                <Pressable
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  accessibilityLabel="Scan QR code"
                   onPress={() => setError("QR scanner is available on native mobile builds.")}
-                  className="h-[52px] w-[52px] items-center justify-center rounded-xl border border-[#1E293B] bg-[#0D1320] active:bg-slate-800"
                 >
                   <Scan size={20} color="#A3E635" />
-                </Pressable>
+                </AppButton>
               </View>
 
-              <Pressable
-                disabled={busy}
-                onPress={handleJoin}
-                className="mt-3.5 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
+              <AppButton
+                className="mt-3.5"
+                loading={isPending("join")}
+                loadingText="Joining..."
+                onPress={() => void handleJoin()}
               >
-                <Text className="text-[15px] font-bold text-[#04120D]">Join →</Text>
-              </Pressable>
+                Join →
+              </AppButton>
             </View>
 
-            <Pressable
-              onPress={() => setCreateOpen(true)}
-              className="flex-row items-center justify-center gap-2 rounded-xl border border-[#1E293B] bg-[#0F1623] py-3.5 active:bg-slate-800 md:hidden"
-            >
-              <Plus size={16} color="#FFFFFF" />
-              <Text className="text-[14.5px] font-bold text-white">Host New Session</Text>
-            </Pressable>
+            <AppButton className="md:hidden" variant="outline" onPress={() => setCreateOpen(true)}>
+              <View className="flex-row items-center gap-2">
+                <Plus size={16} color="#FFFFFF" />
+                <Text className={`text-sm font-bold ${appButtonTextClass.outline}`}>
+                  Host New Session
+                </Text>
+              </View>
+            </AppButton>
 
             {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
           </View>
@@ -212,11 +233,12 @@ export default function HomeHubScreen() {
             </Text>
             <View className="gap-3.5 md:flex-row md:flex-wrap">
               {(roomsQuery.data ?? []).map((room) => (
-                <Pressable
+                <PressableCard
                   key={room.id}
+                  containerClassName="md:w-[48.5%]"
+                  loadingText="Entering..."
                   onPress={() => handleEnterRoom(room)}
-                  disabled={busy}
-                  className="rounded-[18px] border border-[#1E293B] bg-[#0F1623] p-5 active:bg-slate-800 md:w-[48.5%]"
+                  className="rounded-[18px] border border-court-border bg-court-surface p-5"
                 >
                   <View className="flex-row items-center justify-between">
                     <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
@@ -246,17 +268,20 @@ export default function HomeHubScreen() {
                     </Text>
                     <Text className="text-[13px] font-bold text-[#A3E635]">Enter Lobby →</Text>
                   </View>
-                </Pressable>
+                </PressableCard>
               ))}
             </View>
 
-            <Pressable
+            <AppButton
+              className="mt-2 lg:self-start"
+              size="sm"
+              variant="ghost"
               onPress={() => setError("Enter your walk-in guest claim code in Join a Room.")}
             >
-              <Text className="mt-2 text-center text-[13px] font-semibold text-[#38BDF8] lg:text-left">
+              <Text className="text-[13px] font-semibold text-[#38BDF8]">
                 Have a Walk-in Guest Claim Code?
               </Text>
-            </Pressable>
+            </AppButton>
 
             <ClubsSection />
           </View>
@@ -280,8 +305,8 @@ export default function HomeHubScreen() {
         setVisibility={setVisibility}
         isRanked={isRanked}
         setIsRanked={setIsRanked}
-        busy={busy}
-        onCreate={handleCreate}
+        busy={isPending("create")}
+        onCreate={() => void handleCreate()}
       />
     </ScrollView>
   );

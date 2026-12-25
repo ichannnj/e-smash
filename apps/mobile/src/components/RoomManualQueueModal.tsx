@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
+import { AppButton } from "./ui/AppButton";
 
 interface RoomManualQueueModalProps {
   visible: boolean;
@@ -38,6 +39,7 @@ export function RoomManualQueueModal({
 
   const maxPerTeam = matchType === "DOUBLES" ? 2 : 1;
   const activePlayers = (room?.participants ?? []).filter((p) => p.queueStatus === "WAITING");
+  const hasFullTeams = team1.length === maxPerTeam && team2.length === maxPerTeam;
 
   const togglePlayer = (participantId: string) => {
     if (team1.includes(participantId)) {
@@ -59,17 +61,15 @@ export function RoomManualQueueModal({
     }
   };
 
-  const canSubmit = team1.length === maxPerTeam && team2.length === maxPerTeam && !busy;
-
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
         <View className="mx-auto max-h-[85%] w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-4 md:rounded-3xl md:border md:p-6">
           <View className="flex-row items-center justify-between">
             <Text className="text-lg font-extrabold text-white">Manual Queue</Text>
-            <Pressable onPress={onClose} className="px-2 py-1">
-              <Text className="text-xs font-bold text-[#94A3B8]">Close</Text>
-            </Pressable>
+            <AppButton size="sm" variant="ghost" onPress={onClose}>
+              Close
+            </AppButton>
           </View>
 
           <View className="flex-row gap-2">
@@ -157,8 +157,10 @@ export function RoomManualQueueModal({
             </View>
           </ScrollView>
 
-          <Pressable
-            disabled={!canSubmit}
+          <AppButton
+            disabled={!hasFullTeams}
+            loading={busy}
+            loadingText="Queuing..."
             onPress={() =>
               onSubmit({
                 matchType,
@@ -166,16 +168,9 @@ export function RoomManualQueueModal({
                 team2ParticipantIds: team2,
               })
             }
-            className={`items-center rounded-2xl py-3.5 ${
-              canSubmit ? "bg-[#10B981]" : "bg-[#1E293B]"
-            }`}
           >
-            <Text
-              className={`text-sm font-bold ${canSubmit ? "text-[#04120D]" : "text-[#64748B]"}`}
-            >
-              Queue Match
-            </Text>
-          </Pressable>
+            Queue Match
+          </AppButton>
         </View>
       </View>
     </Modal>

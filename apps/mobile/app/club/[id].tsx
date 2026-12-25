@@ -6,9 +6,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, Play, Plus } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../src/lib/api";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { ClubActivityFeed } from "../../src/components/ClubActivityFeed";
 import { ClubRecapPanel } from "../../src/components/ClubRecapPanel";
 import { ClubStatsPanels } from "../../src/components/ClubStatsPanels";
+import { ClubDetailSkeleton } from "../../src/components/skeletons/ClubDetailSkeleton";
+import { AppButton, appButtonTextClass } from "../../src/components/ui/AppButton";
 
 interface ClubMemberItem {
   id: string;
@@ -45,7 +48,7 @@ export default function ClubDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
 
   const clubQuery = useQuery({
@@ -61,72 +64,68 @@ export default function ClubDetailScreen() {
 
   const handleJoinSession = async (joinCode: string) => {
     setError(null);
-    setBusy(true);
-    try {
-      const snapshot = await apiFetch<RoomSnapshot>("/rooms/join", {
-        method: "POST",
-        body: JSON.stringify({ joinCode }),
-      });
-      router.push(`/room/${snapshot.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join session");
-    } finally {
-      setBusy(false);
-    }
+    await run(`join:${joinCode}`, async () => {
+      try {
+        const snapshot = await apiFetch<RoomSnapshot>("/rooms/join", {
+          method: "POST",
+          body: JSON.stringify({ joinCode }),
+        });
+        router.push(`/room/${snapshot.id}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not join session");
+      }
+    });
   };
 
   const handleHostSession = async () => {
     if (!club) return;
     setError(null);
-    setBusy(true);
-    try {
-      const snapshot = await apiFetch<RoomSnapshot>("/rooms", {
-        method: "POST",
-        body: JSON.stringify({
-          name: `${club.name} Session`,
-          clubId: club.id,
-          courtCount: 2,
-        }),
-      });
-      await queryClient.invalidateQueries({ queryKey: ["club", id] });
-      router.push(`/room/${snapshot.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not host session");
-    } finally {
-      setBusy(false);
-    }
+    await run("host", async () => {
+      try {
+        const snapshot = await apiFetch<RoomSnapshot>("/rooms", {
+          method: "POST",
+          body: JSON.stringify({
+            name: `${club.name} Session`,
+            clubId: club.id,
+            courtCount: 2,
+          }),
+        });
+        await queryClient.invalidateQueries({ queryKey: ["club", id] });
+        router.push(`/room/${snapshot.id}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not host session");
+      }
+    });
   };
 
   const handleLeaveClub = async () => {
     if (!club) return;
     setError(null);
-    setBusy(true);
-    try {
-      await apiFetch(`/clubs/${club.id}/leave`, { method: "POST" });
-      await queryClient.invalidateQueries({ queryKey: ["clubs"] });
-      router.back();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not leave club");
-    } finally {
-      setBusy(false);
-    }
+    await run("leave", async () => {
+      try {
+        await apiFetch(`/clubs/${club.id}/leave`, { method: "POST" });
+        await queryClient.invalidateQueries({ queryKey: ["clubs"] });
+        router.back();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not leave club");
+      }
+    });
   };
 
   const handleToggleAdmin = async (member: ClubMemberItem) => {
     if (!club) return;
     const nextRole = member.role === "ADMIN" ? "MEMBER" : "ADMIN";
-    setBusy(true);
-    try {
-      await apiFetch(`/clubs/${club.id}/members/${member.id}/role`, {
-        method: "PATCH",
-        body: JSON.stringify({ role: nextRole }),
-      });
-      await queryClient.invalidateQueries({ queryKey: ["club", id] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update role");
-    } finally {
-      setBusy(false);
-    }
+    await run(`role:${member.id}`, async () => {
+      try {
+        await apiFetch(`/clubs/${club.id}/members/${member.id}/role`, {
+          method: "PATCH",
+          body: JSON.stringify({ role: nextRole }),
+        });
+        await queryClient.invalidateQueries({ queryKey: ["club", id] });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not update role");
+      }
+    });
   };
 
   return (
@@ -139,24 +138,37 @@ export default function ClubDetailScreen() {
       }}
     >
       <View className="flex-row items-center justify-between">
-        <Pressable onPress={() => router.back()} className="rounded-full bg-slate-900 p-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={() => router.back()}
+          className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-slate-900 active:opacity-70"
+        >
           <ArrowLeft size={18} color="#f8fafc" />
         </Pressable>
         {club?.myMembership ? (
-          <Pressable
-            disabled={busy}
-            onPress={handleLeaveClub}
-            className="flex-row items-center gap-1 rounded-full bg-rose-500/15 px-3 py-1.5"
+          <AppButton
+            variant="destructive"
+            size="sm"
+            loading={isPending("leave")}
+            loadingText="Leaving..."
+            onPress={() => void handleLeaveClub()}
           >
-            <LogOut size={14} color="#fb7185" />
-            <Text className="text-xs font-semibold text-rose-300">Leave</Text>
-          </Pressable>
+            <View className="flex-row items-center gap-1">
+              <LogOut size={14} color="#fb7185" />
+              <Text className={`text-xs font-semibold ${appButtonTextClass.destructive}`}>
+                Leave
+              </Text>
+            </View>
+          </AppButton>
         ) : null}
       </View>
 
       {error ? <Text className="mt-3 text-xs text-rose-400">{error}</Text> : null}
 
-      {club ? (
+      {clubQuery.isPending ? (
+        <ClubDetailSkeleton />
+      ) : club ? (
         <View className="mt-4 gap-6">
           <View className="gap-1">
             <Text className="text-2xl font-bold text-white">{club.name}</Text>
@@ -169,14 +181,19 @@ export default function ClubDetailScreen() {
             <View className="flex-row items-center justify-between">
               <Text className="text-sm font-bold text-white">Active Sessions</Text>
               {canHost ? (
-                <Pressable
-                  disabled={busy}
-                  onPress={handleHostSession}
-                  className="flex-row items-center gap-1 rounded-full bg-emerald-500 px-3 py-1.5"
+                <AppButton
+                  size="sm"
+                  loading={isPending("host")}
+                  loadingText="Hosting..."
+                  onPress={() => void handleHostSession()}
                 >
-                  <Plus size={14} color="#020617" />
-                  <Text className="text-xs font-bold text-slate-950">Host Session</Text>
-                </Pressable>
+                  <View className="flex-row items-center gap-1">
+                    <Plus size={14} color="#020617" />
+                    <Text className={`text-xs font-bold ${appButtonTextClass.primary}`}>
+                      Host Session
+                    </Text>
+                  </View>
+                </AppButton>
               ) : null}
             </View>
             {club.activeSessions.length === 0 ? (
@@ -193,14 +210,19 @@ export default function ClubDetailScreen() {
                       {room._count.courts} courts · {room._count.participants} players
                     </Text>
                   </View>
-                  <Pressable
-                    disabled={busy}
-                    onPress={() => handleJoinSession(room.code)}
-                    className="flex-row items-center gap-1 rounded-xl bg-emerald-500 px-3 py-2"
+                  <AppButton
+                    size="sm"
+                    loading={isPending(`join:${room.code}`)}
+                    loadingText="Joining..."
+                    onPress={() => void handleJoinSession(room.code)}
                   >
-                    <Play size={12} color="#020617" />
-                    <Text className="text-xs font-bold text-slate-950">Join Session</Text>
-                  </Pressable>
+                    <View className="flex-row items-center gap-1">
+                      <Play size={12} color="#020617" />
+                      <Text className={`text-xs font-bold ${appButtonTextClass.primary}`}>
+                        Join Session
+                      </Text>
+                    </View>
+                  </AppButton>
                 </View>
               ))
             )}
@@ -226,15 +248,15 @@ export default function ClubDetailScreen() {
                   </Text>
                 </View>
                 {myRole === "OWNER" && member.role !== "OWNER" ? (
-                  <Pressable
-                    disabled={busy}
-                    onPress={() => handleToggleAdmin(member)}
-                    className="rounded-lg bg-slate-800 px-2.5 py-1.5"
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    loading={isPending(`role:${member.id}`)}
+                    loadingText="Updating..."
+                    onPress={() => void handleToggleAdmin(member)}
                   >
-                    <Text className="text-xs font-semibold text-slate-200">
-                      {member.role === "ADMIN" ? "Demote" : "Make Admin"}
-                    </Text>
-                  </Pressable>
+                    {member.role === "ADMIN" ? "Demote" : "Make Admin"}
+                  </AppButton>
                 ) : null}
               </View>
             ))}

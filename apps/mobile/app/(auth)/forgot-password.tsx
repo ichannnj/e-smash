@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
+import { AppButton } from "../../src/components/ui/AppButton";
+import { usePendingAction } from "../../src/lib/actionLock";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ForgotPasswordScreen() {
@@ -12,9 +14,10 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"request" | "verify">("request");
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const anyPending = pending.size > 0;
 
   const handleRequest = async () => {
     setError(null);
@@ -23,16 +26,15 @@ export default function ForgotPasswordScreen() {
       setError("Enter your email address.");
       return;
     }
-    setBusy(true);
-    try {
-      await requestPasswordReset(email);
-    } catch {
-      // Uniform anti-enumeration response regardless of whether the email exists.
-    } finally {
-      setBusy(false);
+    await run("request", async () => {
+      try {
+        await requestPasswordReset(email);
+      } catch {
+        // Uniform anti-enumeration response regardless of whether the email exists.
+      }
       setStep("verify");
       setInfo("If an account exists for that email, we sent reset instructions.");
-    }
+    });
   };
 
   const handleVerifyOtp = async () => {
@@ -41,17 +43,18 @@ export default function ForgotPasswordScreen() {
       setError("Enter the 6-digit recovery code from your email.");
       return;
     }
-    setBusy(true);
-    try {
-      await verifyRecoveryOtp(email, otp);
-      setRecoveryPending(true);
-      router.replace("/(auth)/reset-password" as never);
-    } catch (err) {
-      setError(mapSupabaseAuthError(err).message);
-    } finally {
-      setBusy(false);
-    }
+    await run("verify", async () => {
+      try {
+        await verifyRecoveryOtp(email, otp);
+        setRecoveryPending(true);
+        router.replace("/(auth)/reset-password" as never);
+      } catch (err) {
+        setError(mapSupabaseAuthError(err).message);
+      }
+    });
   };
+
+  const primaryKey = step === "request" ? "request" : "verify";
 
   return (
     <ScrollView
@@ -114,21 +117,23 @@ export default function ForgotPasswordScreen() {
           </View>
         ) : null}
 
-        <Pressable
-          onPress={step === "request" ? () => void handleRequest() : () => void handleVerifyOtp()}
-          disabled={busy}
-          className="rounded-xl bg-emerald-500 py-3.5"
+        <AppButton
+          loading={isPending(primaryKey)}
+          loadingText={step === "request" ? "Sending..." : "Verifying..."}
+          disabled={anyPending && !isPending(primaryKey)}
+          onPress={() => void (step === "request" ? handleRequest() : handleVerifyOtp())}
         >
-          <Text className="text-center text-sm font-bold text-slate-950">
-            {busy ? "Please wait..." : step === "request" ? "Send reset code" : "Verify code"}
-          </Text>
-        </Pressable>
+          {step === "request" ? "Send reset code" : "Verify code"}
+        </AppButton>
 
-        <Pressable onPress={() => router.back()} className="mt-4 py-2">
-          <Text className="text-center text-xs font-medium text-slate-400 underline">
-            Back to Sign in
-          </Text>
-        </Pressable>
+        <AppButton
+          className="mt-4"
+          variant="ghost"
+          disabled={anyPending}
+          onPress={() => router.back()}
+        >
+          Back to Sign in
+        </AppButton>
       </View>
     </ScrollView>
   );

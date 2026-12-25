@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { sendMagicLink, verifyEmailOtp } from "../../auth/session";
 import { IS_SUPABASE_CONFIGURED } from "../../lib/supabase";
+import { AppButton } from "../ui/AppButton";
+import { usePendingAction } from "../../lib/actionLock";
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
@@ -12,9 +14,10 @@ export function MagicLinkForm() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const anyPending = pending.size > 0;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -30,33 +33,31 @@ export function MagicLinkForm() {
       setError("Enter a valid email address");
       return;
     }
-    setBusy(true);
-    try {
-      await sendMagicLink(trimmed);
-      setSent(true);
-      setCooldown(60);
-      setCode("");
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("send", async () => {
+      try {
+        await sendMagicLink(trimmed);
+        setSent(true);
+        setCooldown(60);
+        setCode("");
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleResend = async () => {
-    if (cooldown > 0 || busy) return;
+    if (cooldown > 0) return;
     setError(null);
     setNotice(null);
-    setBusy(true);
-    try {
-      await sendMagicLink(email.trim());
-      setCooldown(60);
-      setNotice("A fresh sign-in email is on its way.");
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("resend", async () => {
+      try {
+        await sendMagicLink(email.trim());
+        setCooldown(60);
+        setNotice("A fresh sign-in email is on its way.");
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleVerify = async () => {
@@ -66,14 +67,13 @@ export function MagicLinkForm() {
       setError("Enter the 6-digit code from your email");
       return;
     }
-    setBusy(true);
-    try {
-      await verifyEmailOtp(email.trim(), code);
-    } catch (err) {
-      setError(messageFrom(err));
-    } finally {
-      setBusy(false);
-    }
+    await run("verify", async () => {
+      try {
+        await verifyEmailOtp(email.trim(), code);
+      } catch (err) {
+        setError(messageFrom(err));
+      }
+    });
   };
 
   const handleChangeEmail = () => {
@@ -119,15 +119,15 @@ export function MagicLinkForm() {
             />
           </View>
 
-          <Pressable
-            disabled={busy || !IS_SUPABASE_CONFIGURED}
+          <AppButton
+            className="mt-4"
+            loading={isPending("send")}
+            loadingText="Sending..."
+            disabled={!IS_SUPABASE_CONFIGURED || (anyPending && !isPending("send"))}
             onPress={() => void handleSend()}
-            className="mt-4 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669] disabled:opacity-50"
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {busy ? "Sending..." : "Send magic link"}
-            </Text>
-          </Pressable>
+            Send magic link
+          </AppButton>
         </>
       ) : (
         <>
@@ -148,29 +148,39 @@ export function MagicLinkForm() {
             />
           </View>
 
-          <Pressable
-            disabled={busy || code.length !== 6 || !IS_SUPABASE_CONFIGURED}
+          <AppButton
+            className="mt-4"
+            loading={isPending("verify")}
+            loadingText="Verifying..."
+            disabled={
+              code.length !== 6 || !IS_SUPABASE_CONFIGURED || (anyPending && !isPending("verify"))
+            }
             onPress={() => void handleVerify()}
-            className="mt-4 items-center justify-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669] disabled:opacity-50"
           >
-            <Text className="text-[15px] font-bold text-[#04120D]">
-              {busy ? "Verifying..." : "Verify code"}
-            </Text>
-          </Pressable>
+            Verify code
+          </AppButton>
 
-          <Pressable
-            disabled={cooldown > 0 || busy}
+          <AppButton
+            className="mt-3"
+            variant="secondary"
+            loading={isPending("resend")}
+            loadingText="Sending..."
+            disabled={cooldown > 0 || (anyPending && !isPending("resend"))}
             onPress={() => void handleResend()}
-            className="mt-3 items-center justify-center rounded-xl border border-[#1E293B] py-3 active:bg-slate-800 disabled:opacity-50"
           >
             <Text className="text-[13.5px] font-semibold text-slate-200">
               {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
             </Text>
-          </Pressable>
+          </AppButton>
 
-          <Pressable onPress={handleChangeEmail} className="mt-3 items-center py-1">
+          <AppButton
+            className="mt-3"
+            variant="ghost"
+            disabled={anyPending}
+            onPress={handleChangeEmail}
+          >
             <Text className="text-xs font-medium text-slate-400">Use a different email</Text>
-          </Pressable>
+          </AppButton>
         </>
       )}
 

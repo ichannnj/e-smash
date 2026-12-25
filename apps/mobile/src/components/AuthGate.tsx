@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuthStore } from "../stores/authStore";
+import { AuthLoadingSkeleton } from "./skeletons/AuthLoadingSkeleton";
+import { AppButton } from "./ui/AppButton";
 
 export function AuthLoadingScreen({ label = "Checking your session..." }: { label?: string }) {
   return (
-    <View className="flex-1 items-center justify-center gap-3 bg-[#080C16] px-6">
-      <ActivityIndicator size="large" color="#10B981" />
-      <Text className="text-[13px] text-slate-400">{label}</Text>
+    <View accessible accessibilityLabel={label} className="flex-1 bg-court-bg">
+      <AuthLoadingSkeleton />
     </View>
   );
 }
@@ -24,18 +25,12 @@ export function AuthRetryScreen() {
         <Text className="mt-2 text-sm text-slate-400">
           {error ?? "The server may be waking up. Your session is still saved."}
         </Text>
-        <Pressable
-          onPress={() => void retry()}
-          className="mt-5 items-center rounded-xl bg-[#10B981] py-3.5 active:bg-[#059669]"
-        >
-          <Text className="text-[15px] font-bold text-[#04120D]">Try again</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => void signOut()}
-          className="mt-2.5 items-center rounded-xl border border-[#1E293B] py-3 active:bg-slate-800"
-        >
-          <Text className="text-sm font-semibold text-slate-300">Sign out</Text>
-        </Pressable>
+        <AppButton className="mt-5" variant="primary" loading={false} onPress={() => void retry()}>
+          Try again
+        </AppButton>
+        <AppButton className="mt-2.5" variant="outline" onPress={() => void signOut()}>
+          Sign out
+        </AppButton>
       </View>
     </View>
   );

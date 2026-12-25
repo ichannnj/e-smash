@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { LeaderboardEntry, RoomSummary, SessionLeaderboardEntry } from "@esmash/shared";
 import { LeaderboardShareModal } from "../../src/components/LeaderboardShareModal";
 import { PlayerAvatar } from "../../src/components/LoginArtwork";
+import { LeaderboardsSkeleton } from "../../src/components/skeletons/LeaderboardsSkeleton";
+import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
 import { PlayerSearchTrie } from "../../src/lib/playerSearchTrie";
 import { useAuthStore } from "../../src/stores/authStore";
@@ -109,8 +111,23 @@ export default function LeaderboardsScreen() {
   const second = entries[1];
   const third = entries[2];
   const rest = entries.slice(3);
-  const loading = tab === "weekly" ? weeklyQuery.isLoading : sessionQuery.isLoading;
+  const sessionLoading =
+    roomsQuery.isPending || (rooms.length > 0 && (sessionQuery.isPending || !selectedRoomId));
+  const loading = tab === "weekly" ? weeklyQuery.isPending : sessionLoading;
   const error = tab === "weekly" ? weeklyQuery.error : sessionQuery.error;
+
+  if (loading) {
+    return (
+      <ScrollView
+        className="flex-1 bg-court-bg"
+        contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
+      >
+        <View className="mx-auto w-full max-w-md md:max-w-5xl">
+          <LeaderboardsSkeleton />
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -133,8 +150,10 @@ export default function LeaderboardsScreen() {
 
           <View className="flex-row rounded-2xl border border-[#1E293B] bg-[#0F1623] p-1 md:w-[400px]">
             <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === "weekly" }}
               onPress={() => setTab("weekly")}
-              className={`flex-1 items-center rounded-xl py-2.5 ${
+              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
                 tab === "weekly" ? "bg-[#243B1B]" : ""
               }`}
             >
@@ -147,8 +166,10 @@ export default function LeaderboardsScreen() {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === "session" }}
               onPress={() => setTab("session")}
-              className={`flex-1 items-center rounded-xl py-2.5 ${
+              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
                 tab === "session" ? "bg-[#243B1B]" : ""
               }`}
             >
@@ -161,8 +182,9 @@ export default function LeaderboardsScreen() {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => router.push("/(tabs)/stats")}
-              className="flex-1 items-center rounded-xl py-2.5"
+              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
               <Text className="text-xs font-bold text-[#8E9BB0]">Beat List (H2H)</Text>
             </Pressable>
@@ -179,8 +201,10 @@ export default function LeaderboardsScreen() {
                 {rooms.map((room) => (
                   <Pressable
                     key={room.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: room.id === selectedRoomId }}
                     onPress={() => setSelectedRoomId(room.id)}
-                    className={`rounded-xl border px-3 py-2 ${
+                    className={`min-h-[44px] justify-center rounded-xl border px-3 py-2 active:opacity-80 ${
                       room.id === selectedRoomId
                         ? "border-[#A3E635]/60 bg-[#243B1B]"
                         : "border-[#1E293B] bg-[#0F1623]"
@@ -210,14 +234,9 @@ export default function LeaderboardsScreen() {
               : `Session Live · ${selectedRoom?.name ?? "Doubles"}`}
           </Text>
           <View className="flex-row items-center gap-2">
-            <Pressable
-              onPress={() => setShareOpen(true)}
-              className="rounded-md border border-[#10B981]/40 bg-[#0C261D] px-2.5 py-1"
-            >
-              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
-                Share
-              </Text>
-            </Pressable>
+            <AppButton size="sm" variant="secondary" onPress={() => setShareOpen(true)}>
+              Share
+            </AppButton>
             <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
               <Text className="text-[10px] font-bold uppercase tracking-wider text-[#A3E635]">
                 {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
@@ -320,11 +339,9 @@ export default function LeaderboardsScreen() {
         ) : (
           <View className="items-center rounded-2xl border border-dashed border-[#1E293B] p-8">
             <Text className="text-sm text-[#8E9BB0]">
-              {loading
-                ? "Loading standings..."
-                : tab === "weekly"
-                  ? "No weekly wins recorded yet."
-                  : "Select a room with players to see live session standings."}
+              {tab === "weekly"
+                ? "No weekly wins recorded yet."
+                : "Select a room with players to see live session standings."}
             </Text>
           </View>
         )}
