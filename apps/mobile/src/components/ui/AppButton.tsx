@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -8,6 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Check } from "lucide-react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -17,6 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { hapticImpact } from "../../lib/haptics";
 import { useThemeColors, type CourtThemeColors } from "../../lib/theme";
+import { MagneticWrapper } from "./MagneticWrapper";
 
 export type AppButtonVariant = "primary" | "secondary" | "destructive" | "ghost" | "outline";
 export type AppButtonSize = "sm" | "md" | "lg";
@@ -75,6 +77,8 @@ export interface AppButtonProps extends Omit<PressableProps, "children" | "style
   size?: AppButtonSize;
   loading?: boolean;
   loadingText?: string;
+  success?: boolean;
+  successText?: string;
 }
 
 export function AppButton({
@@ -85,6 +89,8 @@ export function AppButton({
   size = "md",
   loading = false,
   loadingText,
+  success = false,
+  successText,
   disabled,
   onPressIn,
   onPressOut,
@@ -95,10 +101,21 @@ export function AppButton({
   const reduced = useReducedMotion();
   const colors = useThemeColors();
   const scale = useSharedValue(1);
+  const progressOpacity = useSharedValue(loading || success ? 1 : 0);
   const palette = VARIANTS[variant];
-  const isDisabled = Boolean(disabled || loading);
+  const isBusy = Boolean(loading || success);
+  const isDisabled = Boolean(disabled || isBusy);
+
+  useEffect(() => {
+    const target = isBusy ? 1 : 0;
+    progressOpacity.value = reduced
+      ? target
+      : withTiming(target, { duration: 150, easing: Easing.bezier(0.23, 1, 0.32, 1) });
+  }, [isBusy, progressOpacity, reduced]);
 
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const idleStyle = useAnimatedStyle(() => ({ opacity: 1 - progressOpacity.value }));
+  const busyStyle = useAnimatedStyle(() => ({ opacity: progressOpacity.value }));
 
   const handlePressIn: PressableProps["onPressIn"] = (event) => {
     if (!reduced) {
@@ -125,7 +142,7 @@ export function AppButton({
     accessibilityLabel ??
     (typeof children === "string" || typeof children === "number" ? String(children) : undefined);
 
-  return (
+  const buttonNode = (
     <Animated.View className={className} style={[style, animatedStyle]}>
       <Pressable
         accessibilityRole="button"
@@ -140,27 +157,48 @@ export function AppButton({
         {...pressableProps}
       >
         <View className="relative flex-row items-center justify-center">
-          <View
-            accessibilityElementsHidden={loading}
-            importantForAccessibility={loading ? "no-hide-descendants" : "auto"}
-            className={`flex-row items-center justify-center gap-2 ${loading ? "opacity-0" : ""}`}
+          <Animated.View
+            style={idleStyle}
+            accessibilityElementsHidden={isBusy}
+            importantForAccessibility={isBusy ? "no-hide-descendants" : "auto"}
+            className="flex-row items-center justify-center gap-2"
           >
             {typeof children === "string" || typeof children === "number" ? (
               <Text className={`text-sm font-bold ${palette.text}`}>{children}</Text>
             ) : (
               children
             )}
-          </View>
-          {loading ? (
-            <View className="absolute inset-0 flex-row items-center justify-center gap-2">
-              <ActivityIndicator size="small" color={palette.spinner(colors)} />
-              {loadingText ? (
-                <Text className={`text-sm font-bold ${palette.text}`}>{loadingText}</Text>
-              ) : null}
-            </View>
+          </Animated.View>
+          {isBusy ? (
+            <Animated.View
+              style={busyStyle}
+              className="absolute inset-0 flex-row items-center justify-center gap-2"
+            >
+              {success ? (
+                <>
+                  <Check size={16} color={palette.spinner(colors)} />
+                  {successText ? (
+                    <Text className={`text-sm font-bold ${palette.text}`}>{successText}</Text>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <ActivityIndicator size="small" color={palette.spinner(colors)} />
+                  {loadingText ? (
+                    <Text className={`text-sm font-bold ${palette.text}`}>{loadingText}</Text>
+                  ) : null}
+                </>
+              )}
+            </Animated.View>
           ) : null}
         </View>
       </Pressable>
     </Animated.View>
   );
+
+  if (variant === "primary" && !isDisabled) {
+    return <MagneticWrapper>{buttonNode}</MagneticWrapper>;
+  }
+
+  return buttonNode;
 }

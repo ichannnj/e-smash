@@ -88,6 +88,54 @@ export class RoomGuestsService {
     };
   }
 
+  async getGuestClaimCode(roomId: string, participantId: string, supabaseAuthId: string) {
+    const guest = await this.requireActiveQmAndGuest(roomId, participantId, supabaseAuthId);
+    return {
+      participantId: guest.id,
+      guestName: guest.guestName,
+      guestClaimCode: guest.guestClaimCode,
+    };
+  }
+
+  async rotateGuestClaimCode(roomId: string, participantId: string, supabaseAuthId: string) {
+    await this.requireActiveQmAndGuest(roomId, participantId, supabaseAuthId);
+    const claimCode = await this.generateUniqueClaimCode();
+    const updated = await this.prisma.roomParticipant.update({
+      where: { id: participantId },
+      data: { guestClaimCode: claimCode },
+    });
+    return {
+      participantId: updated.id,
+      guestName: updated.guestName,
+      guestClaimCode: updated.guestClaimCode,
+    };
+  }
+
+  private async requireActiveQmAndGuest(
+    roomId: string,
+    participantId: string,
+    supabaseAuthId: string,
+  ) {
+    const requester = await requireRoomParticipant(this.prisma, roomId, supabaseAuthId);
+    if (
+      requester.queueStatus === ParticipantQueueStatus.LEFT ||
+      (requester.role !== ParticipantRole.HOST_QM && requester.role !== ParticipantRole.CO_QM)
+    ) {
+      throw new ForbiddenException("Only active Queuemasters can manage guest claim codes");
+    }
+
+    const participant = await this.prisma.roomParticipant.findUnique({
+      where: { id: participantId },
+    });
+    if (!participant || participant.roomId !== roomId) {
+      throw new NotFoundException("Guest participant not found");
+    }
+    if (participant.userId !== null) {
+      throw new BadRequestException("Guest profile has already been claimed");
+    }
+    return participant;
+  }
+
   private async generateUniqueClaimCode(): Promise<string> {
     for (let attempt = 0; attempt < 10; attempt++) {
       let code = "";

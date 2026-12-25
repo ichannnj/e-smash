@@ -223,6 +223,14 @@ export class RoomsService {
     return this.guestsService.addGuest(roomId, supabaseAuthId, input);
   }
 
+  getGuestClaimCode(roomId: string, participantId: string, supabaseAuthId: string) {
+    return this.guestsService.getGuestClaimCode(roomId, participantId, supabaseAuthId);
+  }
+
+  rotateGuestClaimCode(roomId: string, participantId: string, supabaseAuthId: string) {
+    return this.guestsService.rotateGuestClaimCode(roomId, participantId, supabaseAuthId);
+  }
+
   async updateRoom(roomId: string, requesterUserId: string, input: UpdateRoomInput) {
     const requester = await requireRoomParticipant(this.prisma, roomId, requesterUserId);
     if (requester.role !== ParticipantRole.HOST_QM && requester.role !== ParticipantRole.CO_QM) {

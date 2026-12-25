@@ -114,6 +114,7 @@ export interface MatchView {
   callAttempt: number;
   nearEndAlertSentAt?: string | null;
   currentSequence?: number;
+  isRanked?: boolean;
   /** Rally-possession serving side; absent/null until the first rally. */
   servingTeam?: 1 | 2 | null;
   players: MatchPlayerView[];

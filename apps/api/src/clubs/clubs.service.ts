@@ -4,7 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { ClubMemberStatus, ClubRole, RoomStatus, RoomVisibility } from "@prisma/client";
+import {
+  ClubMemberStatus,
+  ClubRole,
+  ParticipantQueueStatus,
+  RoomStatus,
+  RoomVisibility,
+} from "@prisma/client";
 import { randomInt } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { requireRoomUser } from "../rooms/room-snapshot.helper";
@@ -183,6 +189,13 @@ export class ClubsService {
         rooms: {
           include: {
             _count: { select: { courts: true, participants: true } },
+            participants: {
+              where: {
+                userId: user.id,
+                queueStatus: { not: ParticipantQueueStatus.LEFT },
+              },
+              select: { id: true },
+            },
           },
           orderBy: { createdAt: "desc" },
           take: 25,
@@ -199,13 +212,28 @@ export class ClubsService {
       throw new ForbiddenException("This club is private");
     }
 
-    const activeSessions = club.rooms.filter(
+    const isClubAdmin =
+      myMembership?.role === ClubRole.OWNER || myMembership?.role === ClubRole.ADMIN;
+    const isActiveMember = myMembership !== null;
+
+    const visibleRooms = club.rooms
+      .filter((r) => {
+        if (r.visibility !== RoomVisibility.PRIVATE) return true;
+        return isClubAdmin || r.participants.length > 0;
+      })
+      .map(({ participants, code, ...room }) => ({
+        ...room,
+        ...(isActiveMember || participants.length > 0 ? { code } : {}),
+      }));
+
+    const activeSessions = visibleRooms.filter(
       (r) => r.status === RoomStatus.OPEN || r.status === RoomStatus.ACTIVE,
     );
-    const pastSessions = club.rooms.filter((r) => r.status === RoomStatus.ENDED);
+    const pastSessions = visibleRooms.filter((r) => r.status === RoomStatus.ENDED);
 
     return {
       ...club,
+      rooms: visibleRooms,
       myMembership,
       activeSessions,
       pastSessions,

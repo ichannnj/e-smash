@@ -40,6 +40,7 @@ export default function LiveScoreboardScreen() {
 
   const match = matchQuery.data;
   const setActiveRoom = useRoomStore((s) => s.setActiveRoom);
+  const roomSnapshot = useRoomStore((s) => s.snapshot);
 
   useEffect(() => {
     if (!match?.roomId) return;
@@ -194,7 +195,26 @@ export default function LiveScoreboardScreen() {
         ? matchQuery.error.message
         : "Unable to refresh match."
       : null);
-  const confirmVisible = isUmpire && match.status === "PENDING_CONFIRM" && !confirmDismissed;
+  const myPlayer = match.players.find((p) => p.userId === user?.id);
+  const myParticipant = roomSnapshot?.participants.find((p) => p.userId === user?.id);
+  const isQm = myParticipant?.role === "HOST_QM" || myParticipant?.role === "CO_QM";
+  const isNonPlayingQm = isQm && !myPlayer;
+  const isWinningPlayer = Boolean(
+    myPlayer && match.winningTeam != null && myPlayer.team === match.winningTeam,
+  );
+  const isLosingPlayer = Boolean(
+    myPlayer && match.winningTeam != null && myPlayer.team !== match.winningTeam,
+  );
+  const isRanked = Boolean(match.isRanked);
+  const awaitingOpponentConfirm = isRanked && isWinningPlayer && !isNonPlayingQm;
+  const canConfirm = isRanked
+    ? isLosingPlayer || isNonPlayingQm
+    : isUmpire || Boolean(myPlayer) || isQm;
+  const canDispute = isUmpire || isNonPlayingQm || isLosingPlayer;
+  const confirmVisible =
+    (isUmpire || Boolean(myPlayer) || isNonPlayingQm) &&
+    match.status === "PENDING_CONFIRM" &&
+    !confirmDismissed;
   const scoreDisabled = !isUmpire || anyPending || match.status !== "LIVE";
 
   return (
@@ -405,6 +425,9 @@ export default function LiveScoreboardScreen() {
         confirming={isPending("confirm")}
         undoing={isPending("undo-winning")}
         actionsDisabled={anyPending}
+        canConfirm={canConfirm}
+        canDispute={canDispute}
+        awaitingOpponentConfirm={awaitingOpponentConfirm}
         onRequestClose={() => setConfirmDismissed(true)}
         onConfirm={() =>
           void runAction("confirm", () =>

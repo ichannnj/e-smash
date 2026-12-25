@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -54,7 +55,10 @@ export class QueueService {
       }),
     ]);
 
-    return { participants, upNextMatches };
+    return {
+      participants: participants.map(({ guestClaimCode: _guestClaimCode, ...safe }) => safe),
+      upNextMatches,
+    };
   }
 
   async toggleBench(
@@ -69,12 +73,29 @@ export class QueueService {
       throw new ForbiddenException("Only Queuemasters can bench or unbench other players");
     }
 
-    const updated = await this.prisma.roomParticipant.update({
+    const target = await this.prisma.roomParticipant.findUnique({
       where: { roomId_userId: { roomId, userId: targetUserId } },
+    });
+    if (!target) {
+      throw new NotFoundException("Participant not found");
+    }
+    if (
+      target.queueStatus !== ParticipantQueueStatus.WAITING &&
+      target.queueStatus !== ParticipantQueueStatus.PAUSED
+    ) {
+      throw new ConflictException(
+        "Cannot change bench status while player is ON_DECK, PLAYING, or LEFT",
+      );
+    }
+
+    const updated = await this.prisma.roomParticipant.update({
+      where: { id: target.id },
       data: {
         queueStatus:
           status === "BENCHED" ? ParticipantQueueStatus.PAUSED : ParticipantQueueStatus.WAITING,
-        ...(status === "WAITING" ? { queuedSince: new Date() } : {}),
+        ...(status === "WAITING" && target.queueStatus === ParticipantQueueStatus.PAUSED
+          ? { queuedSince: new Date() }
+          : {}),
       },
     });
 
@@ -297,72 +318,91 @@ export class QueueService {
     ]);
     if (!match) throw new NotFoundException("UP_NEXT match not found");
 
-    const newIds = [...dto.team1UserIds, ...dto.team2UserIds];
-    if (new Set(newIds).size !== newIds.length) {
+    const useParticipantIds =
+      (dto.team1ParticipantIds?.length ?? 0) > 0 || (dto.team2ParticipantIds?.length ?? 0) > 0;
+    const team1Ids = useParticipantIds ? (dto.team1ParticipantIds ?? []) : (dto.team1UserIds ?? []);
+    const team2Ids = useParticipantIds ? (dto.team2ParticipantIds ?? []) : (dto.team2UserIds ?? []);
+
+    const newIds = [...team1Ids, ...team2Ids];
+    if (newIds.length === 0 || new Set(newIds).size !== newIds.length) {
       throw new BadRequestException("Players in a match must be distinct");
     }
-    if (dto.team1UserIds.length !== dto.team2UserIds.length) {
+    if (team1Ids.length !== team2Ids.length) {
       throw new BadRequestException("Both teams must have the same number of players");
     }
 
     const participants = await this.prisma.roomParticipant.findMany({
-      where: { roomId, userId: { in: newIds } },
+      where: useParticipantIds
+        ? { roomId, id: { in: newIds } }
+        : { roomId, userId: { in: newIds } },
       include: { user: { select: { singlesRating: true, doublesRating: true } } },
     });
     if (participants.length !== newIds.length) {
       throw new BadRequestException("All selected players must be participants in this room");
     }
 
+    const oldParticipantIds = match.players.map((p) => p.participantId);
+    const oldParticipantSet = new Set(oldParticipantIds);
+    for (const p of participants) {
+      if (!oldParticipantSet.has(p.id) && p.queueStatus !== ParticipantQueueStatus.WAITING) {
+        throw new ConflictException("Replacement players must be in WAITING status");
+      }
+    }
+
     const nextType =
-      dto.matchType ?? (dto.team1UserIds.length === 2 ? MatchType.DOUBLES : MatchType.SINGLES);
-    const participantByUserId = new Map(participants.map((p) => [p.userId, p]));
-    const oldIds = match.players.map((p) => p.userId).filter((id): id is string => id !== null);
-    const removedIds = oldIds.filter((id) => !newIds.includes(id));
+      dto.matchType ?? (team1Ids.length === 2 ? MatchType.DOUBLES : MatchType.SINGLES);
+    const participantByKey = new Map(
+      participants.map((p) => [useParticipantIds ? p.id : p.userId!, p]),
+    );
+    const newParticipantIds = participants.map((p) => p.id);
+    const removedParticipantIds = oldParticipantIds.filter((id) => !newParticipantIds.includes(id));
+    const ratingFor = (p: (typeof participants)[number]) =>
+      room?.clubId || !p.user
+        ? p.effectiveRating
+        : nextType === MatchType.DOUBLES
+          ? p.user.doublesRating
+          : p.user.singlesRating;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.matchPlayer.deleteMany({ where: { matchId } });
       await tx.matchPlayer.createMany({
         data: [
-          ...dto.team1UserIds.map((userId) => {
-            const p = participantByUserId.get(userId)!;
+          ...team1Ids.map((key) => {
+            const p = participantByKey.get(key)!;
             return {
               matchId,
-              userId,
+              userId: p.userId,
               participantId: p.id,
-              ratingBefore: room?.clubId
-                ? p.effectiveRating
-                : nextType === MatchType.DOUBLES
-                  ? p.user!.doublesRating
-                  : p.user!.singlesRating,
+              ratingBefore: ratingFor(p),
               team: 1,
             };
           }),
-          ...dto.team2UserIds.map((userId) => {
-            const p = participantByUserId.get(userId)!;
+          ...team2Ids.map((key) => {
+            const p = participantByKey.get(key)!;
             return {
               matchId,
-              userId,
+              userId: p.userId,
               participantId: p.id,
-              ratingBefore: room?.clubId
-                ? p.effectiveRating
-                : nextType === MatchType.DOUBLES
-                  ? p.user!.doublesRating
-                  : p.user!.singlesRating,
+              ratingBefore: ratingFor(p),
               team: 2,
             };
           }),
         ],
       });
 
-      if (removedIds.length > 0) {
+      if (removedParticipantIds.length > 0) {
         await tx.roomParticipant.updateMany({
-          where: { roomId, userId: { in: removedIds } },
+          where: {
+            roomId,
+            id: { in: removedParticipantIds },
+            queueStatus: ParticipantQueueStatus.ON_DECK,
+          },
           data: { queueStatus: ParticipantQueueStatus.WAITING },
         });
       }
 
       await tx.roomParticipant.updateMany({
-        where: { roomId, userId: { in: newIds } },
+        where: { roomId, id: { in: newParticipantIds } },
         data: { queueStatus: ParticipantQueueStatus.ON_DECK },
       });
 
@@ -386,12 +426,16 @@ export class QueueService {
     });
     if (!match) throw new NotFoundException("UP_NEXT match not found");
 
-    const playerIds = match.players.map((p) => p.userId).filter((id): id is string => id !== null);
+    const participantIds = match.players.map((p) => p.participantId);
     await this.prisma.$transaction(async (tx) => {
       await tx.match.delete({ where: { id: matchId } });
-      if (playerIds.length > 0) {
+      if (participantIds.length > 0) {
         await tx.roomParticipant.updateMany({
-          where: { roomId, userId: { in: playerIds } },
+          where: {
+            roomId,
+            id: { in: participantIds },
+            queueStatus: ParticipantQueueStatus.ON_DECK,
+          },
           data: { queueStatus: ParticipantQueueStatus.WAITING },
         });
       }
@@ -439,7 +483,9 @@ export class QueueService {
     const participant = await this.prisma.roomParticipant.findUnique({
       where: { roomId_userId: { roomId, userId: user.id } },
     });
-    if (!participant) throw new ForbiddenException("Not a participant in this room");
+    if (!participant || participant.queueStatus === ParticipantQueueStatus.LEFT) {
+      throw new ForbiddenException("Active room participation is required");
+    }
     return participant;
   }
 

@@ -1,13 +1,18 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify";
+import { MatchFormat } from "@prisma/client";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { SupabaseJwtGuard } from "../src/auth/supabase-jwt.guard";
+import { StatsService } from "../src/stats/stats.service";
 
 describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
   let app: NestFastifyApplication;
   let prisma: PrismaService;
+  let statsService: StatsService;
   let winnerSub: string;
+  let loserSub: string;
+  let activeSub: string;
   let winnerId: string;
   let loserId: string;
   let roomId: string;
@@ -23,7 +28,7 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
           switchToHttp: () => { getRequest: () => Record<string, unknown> };
         }) => {
           const req = ctx.switchToHttp().getRequest();
-          req.authUser = { supabaseAuthId: winnerSub };
+          req.authUser = { supabaseAuthId: activeSub };
           return true;
         },
       })
@@ -34,6 +39,7 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
     await app.getHttpAdapter().getInstance().ready();
 
     prisma = app.get(PrismaService);
+    statsService = app.get(StatsService);
 
     const winner = await prisma.user.create({
       data: {
@@ -54,6 +60,8 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
     winnerId = winner.id;
     loserId = loser.id;
     winnerSub = winner.supabaseAuthId!;
+    loserSub = loser.supabaseAuthId!;
+    activeSub = winnerSub;
 
     const room = await prisma.room.create({
       data: {
@@ -112,11 +120,13 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
       expect(res.statusCode).toBe(201);
     }
 
+    activeSub = loserSub;
     const confirmRes = await app.inject({
       method: "POST",
       url: `/matches/${matchId}/confirm`,
     });
     expect(confirmRes.statusCode).toBe(201);
+    activeSub = winnerSub;
 
     const updatedWinner = await prisma.user.findUnique({ where: { id: winnerId } });
     const updatedLoser = await prisma.user.findUnique({ where: { id: loserId } });
@@ -154,5 +164,84 @@ describe("Stats, Leaderboards & HeadToHead (e2e)", () => {
         losses: 0,
       }),
     ]);
+  });
+
+  it("excludes Walk-in Guest matches in ranked rooms from Global Elo and Weekly Leaderboard", async () => {
+    const guestUserAuth = `e2e-guest-iso-human-${Date.now()}`;
+    const human = await prisma.user.create({
+      data: {
+        supabaseAuthId: guestUserAuth,
+        username: guestUserAuth,
+        displayName: "Beginner Human",
+        skillTier: "BEGINNER",
+        singlesRating: 1000,
+        doublesRating: 1000,
+      },
+    });
+    const room = await prisma.room.create({
+      data: {
+        code: `ISO${Date.now().toString().slice(-3)}`,
+        name: "Ranked Guest Isolation Room",
+        hostUserId: human.id,
+        isRanked: true,
+        preferredType: "SINGLES",
+      },
+    });
+    const humanP = await prisma.roomParticipant.create({
+      data: { roomId: room.id, userId: human.id, role: "HOST_QM", effectiveRating: 1000 },
+    });
+    const guestP = await prisma.roomParticipant.create({
+      data: { roomId: room.id, guestName: "Fake Pro", effectiveRating: 1700 },
+    });
+    const match = await prisma.match.create({
+      data: {
+        roomId: room.id,
+        matchType: "SINGLES",
+        format: MatchFormat.BWF_BEST_OF_3,
+        status: "LIVE",
+        umpireUserId: human.id,
+        players: {
+          create: [
+            { participantId: humanP.id, userId: human.id, team: 1, ratingBefore: 1000 },
+            { participantId: guestP.id, userId: null, team: 2, ratingBefore: 1700 },
+          ],
+        },
+      },
+    });
+    const matchPlayers = await prisma.matchPlayer.findMany({ where: { matchId: match.id } });
+
+    await statsService.recordCompletedMatch(prisma, {
+      id: match.id,
+      roomId: room.id,
+      clubId: null,
+      isRanked: true,
+      matchType: "SINGLES",
+      winningTeam: 1,
+      players: matchPlayers,
+    });
+    await statsService.updateLeaderboards({
+      id: match.id,
+      roomId: room.id,
+      clubId: null,
+      isRanked: true,
+      matchType: "SINGLES",
+      winningTeam: 1,
+      players: matchPlayers,
+    });
+
+    const unchangedHuman = await prisma.user.findUniqueOrThrow({ where: { id: human.id } });
+    expect(unchangedHuman.singlesRating).toBe(1000);
+
+    const weeklyLb = await app.inject({
+      method: "GET",
+      url: "/stats/leaderboards/weekly",
+    });
+    expect(weeklyLb.statusCode).toBe(200);
+    expect(weeklyLb.json().some((e: { userId: string }) => e.userId === human.id)).toBe(false);
+
+    await prisma.matchPlayer.deleteMany({ where: { matchId: match.id } });
+    await prisma.match.delete({ where: { id: match.id } });
+    await prisma.room.delete({ where: { id: room.id } });
+    await prisma.user.delete({ where: { id: human.id } });
   });
 });

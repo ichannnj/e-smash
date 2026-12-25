@@ -1,7 +1,14 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import {
+  benchToggleSchema,
+  generateUpNextSchema,
+  manualUpNextSchema,
+  overrideUpNextSchema,
+} from "@esmash/shared";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/supabase-jwt.guard";
 import { SupabaseJwtGuard } from "../auth/supabase-jwt.guard";
+import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { BenchToggleDto, GenerateUpNextDto, OverrideUpNextDto } from "./dto/queue.dto";
 import { QueueService } from "./queue.service";
 
@@ -20,7 +27,7 @@ export class QueueController {
     @Param("roomId") roomId: string,
     @Param("userId") targetUserId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: BenchToggleDto,
+    @Body(new ZodValidationPipe(benchToggleSchema)) dto: BenchToggleDto,
   ) {
     return this.queueService.toggleBench(roomId, targetUserId, user.supabaseAuthId, dto.status);
   }
@@ -29,7 +36,7 @@ export class QueueController {
   generateUpNext(
     @Param("roomId") roomId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: GenerateUpNextDto,
+    @Body(new ZodValidationPipe(generateUpNextSchema, true)) dto: GenerateUpNextDto,
   ) {
     return this.queueService.generateUpNext(roomId, user.supabaseAuthId, dto.matchType);
   }
@@ -38,7 +45,7 @@ export class QueueController {
   manualUpNext(
     @Param("roomId") roomId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body()
+    @Body(new ZodValidationPipe(manualUpNextSchema))
     body: {
       matchType: "SINGLES" | "DOUBLES";
       team1ParticipantIds: string[];
@@ -53,7 +60,7 @@ export class QueueController {
     @Param("roomId") roomId: string,
     @Param("matchId") matchId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() dto: OverrideUpNextDto,
+    @Body(new ZodValidationPipe(overrideUpNextSchema)) dto: OverrideUpNextDto,
   ) {
     return this.queueService.overrideUpNext(roomId, matchId, user.supabaseAuthId, dto);
   }

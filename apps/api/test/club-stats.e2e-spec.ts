@@ -75,7 +75,7 @@ describe("Club stats, ratings & scoped HeadToHead (e2e)", () => {
     const confirmRes = await app.inject({
       method: "POST",
       url: `/matches/${matchId}/confirm`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      headers: { authorization: `Bearer ${memberToken}` },
     });
     expect(confirmRes.statusCode).toBe(201);
   }

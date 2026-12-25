@@ -1,4 +1,5 @@
 import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, getSafeContentBounds } from "./presets";
+import { getAppHostLabel } from "../env";
 import { generateQrMatrix } from "./qrMatrix";
 import type { ShareCardPreset, ShareCardViewModel } from "./types";
 
@@ -221,7 +222,7 @@ export function drawCardFooter(
     drawQrCode(ctx, viewModel.qrUrl, contentX, footerY, qrSize, colors.qrBg, colors.qrFg);
     ctx.fillStyle = colors.ink;
     ctx.font = "800 32px system-ui, -apple-system, sans-serif";
-    ctx.fillText("esmash.app", contentX + qrSize + 32, footerY + 36);
+    ctx.fillText(getAppHostLabel(), contentX + qrSize + 32, footerY + 36);
     ctx.fillStyle = colors.subtle;
     ctx.font = "600 26px system-ui, -apple-system, sans-serif";
     ctx.fillText("Scan to join the court", contentX + qrSize + 32, footerY + 86);

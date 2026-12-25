@@ -64,15 +64,38 @@ jest.mock("react-native-reanimated", () => ({
       React.createElement("div", { "data-animated": "true" }, children),
     createAnimatedComponent: (comp: unknown) => comp,
   },
-  Easing: { inOut: () => ({}), ease: {} },
+  Easing: { inOut: () => ({}), ease: {}, bezier: () => ({}), linear: {} },
+  Extrapolation: { CLAMP: "clamp" },
+  interpolate: (v: number) => v,
+  runOnJS: (fn: (...args: unknown[]) => void) => fn,
   cancelAnimation: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: (initial: number) => ({ value: initial }),
   useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
   withRepeat: jest.fn((v: unknown) => v),
   withSequence: jest.fn((v: unknown) => v),
+  withSpring: jest.fn((v: unknown) => v),
   withTiming: jest.fn((v: unknown) => v),
 }));
+
+jest.mock("react-native-gesture-handler", () => {
+  const createPan = () => {
+    const chain = {
+      enabled: () => chain,
+      activeOffsetY: () => chain,
+      onUpdate: () => chain,
+      onEnd: () => chain,
+      onFinalize: () => chain,
+    };
+    return chain;
+  };
+  return {
+    Gesture: { Pan: createPan },
+    GestureDetector: ({ children }: { children?: React.ReactNode }) => children ?? null,
+    GestureHandlerRootView: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement("div", { "data-gesture-root": "true" }, children),
+  };
+});
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: mockBottomInset, left: 0 }),
@@ -95,6 +118,10 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../lib/haptics", () => ({
+  hapticImpact: jest.fn(),
+  hapticMediumImpact: jest.fn(),
+  hapticSelection: jest.fn(),
+  hapticSuccess: jest.fn(),
   hapticWarning: jest.fn(),
 }));
 

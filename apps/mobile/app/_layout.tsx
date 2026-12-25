@@ -5,6 +5,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { Platform, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { attachAppStateAutoRefresh } from "../src/auth/session";
 import { AlertAndSocketHost } from "../src/components/alerts/AlertAndSocketHost";
 import { AlertOverlayHost } from "../src/components/alerts/AlertOverlayHost";
@@ -39,22 +40,24 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <View className="flex-1 bg-court-bg" onLayout={handleRootLayout}>
-        <StatusBar style={colors.isDark ? "light" : "dark"} />
-        {status === "initializing" ? (
-          <AuthLoadingScreen />
-        ) : (
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          />
-        )}
-        <AlertAndSocketHost />
-        <AlertOverlayHost />
-      </View>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <View className="flex-1 bg-court-bg" onLayout={handleRootLayout}>
+          <StatusBar style={colors.isDark ? "light" : "dark"} />
+          {status === "initializing" ? (
+            <AuthLoadingScreen />
+          ) : (
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.bg },
+              }}
+            />
+          )}
+          <AlertAndSocketHost />
+          <AlertOverlayHost />
+        </View>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -15,7 +15,7 @@ const profile: UserProfile = {
   doublesRd: 350,
 };
 
-const session = { accessToken: "token-1", identity: { displayName: "Alex" } };
+const session = { accessToken: "token-1", identity: { id: "supa-1", displayName: "Alex" } };
 
 function makeDeps(overrides: Partial<AuthDeps> = {}) {
   const deps: AuthDeps = {
@@ -131,5 +131,36 @@ describe("createAuthStore", () => {
 
     expect(store.getState().status).toBe("ready");
     expect(deps.getMe).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears stale user and re-resolves when auth identity changes while status is ready", async () => {
+    const otherProfile: UserProfile = {
+      ...profile,
+      id: "user-2",
+      supabaseAuthId: "supa-2",
+      username: "bob",
+      displayName: "Bob",
+    };
+    const getMe = jest.fn().mockResolvedValueOnce(profile).mockResolvedValueOnce(otherProfile);
+    const deps = makeDeps({ getMe });
+    const store = createAuthStore(deps);
+    await store.getState().initialize();
+    expect(store.getState().user?.id).toBe("user-1");
+
+    const listener = (deps.subscribeSession as jest.Mock).mock.calls[0]?.[0] as (
+      event: string,
+      next: { accessToken: string; identity: { id: string; displayName: string } } | null,
+    ) => void;
+
+    listener("SIGNED_IN", {
+      accessToken: "token-2",
+      identity: { id: "supa-2", displayName: "Bob" },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(deps.getMe).toHaveBeenCalledTimes(2);
+    expect(store.getState().user?.id).toBe("user-2");
+    expect(store.getState().accessToken).toBe("token-2");
   });
 });

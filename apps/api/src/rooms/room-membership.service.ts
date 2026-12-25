@@ -56,6 +56,11 @@ export class RoomMembershipService {
           throw new ForbiddenException("This room belongs to a private club");
         }
       }
+      if (room.visibility === RoomVisibility.PRIVATE) {
+        if (!member || member.status !== ClubMemberStatus.ACTIVE) {
+          throw new ForbiddenException("This private club room requires active club membership");
+        }
+      }
       if (member?.status === ClubMemberStatus.ACTIVE) {
         clubRatings = member;
       }
@@ -218,7 +223,10 @@ export class RoomMembershipService {
 
       await tx.roomParticipant.update({
         where: { id: participant.id },
-        data: { queueStatus: ParticipantQueueStatus.LEFT },
+        data: {
+          queueStatus: ParticipantQueueStatus.LEFT,
+          ...(participant.role === ParticipantRole.CO_QM ? { role: ParticipantRole.PLAYER } : {}),
+        },
       });
     });
 

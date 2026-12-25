@@ -278,7 +278,7 @@ describe("Match alerts (e2e)", () => {
       expect.objectContaining({ matchId: match.id, status: "PENDING_CONFIRM" }),
     );
 
-    activeUserId = playerA.supabaseAuthId!;
+    activeUserId = playerB.supabaseAuthId!;
     (gateway.emitToUser as jest.Mock).mockClear();
     const confirmRes = await app.inject({
       method: "POST",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,20 +10,15 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { UserIdentity } from "@supabase/supabase-js";
 import { validatePassword } from "@esmash/shared";
 import {
-  getUserIdentities,
-  linkGoogleIdentity,
   requestReauthentication,
   signOutScope,
-  unlinkUserIdentity,
   updateUserEmail,
   updateUserPassword,
 } from "../../src/auth/session";
 import { AuthGate } from "../../src/components/AuthGate";
 import { DangerZoneSection } from "../../src/components/account/DangerZoneSection";
-import { LinkedIdentitiesSection } from "../../src/components/account/LinkedIdentitiesSection";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
@@ -37,7 +32,6 @@ function SecurityContent() {
   const colors = useThemeColors();
   const signOut = useAuthStore((s) => s.signOut);
 
-  const [identities, setIdentities] = useState<UserIdentity[]>([]);
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [nonce, setNonce] = useState("");
@@ -48,19 +42,6 @@ function SecurityContent() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const anyPending = pending.size > 0;
-
-  const loadIdentities = async () => {
-    try {
-      const list = await getUserIdentities();
-      setIdentities(list);
-    } catch {
-      // Ignore if session is dev-token without Supabase identities
-    }
-  };
-
-  useEffect(() => {
-    void loadIdentities();
-  }, []);
 
   const clearFeedback = () => {
     setError(null);
@@ -121,36 +102,6 @@ function SecurityContent() {
         setInfo(
           "Confirmation links sent to both your current and new email addresses. Confirm both to complete the change.",
         );
-      } catch (err) {
-        setError(mapSupabaseAuthError(err).message);
-      }
-    });
-  };
-
-  const handleLinkGoogle = async () => {
-    clearFeedback();
-    await run("link-google", async () => {
-      try {
-        await linkGoogleIdentity();
-        await loadIdentities();
-        setInfo("Google account linked.");
-      } catch (err) {
-        setError(mapSupabaseAuthError(err).message);
-      }
-    });
-  };
-
-  const handleUnlink = async (identity: UserIdentity) => {
-    clearFeedback();
-    if (identities.length <= 1) {
-      setError("You cannot unlink your only sign-in method.");
-      return;
-    }
-    await run(`unlink:${identity.id}`, async () => {
-      try {
-        await unlinkUserIdentity(identity);
-        await loadIdentities();
-        setInfo(`Unlinked ${identity.provider}.`);
       } catch (err) {
         setError(mapSupabaseAuthError(err).message);
       }
@@ -308,15 +259,6 @@ function SecurityContent() {
               Send Email Change
             </AppButton>
           </View>
-
-          {/* Linked Providers */}
-          <LinkedIdentitiesSection
-            identities={identities}
-            anyPending={anyPending}
-            isPending={isPending}
-            onLinkGoogle={() => void handleLinkGoogle()}
-            onUnlink={(identity) => void handleUnlink(identity)}
-          />
 
           {/* Sessions */}
           <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">

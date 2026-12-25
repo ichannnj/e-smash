@@ -421,4 +421,133 @@ describe("Rooms (e2e)", () => {
     await prisma.match.deleteMany({ where: { roomId: room.id } });
     await prisma.room.delete({ where: { id: room.id } });
   });
+
+  it("revokes CO_QM permissions on leaveRoom, demotes on rejoin, and validates/rate-limits /rooms/join", async () => {
+    const hostToken = signTestJwt(hostAuthId, jwtSecret);
+    const coQmAuthId = `e2e-coqm-${Date.now()}`;
+    const coQmUser = await prisma.user.create({
+      data: {
+        supabaseAuthId: coQmAuthId,
+        username: coQmAuthId,
+        displayName: "E2E Ex-CO_QM",
+      },
+    });
+    const coQmToken = signTestJwt(coQmAuthId, jwtSecret);
+    const coQmUserId = coQmUser.id;
+
+    // Malformed /rooms/join payloads return 400 Bad Request
+    for (const badPayload of [{}, { code: "SMASH7" }, { joinCode: 123 }]) {
+      const badRes = await app.inject({
+        method: "POST",
+        url: "/rooms/join",
+        headers: { authorization: `Bearer ${coQmToken}` },
+        payload: badPayload,
+      });
+      expect(badRes.statusCode).toBe(400);
+    }
+
+    const createRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { name: "Ex-CO_QM Room" },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const room = createRes.json();
+
+    const joinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${coQmToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(joinRes.statusCode).toBe(201);
+    const coQmParticipant = joinRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === coQmUserId);
+
+    // Promote to CO_QM, then leaveRoom
+    const promoteRes = await app.inject({
+      method: "PATCH",
+      url: `/rooms/${room.id}/participants/${coQmParticipant.id}/role`,
+      headers: { authorization: `Bearer ${hostToken}` },
+      payload: { role: "CO_QM" },
+    });
+    expect(promoteRes.statusCode).toBe(200);
+
+    const leaveRes = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/leave`,
+      headers: { authorization: `Bearer ${coQmToken}` },
+    });
+    expect(leaveRes.statusCode).toBe(201);
+
+    // Ex-CO_QM receives 403 on QM and participant endpoints
+    const addCourtAfterLeave = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/courts`,
+      headers: { authorization: `Bearer ${coQmToken}` },
+      payload: { label: "Rogue Court" },
+    });
+    expect(addCourtAfterLeave.statusCode).toBe(403);
+
+    const addGuestAfterLeave = await app.inject({
+      method: "POST",
+      url: `/rooms/${room.id}/guests`,
+      headers: { authorization: `Bearer ${coQmToken}` },
+      payload: { guestName: "Rogue Guest" },
+    });
+    expect(addGuestAfterLeave.statusCode).toBe(403);
+
+    const updateAfterLeave = await app.inject({
+      method: "PATCH",
+      url: `/rooms/${room.id}`,
+      headers: { authorization: `Bearer ${coQmToken}` },
+      payload: { name: "Hijacked" },
+    });
+    expect(updateAfterLeave.statusCode).toBe(403);
+
+    const queueAfterLeave = await app.inject({
+      method: "GET",
+      url: `/rooms/${room.id}/queue`,
+      headers: { authorization: `Bearer ${coQmToken}` },
+    });
+    expect(queueAfterLeave.statusCode).toBe(403);
+
+    // Rejoining restores PLAYER role (not CO_QM)
+    const rejoinRes = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${coQmToken}` },
+      payload: { joinCode: room.code },
+    });
+    expect(rejoinRes.statusCode).toBe(201);
+    const rejoined = rejoinRes
+      .json()
+      .participants.find((p: { user: { id: string } }) => p.user.id === coQmUserId);
+    expect(rejoined.role).toBe("PLAYER");
+
+    // Rate limit on POST /rooms/join (10/60s -> 11th returns 429 with Retry-After)
+    const rateUserToken = signTestJwt(`rate-limit-${Date.now()}`, jwtSecret);
+    let lastStatus = 0;
+    let retryAfter: string | undefined;
+    for (let i = 0; i < 12; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/rooms/join",
+        headers: { authorization: `Bearer ${rateUserToken}` },
+        payload: { joinCode: "NOPE00" },
+      });
+      lastStatus = res.statusCode;
+      if (res.statusCode === 429) {
+        retryAfter = res.headers["retry-after"] as string | undefined;
+        break;
+      }
+    }
+    expect(lastStatus).toBe(429);
+    expect(Number(retryAfter)).toBeGreaterThan(0);
+
+    await prisma.room.delete({ where: { id: room.id } });
+    await prisma.user.delete({ where: { id: coQmUserId } });
+  });
 });

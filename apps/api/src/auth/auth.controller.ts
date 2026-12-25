@@ -1,10 +1,15 @@
 import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from "@nestjs/common";
 import {
   UpdateProfileInput,
+  claimGuestSchema,
+  onboardUserSchema,
+  updateProfileSchema,
   type RegisterPushTokenInput,
   type UnregisterPushTokenInput,
 } from "@esmash/shared";
+import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { PushTokensService } from "../notifications/push-tokens.service";
+import { RateLimit, RedisRateLimitGuard } from "../redis/rate-limit.guard";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AuthService, DevTokenDto, OnboardUserDto } from "./auth.service";
 import { CurrentAuthUser } from "./current-user.decorator";
@@ -31,7 +36,10 @@ export class AuthController {
 
   @UseGuards(SupabaseJwtGuard)
   @Patch("me")
-  updateMe(@CurrentAuthUser() authUser: AuthUser, @Body() dto: UpdateProfileInput) {
+  updateMe(
+    @CurrentAuthUser() authUser: AuthUser,
+    @Body(new ZodValidationPipe(updateProfileSchema)) dto: UpdateProfileInput,
+  ) {
     return this.authService.updateProfile(authUser.supabaseAuthId, dto, authUser.email);
   }
 
@@ -43,13 +51,20 @@ export class AuthController {
 
   @UseGuards(SupabaseJwtGuard)
   @Post("onboarding")
-  onboard(@CurrentAuthUser() authUser: AuthUser, @Body() dto: OnboardUserDto) {
+  onboard(
+    @CurrentAuthUser() authUser: AuthUser,
+    @Body(new ZodValidationPipe(onboardUserSchema)) dto: OnboardUserDto,
+  ) {
     return this.authService.onboardUser(authUser.supabaseAuthId, dto);
   }
 
-  @UseGuards(SupabaseJwtGuard)
+  @UseGuards(SupabaseJwtGuard, RedisRateLimitGuard)
+  @RateLimit({ keyPrefix: "auth:claim-guest", limit: 5, windowSeconds: 60 })
   @Post("claim-guest")
-  claimGuest(@CurrentAuthUser() authUser: AuthUser, @Body() body: { guestClaimCode: string }) {
+  claimGuest(
+    @CurrentAuthUser() authUser: AuthUser,
+    @Body(new ZodValidationPipe(claimGuestSchema)) body: { guestClaimCode: string },
+  ) {
     return this.authService.claimGuest(authUser.supabaseAuthId, body.guestClaimCode);
   }
 

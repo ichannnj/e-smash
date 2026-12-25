@@ -12,11 +12,16 @@ describe("parseAuthCallbackUrl", () => {
     expect(params).toMatchObject({ tokenHash: "hash-1", type: "email" });
   });
 
-  it("parses implicit hash sessions", () => {
-    const params = parseAuthCallbackUrl(
+  it("rejects implicit hash or query access_token callbacks", () => {
+    const hashParams = parseAuthCallbackUrl(
       "https://e-smash.onrender.com/auth/callback#access_token=access&refresh_token=refresh",
     );
-    expect(params).toMatchObject({ accessToken: "access", refreshToken: "refresh" });
+    expect(hashParams.error).toContain("Implicit token callbacks are not supported");
+
+    const queryParams = parseAuthCallbackUrl(
+      "https://e-smash.onrender.com/auth/callback?access_token=access",
+    );
+    expect(queryParams.error).toContain("Implicit token callbacks are not supported");
   });
 
   it("surfaces provider errors", () => {
