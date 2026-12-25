@@ -1,3 +1,65 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  /* Crisp Court Chalk (Light) */
+  --court-bg: 244 248 246;
+  --court-surface: 255 255 255;
+  --court-surface-pressed: 234 242 238;
+  --court-surface-green: 236 253 245;
+  --court-surface-accent: 236 252 203;
+  --court-surface-info: 224 242 254;
+  --court-border: 210 223 218;
+  --court-border-green: 167 243 208;
+  --court-ink: 11 29 23;
+  --court-muted: 68 94 86;
+  --court-subtle: 93 117 109;
+  --court-primary: 4 120 87;
+  --court-primary-pressed: 6 95 70;
+  --court-on-primary: 255 255 255;
+  --court-accent: 77 124 15;
+  --court-cta: 214 59 22;
+  --court-cta-pressed: 184 48 16;
+  --court-on-cta: 255 255 255;
+  --court-info: 3 105 161;
+  --court-warning: 180 83 9;
+  --court-warning-surface: 255 251 235;
+  --court-warning-border: 252 211 77;
+  --court-danger: 220 38 38;
+  --court-danger-surface: 255 245 245;
+  --court-danger-border: 252 165 165;
+  --court-violet: 124 58 237;
+  --court-gold: 180 83 9;
+}
+
+.dark {
+  /* Deep Court Night (Dark) */
+  --court-bg: 8 14 18;
+  --court-surface: 16 26 32;
+  --court-surface-pressed: 22 36 44;
+  --court-surface-green: 11 34 27;
+  --court-surface-accent: 36 59 27;
+  --court-surface-info: 14 36 57;
+  --court-border: 30 48 56;
+  --court-border-green: 22 68 56;
+  --court-ink: 244 250 247;
+  --court-muted: 149 172 166;
+  --court-subtle: 126 151 144;
+  --court-primary: 16 185 129;
+  --court-primary-pressed: 5 150 105;
+  --court-on-primary: 4 18 13;
+  --court-accent: 163 230 53;
+  --court-cta: 255 99 56;
+  --court-cta-pressed: 232 80 40;
+  --court-on-cta: 20 6 3;
+  --court-info: 56 189 248;
+  --court-warning: 245 158 11;
+  --court-warning-surface: 41 31 14;
+  --court-warning-border: 107 78 22;
+  --court-danger: 248 113 113;
+  --court-danger-surface: 42 18 25;
+  --court-danger-border: 107 33 51;
+  --court-violet: 139 92 246;
+  --court-gold: 234 179 8;
+}

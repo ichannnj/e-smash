@@ -1,9 +1,10 @@
 import { Pressable, Text, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
-import { Home, Swords, Trophy, User } from "lucide-react-native";
+import { Home, Moon, Sun, Swords, Trophy, User } from "lucide-react-native";
 import { ShuttlecockLogo } from "./LoginArtwork";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 import { useAuthStore } from "../stores/authStore";
+import { useThemeStore } from "../stores/themeStore";
 
 const NAV_ITEMS = [
   { href: "/(tabs)", match: ["/", "/(tabs)"], label: "Home", Icon: Home },
@@ -21,6 +22,8 @@ export function DesktopNavBar() {
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const colors = useThemeColors();
+  const toggleLightDark = useThemeStore((s) => s.toggleLightDark);
 
   return (
     <View className="border-b border-court-border/80 bg-court-surface px-6 py-3">
@@ -32,7 +35,7 @@ export function DesktopNavBar() {
           className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 active:opacity-80"
         >
           <ShuttlecockLogo size={26} />
-          <Text className="text-lg font-black tracking-tight text-white">ESmash</Text>
+          <Text className="text-lg font-black tracking-tight text-court-ink">ESmash</Text>
         </Pressable>
 
         <View className="flex-row items-center gap-1.5">
@@ -50,10 +53,10 @@ export function DesktopNavBar() {
                     : "hover:bg-court-border/60"
                 }`}
               >
-                <Icon size={16} color={active ? courtColors.primary : courtColors.muted} />
+                <Icon size={16} color={active ? colors.primary : colors.muted} />
                 <Text
                   className={`text-sm font-semibold ${
-                    active ? "text-court-primary" : "text-white"
+                    active ? "text-court-primary" : "text-court-ink"
                   }`}
                 >
                   {label}
@@ -63,21 +66,36 @@ export function DesktopNavBar() {
           })}
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open profile for ${user?.displayName ?? "Player"}`}
-          onPress={() => router.replace("/(tabs)/profile")}
-          className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 rounded-xl border border-court-border bg-court-surface px-3 py-1.5 active:opacity-80"
-        >
-          <Text className="text-xs font-bold text-white">
-            {user?.displayName?.split(" ")[0] ?? "Player"}
-          </Text>
-          <View className="rounded-md bg-court-accent/15 px-2 py-0.5">
-            <Text className="text-[11px] font-bold text-court-accent">
-              {user?.doublesRating ?? 1200} ELO
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={colors.isDark ? "Switch to Light theme" : "Switch to Dark theme"}
+            onPress={() => void toggleLightDark(colors.resolvedTheme)}
+            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-surface px-2.5 active:bg-court-surface-pressed"
+          >
+            {colors.isDark ? (
+              <Sun size={18} color={colors.accent} />
+            ) : (
+              <Moon size={18} color={colors.primary} />
+            )}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open profile for ${user?.displayName ?? "Player"}`}
+            onPress={() => router.replace("/(tabs)/profile")}
+            className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 rounded-xl border border-court-border bg-court-surface px-3 py-1.5 active:opacity-80"
+          >
+            <Text className="text-xs font-bold text-court-ink">
+              {user?.displayName?.split(" ")[0] ?? "Player"}
             </Text>
-          </View>
-        </Pressable>
+            <View className="rounded-md bg-court-surface-accent px-2 py-0.5">
+              <Text className="text-[11px] font-bold text-court-accent">
+                {user?.doublesRating ?? 1200} ELO
+              </Text>
+            </View>
+          </Pressable>
+        </View>
       </View>
     </View>
   );

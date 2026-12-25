@@ -3,10 +3,11 @@ import { Tabs } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
 import { AuthGate } from "../../src/components/AuthGate";
 import { DesktopNavBar } from "../../src/components/DesktopNavBar";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
+  const colors = useThemeColors();
   const isDesktop = width >= 768;
 
   return (
@@ -19,14 +20,14 @@ export default function TabsLayout() {
             tabBarStyle: isDesktop
               ? { display: "none" }
               : {
-                  backgroundColor: courtColors.surface,
-                  borderTopColor: courtColors.border,
+                  backgroundColor: colors.surface,
+                  borderTopColor: colors.border,
                   height: 66,
                   paddingBottom: 8,
                   paddingTop: 6,
                 },
-            tabBarActiveTintColor: courtColors.accent,
-            tabBarInactiveTintColor: courtColors.muted,
+            tabBarActiveTintColor: colors.accent,
+            tabBarInactiveTintColor: colors.muted,
           }}
         >
           <Tabs.Screen

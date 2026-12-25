@@ -1,9 +1,17 @@
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { PressableCard } from "../../src/components/ui/PressableCard";
 import { usePendingAction } from "../../src/lib/actionLock";
+import type { ThemePreference } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
+import { useThemeStore } from "../../src/stores/themeStore";
+
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
 
 const PRESET_COLORS: Record<string, string> = {
   "preset:shuttle-emerald": "bg-court-primary",
@@ -17,6 +25,8 @@ const PRESET_COLORS: Record<string, string> = {
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut } = useAuthStore();
+  const preference = useThemeStore((s) => s.preference);
+  const setPreference = useThemeStore((s) => s.setPreference);
   const { isPending, run } = usePendingAction();
 
   const handleSignOut = async () => {
@@ -50,7 +60,10 @@ export default function ProfileScreen() {
               <Text className="text-lg font-extrabold text-court-on-primary">{initials}</Text>
             </View>
             <View className="flex-1">
-              <Text accessibilityRole="header" className="text-xl font-bold text-white md:text-2xl">
+              <Text
+                accessibilityRole="header"
+                className="text-xl font-bold text-court-ink md:text-2xl"
+              >
                 {user?.displayName ?? "Player"}
               </Text>
               <Text className="text-sm text-court-muted">@{user?.username}</Text>
@@ -81,6 +94,44 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <View className="rounded-2xl border border-court-border bg-court-surface p-4 md:p-5">
+          <Text className="text-sm font-semibold text-court-ink">Appearance</Text>
+          <Text className="mt-0.5 text-xs text-court-muted">
+            Switch between System, Crisp Court Chalk (Light), and Deep Court Night (Dark)
+          </Text>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Appearance theme"
+            className="mt-3 flex-row gap-2 rounded-xl bg-court-bg p-1"
+          >
+            {APPEARANCE_OPTIONS.map((option) => {
+              const selected = preference === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${option.label} appearance`}
+                  onPress={() => void setPreference(option.value)}
+                  className={`min-h-[44px] flex-1 items-center justify-center rounded-lg px-3 py-2 active:opacity-80 ${
+                    selected
+                      ? "border border-court-border-green bg-court-surface-green"
+                      : "bg-transparent"
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-bold ${
+                      selected ? "text-court-primary" : "text-court-muted"
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         <View className="gap-3">
           <PressableCard
             accessibilityLabel="Edit Profile"
@@ -89,7 +140,7 @@ export default function ProfileScreen() {
             className="rounded-xl border border-court-border bg-court-surface"
           >
             <View className="px-4 py-3.5">
-              <Text className="text-sm font-semibold text-white">Edit Profile</Text>
+              <Text className="text-sm font-semibold text-court-ink">Edit Profile</Text>
               <Text className="mt-0.5 text-xs text-court-muted">
                 Update display name, @username, and avatar
               </Text>
@@ -103,7 +154,7 @@ export default function ProfileScreen() {
             className="rounded-xl border border-court-border bg-court-surface"
           >
             <View className="px-4 py-3.5">
-              <Text className="text-sm font-semibold text-white">Account & Security</Text>
+              <Text className="text-sm font-semibold text-court-ink">Account & Security</Text>
               <Text className="mt-0.5 text-xs text-court-muted">
                 Password, email, linked providers, sessions, and account deletion
               </Text>

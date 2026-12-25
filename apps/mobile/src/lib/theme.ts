@@ -1,31 +1,54 @@
+import { useMemo } from "react";
+import { useColorScheme } from "react-native";
+import {
+  DARK_THEME_COLORS,
+  getThemeColors,
+  resolveThemePreference,
+  type CourtThemeColors,
+  type ResolvedTheme,
+} from "./themePalettes";
+import { useThemeStore } from "../stores/themeStore";
+
+export {
+  DARK_THEME_COLORS,
+  LIGHT_THEME_COLORS,
+  getThemeColors,
+  isThemePreference,
+  resolveThemePreference,
+  type CourtThemeColors,
+  type ResolvedTheme,
+  type ThemePreference,
+} from "./themePalettes";
+
 /**
- * JS-side mirror of the `court.*` tokens in tailwind.config.js.
- * Use for imperative props that cannot consume NativeWind class names
- * (ActivityIndicator, RefreshControl, Switch, Modal contentStyle, etc.).
+ * Legacy static dark palette mirror kept temporarily during the expand phase
+ * so unmigrated screens continue compiling green until migrated to `useThemeColors()`.
  */
-export const courtColors = {
-  bg: "#080C16",
-  surface: "#0F1623",
-  surfacePressed: "#131D2E",
-  surfaceGreen: "#0B221B",
-  surfaceAccent: "#243B1B",
-  surfaceInfo: "#0E2439",
-  violet: "#8B5CF6",
-  gold: "#EAB308",
-  border: "#1E293B",
-  borderGreen: "#164438",
-  primary: "#10B981",
-  primaryPressed: "#059669",
-  accent: "#A3E635",
-  info: "#38BDF8",
-  muted: "#8E9BB0",
-  subtle: "#64748B",
-  warning: "#F59E0B",
-  warningSurface: "#291F0E",
-  warningBorder: "#6B4E16",
-  danger: "#F87171",
-  dangerSurface: "#2A1219",
-  dangerBorder: "#6B2133",
-  onPrimary: "#04120D",
-  white: "#F8FAFC",
-} as const;
+export const courtColors = DARK_THEME_COLORS;
+
+export interface ReactiveThemeColors extends CourtThemeColors {
+  resolvedTheme: ResolvedTheme;
+  isDark: boolean;
+}
+
+const useSafeSystemColorScheme: () => "light" | "dark" | null | undefined =
+  typeof useColorScheme === "function" ? useColorScheme : () => null;
+
+/**
+ * Reactive JS-side theme tokens synced with NativeWind's active color scheme
+ * and persisted user appearance preference (`system` | `light` | `dark`).
+ * Use for imperative native props (StatusBar, RefreshControl, Switch, icons, SVGs, nav chrome).
+ */
+export function useThemeColors(): ReactiveThemeColors {
+  const systemScheme = useSafeSystemColorScheme();
+  const preference = useThemeStore((s) => s.preference);
+
+  return useMemo(() => {
+    const resolvedTheme = resolveThemePreference(preference, systemScheme);
+    return {
+      ...getThemeColors(resolvedTheme),
+      resolvedTheme,
+      isDark: resolvedTheme === "dark",
+    };
+  }, [preference, systemScheme]);
+}
