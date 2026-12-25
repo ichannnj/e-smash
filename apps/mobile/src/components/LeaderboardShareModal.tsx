@@ -112,6 +112,7 @@ export function LeaderboardShareModal({
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
+      busy={isPending("share")}
       eyebrow="ESmash Ranking"
       closeLabel="Close ranking share"
     >

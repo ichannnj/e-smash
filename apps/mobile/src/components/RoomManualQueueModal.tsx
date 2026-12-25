@@ -63,7 +63,7 @@ export function RoomManualQueueModal({
   };
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title="Manual Queue">
+    <BottomSheetModal visible={visible} onClose={onClose} busy={busy} title="Manual Queue">
       <View className="flex-row gap-2">
         {(["DOUBLES", "SINGLES"] as const).map((mode) => {
           const active = matchType === mode;

@@ -84,6 +84,7 @@ export function CourtCallModal() {
       transparent
       animationType="fade"
       onRequestClose={dismissCourtCall}
+      accessibilityViewIsModal
       statusBarTranslucent
     >
       <View className="flex-1 items-center justify-center bg-black/80 px-4">
