@@ -87,7 +87,10 @@ export class AccountDeletionService {
         data: { queueStatus: "LEFT" },
       });
 
-      // 5. Anonymize User row to preserve Match / HeadToHead history and free @username
+      // 5. Remove device push tokens so deleted accounts stop receiving alerts
+      await tx.devicePushToken.deleteMany({ where: { userId: user.id } });
+
+      // 6. Anonymize User row to preserve Match / HeadToHead history and free @username
       await tx.user.update({
         where: { id: user.id },
         data: {

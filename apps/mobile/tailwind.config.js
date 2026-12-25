@@ -1,9 +1,42 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: ["./app/**/*.{js,jsx,ts,tsx}", "./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        court: {
+          bg: "rgb(var(--court-bg) / <alpha-value>)",
+          surface: "rgb(var(--court-surface) / <alpha-value>)",
+          "surface-pressed": "rgb(var(--court-surface-pressed) / <alpha-value>)",
+          "surface-green": "rgb(var(--court-surface-green) / <alpha-value>)",
+          "surface-accent": "rgb(var(--court-surface-accent) / <alpha-value>)",
+          "surface-info": "rgb(var(--court-surface-info) / <alpha-value>)",
+          border: "rgb(var(--court-border) / <alpha-value>)",
+          "border-green": "rgb(var(--court-border-green) / <alpha-value>)",
+          ink: "rgb(var(--court-ink) / <alpha-value>)",
+          muted: "rgb(var(--court-muted) / <alpha-value>)",
+          subtle: "rgb(var(--court-subtle) / <alpha-value>)",
+          primary: "rgb(var(--court-primary) / <alpha-value>)",
+          "primary-pressed": "rgb(var(--court-primary-pressed) / <alpha-value>)",
+          "on-primary": "rgb(var(--court-on-primary) / <alpha-value>)",
+          accent: "rgb(var(--court-accent) / <alpha-value>)",
+          cta: "rgb(var(--court-cta) / <alpha-value>)",
+          "cta-pressed": "rgb(var(--court-cta-pressed) / <alpha-value>)",
+          "on-cta": "rgb(var(--court-on-cta) / <alpha-value>)",
+          info: "rgb(var(--court-info) / <alpha-value>)",
+          warning: "rgb(var(--court-warning) / <alpha-value>)",
+          "warning-surface": "rgb(var(--court-warning-surface) / <alpha-value>)",
+          "warning-border": "rgb(var(--court-warning-border) / <alpha-value>)",
+          danger: "rgb(var(--court-danger) / <alpha-value>)",
+          "danger-surface": "rgb(var(--court-danger-surface) / <alpha-value>)",
+          "danger-border": "rgb(var(--court-danger-border) / <alpha-value>)",
+          violet: "rgb(var(--court-violet) / <alpha-value>)",
+          gold: "rgb(var(--court-gold) / <alpha-value>)",
+        },
+      },
+    },
   },
   plugins: [],
 };

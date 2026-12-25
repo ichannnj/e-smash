@@ -45,6 +45,16 @@ export class RoomsController {
     return this.roomsService.addCourt(roomId, user.supabaseAuthId, body);
   }
 
+  @Post(":id/courts/:courtId/call")
+  callMatchToCourt(
+    @Param("id") roomId: string,
+    @Param("courtId") courtId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: { matchId: string },
+  ) {
+    return this.roomsService.callMatchToCourt(roomId, courtId, user.supabaseAuthId, body.matchId);
+  }
+
   @Post(":id/courts/:courtId/launch")
   launchMatchOnCourt(
     @Param("id") roomId: string,

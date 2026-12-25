@@ -59,7 +59,22 @@ export async function fetchRoomSnapshot(
       },
       matches: {
         where: {
-          status: { in: [MatchStatus.UP_NEXT, MatchStatus.LIVE, MatchStatus.PENDING_CONFIRM] },
+          OR: [
+            {
+              status: {
+                in: [
+                  MatchStatus.UP_NEXT,
+                  MatchStatus.COURT_CALL,
+                  MatchStatus.LIVE,
+                  MatchStatus.PENDING_CONFIRM,
+                ],
+              },
+            },
+            {
+              status: MatchStatus.COMPLETED,
+              completedAt: { gte: new Date(Date.now() - 15 * 60_000) },
+            },
+          ],
         },
         orderBy: { createdAt: "asc" },
         include: {
