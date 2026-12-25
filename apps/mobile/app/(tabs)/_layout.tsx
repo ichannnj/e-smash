@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
 import { AuthGate } from "../../src/components/AuthGate";
 import { DesktopNavBar } from "../../src/components/DesktopNavBar";
+import { courtColors } from "../../src/lib/theme";
 
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
@@ -10,7 +11,7 @@ export default function TabsLayout() {
 
   return (
     <AuthGate>
-      <View className="flex-1 bg-[#080C16]">
+      <View className="flex-1 bg-court-bg">
         {isDesktop ? <DesktopNavBar /> : null}
         <Tabs
           screenOptions={{
@@ -18,14 +19,14 @@ export default function TabsLayout() {
             tabBarStyle: isDesktop
               ? { display: "none" }
               : {
-                  backgroundColor: "#0A0F1C",
-                  borderTopColor: "#1E293B",
+                  backgroundColor: courtColors.surface,
+                  borderTopColor: courtColors.border,
                   height: 66,
                   paddingBottom: 8,
                   paddingTop: 6,
                 },
-            tabBarActiveTintColor: "#A3E635",
-            tabBarInactiveTintColor: "#8E9BB0",
+            tabBarActiveTintColor: courtColors.accent,
+            tabBarInactiveTintColor: courtColors.muted,
           }}
         >
           <Tabs.Screen
@@ -33,7 +34,9 @@ export default function TabsLayout() {
             options={{
               title: "Home",
               tabBarIcon: ({ color, size, focused }) => (
-                <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <View
+                  className={focused ? "rounded-xl bg-court-surface-accent px-3 py-1" : "px-3 py-1"}
+                >
                   <Home size={size - 2} color={color} />
                 </View>
               ),
@@ -44,7 +47,9 @@ export default function TabsLayout() {
             options={{
               title: "Stats",
               tabBarIcon: ({ color, size, focused }) => (
-                <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <View
+                  className={focused ? "rounded-xl bg-court-surface-accent px-3 py-1" : "px-3 py-1"}
+                >
                   <Swords size={size - 2} color={color} />
                 </View>
               ),
@@ -55,7 +60,9 @@ export default function TabsLayout() {
             options={{
               title: "Rankings",
               tabBarIcon: ({ color, size, focused }) => (
-                <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <View
+                  className={focused ? "rounded-xl bg-court-surface-accent px-3 py-1" : "px-3 py-1"}
+                >
                   <Trophy size={size - 2} color={color} />
                 </View>
               ),
@@ -66,7 +73,9 @@ export default function TabsLayout() {
             options={{
               title: "Profile",
               tabBarIcon: ({ color, size, focused }) => (
-                <View className={focused ? "rounded-xl bg-[#243B1B] px-3 py-1" : "px-3 py-1"}>
+                <View
+                  className={focused ? "rounded-xl bg-court-surface-accent px-3 py-1" : "px-3 py-1"}
+                >
                   <User size={size - 2} color={color} />
                 </View>
               ),

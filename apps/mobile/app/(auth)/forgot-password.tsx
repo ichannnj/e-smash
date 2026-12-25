@@ -5,6 +5,7 @@ import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session"
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ForgotPasswordScreen() {
@@ -59,65 +60,74 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
         contentContainerClassName="flex-grow justify-center px-5 py-8"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
-          <Text className="text-2xl font-bold text-white">Reset Password</Text>
-          <Text className="mt-1 text-xs text-slate-400">
+        <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+            Reset Password
+          </Text>
+          <Text className="mt-1 text-xs text-court-muted">
             Enter your email to receive a 6-digit recovery code or reset link.
           </Text>
 
-          <Text className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <Text className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wider text-court-muted">
             Email
           </Text>
           <TextInput
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={courtColors.subtle}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="emailAddress"
             autoComplete="email"
-            className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
           />
 
           {step === "verify" ? (
             <>
-              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
                 6-digit recovery code
               </Text>
               <TextInput
                 value={otp}
                 onChangeText={setOtp}
                 placeholder="123456"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={courtColors.subtle}
                 keyboardType="number-pad"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
                 maxLength={6}
-                className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-center text-base tracking-widest text-white"
+                className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-center text-base tracking-widest text-white"
               />
             </>
           ) : null}
 
           {error ? (
-            <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-              <Text className="text-xs text-rose-300">{error}</Text>
+            <View
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              className="mb-3 rounded-xl border border-court-danger/40 bg-court-danger/10 p-3"
+            >
+              <Text className="text-xs text-court-danger">{error}</Text>
             </View>
           ) : null}
 
           {info ? (
-            <View className="mb-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-              <Text className="text-xs text-emerald-300">{info}</Text>
+            <View
+              accessibilityLiveRegion="polite"
+              className="mb-3 rounded-xl border border-court-primary/40 bg-court-primary/10 p-3"
+            >
+              <Text className="text-xs text-court-primary">{info}</Text>
             </View>
           ) : null}
 

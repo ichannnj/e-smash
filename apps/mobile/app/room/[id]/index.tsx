@@ -15,6 +15,7 @@ import { RoomSessionTop3 } from "../../../src/components/room/RoomSessionTop3";
 import { RoomLobbySkeleton } from "../../../src/components/skeletons/RoomLobbySkeleton";
 import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
+import { courtColors } from "../../../src/lib/theme";
 import { connectRoomSocket, resyncRoomSocket } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
 import { useRoomStore } from "../../../src/stores/roomStore";
@@ -101,14 +102,14 @@ export default function RoomLobbyScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
       contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={handleResync}
-          tintColor="#10B981"
-          colors={["#10B981"]}
+          tintColor={courtColors.primary}
+          colors={[courtColors.primary]}
         />
       }
     >
@@ -136,8 +137,12 @@ export default function RoomLobbyScreen() {
         />
 
         {error ? (
-          <View className="rounded-xl border border-[#6B2133] bg-[#2A1219] px-4 py-2.5">
-            <Text className="text-xs text-[#F87171]">{error}</Text>
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            className="rounded-xl border border-court-danger-border bg-court-danger-surface px-4 py-2.5"
+          >
+            <Text className="text-xs text-court-danger">{error}</Text>
           </View>
         ) : null}
 

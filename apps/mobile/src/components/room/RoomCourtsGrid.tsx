@@ -36,8 +36,10 @@ export function RoomCourtsGrid({
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center justify-between">
-        <Text className="text-lg font-extrabold text-white">Courts</Text>
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+        <Text accessibilityRole="header" className="text-lg font-extrabold text-white">
+          Courts
+        </Text>
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-primary">
           {liveCount} Live · {courts.length} Courts
         </Text>
       </View>
@@ -51,16 +53,18 @@ export function RoomCourtsGrid({
               key={court.id}
               className={`w-[48%] justify-between gap-3 rounded-2xl border p-3.5 xl:w-[31.8%] ${
                 active
-                  ? "border-[#164438] bg-[#0D201B]"
-                  : "border-dashed border-[#1E293B] bg-[#0B101C]"
+                  ? "border-court-border-green bg-court-surface-green"
+                  : "border-dashed border-court-border bg-court-bg"
               }`}
             >
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-bold text-white">{court.label}</Text>
-                <View className={`rounded px-2 py-0.5 ${active ? "bg-[#243B1B]" : "bg-[#1E293B]"}`}>
+                <View
+                  className={`rounded px-2 py-0.5 ${active ? "bg-court-surface-accent" : "bg-court-border"}`}
+                >
                   <Text
                     className={`text-[10px] font-bold uppercase ${
-                      active ? "text-[#A3E635]" : "text-[#8E9BB0]"
+                      active ? "text-court-accent" : "text-court-muted"
                     }`}
                   >
                     {active ? "LIVE" : "IDLE"}
@@ -70,22 +74,28 @@ export function RoomCourtsGrid({
 
               {active ? (
                 <View className="gap-2">
-                  <Text className="text-[10px] font-bold uppercase tracking-wider text-[#8E9BB0]">
+                  <Text className="text-[10px] font-bold uppercase tracking-wider text-court-muted">
                     {active.matchType} 2V2
                   </Text>
                   <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={1}>
+                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={2}>
                       {teamLabel(active, 1)}
                     </Text>
-                    <Text className="text-base font-black text-[#A3E635]">
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      className="text-base font-black text-court-accent"
+                    >
                       {activeSet?.team1Score ?? 0}
                     </Text>
                   </View>
                   <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={1}>
+                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={2}>
                       {teamLabel(active, 2)}
                     </Text>
-                    <Text className="text-base font-black text-white">
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      className="text-base font-black text-white"
+                    >
                       {activeSet?.team2Score ?? 0}
                     </Text>
                   </View>
@@ -95,7 +105,9 @@ export function RoomCourtsGrid({
                 </View>
               ) : (
                 <View className="gap-3">
-                  <Text className="py-2 text-center text-xs text-[#64748B]">Ready for a match</Text>
+                  <Text className="py-2 text-center text-xs text-court-subtle">
+                    Ready for a match
+                  </Text>
                   {isQm && firstUpNext ? (
                     <AppButton
                       size="sm"

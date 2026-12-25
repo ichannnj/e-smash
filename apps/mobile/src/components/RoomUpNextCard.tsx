@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { Pencil } from "lucide-react-native";
 import type { CourtView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { courtColors } from "../lib/theme";
 import { AppButton, appButtonTextClass } from "./ui/AppButton";
 
 function teamPlayers(match: MatchView, team: 1 | 2): string[] {
@@ -39,13 +40,16 @@ export function RoomUpNextCard({
   onOverride,
 }: RoomUpNextCardProps) {
   return (
-    <View className="gap-3.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4">
+    <View className="gap-3.5 rounded-2xl border border-court-border-green bg-court-surface-green p-4">
       <View className="flex-row items-center justify-between">
-        <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+        <Text
+          accessibilityRole="header"
+          className="text-[11px] font-bold uppercase tracking-widest text-court-accent"
+        >
           Up Next · Skill Balanced
         </Text>
-        <View className="rounded-md bg-[#163329] px-2.5 py-1">
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
+        <View className="rounded-md bg-court-surface-green px-2.5 py-1">
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-court-primary">
             Wait Fair
           </Text>
         </View>
@@ -55,18 +59,18 @@ export function RoomUpNextCard({
         <View className="gap-2.5">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
-              <Text className="text-[11px] font-bold uppercase tracking-wider text-[#8E9BB0]">
+              <Text className="text-[11px] font-bold uppercase tracking-wider text-court-muted">
                 Team 1
               </Text>
-              <Text className="text-xs font-bold text-[#10B981]">
+              <Text className="text-xs font-bold text-court-primary">
                 {teamAvg(firstUpNext, 1)} avg
               </Text>
             </View>
             <View className="flex-row items-center gap-2">
-              <Text className="text-[11px] font-bold uppercase tracking-wider text-[#8E9BB0]">
+              <Text className="text-[11px] font-bold uppercase tracking-wider text-court-muted">
                 Team 2
               </Text>
-              <Text className="text-xs font-bold text-[#10B981]">
+              <Text className="text-xs font-bold text-court-primary">
                 {teamAvg(firstUpNext, 2)} avg
               </Text>
             </View>
@@ -77,22 +81,22 @@ export function RoomUpNextCard({
               {teamPlayers(firstUpNext, 1).map((name, idx) => (
                 <View
                   key={`${name}-${idx}`}
-                  className="flex-1 items-center rounded-xl border border-[#1E293B] bg-[#080C16] px-2.5 py-2"
+                  className="flex-1 items-center rounded-xl border border-court-border bg-court-bg px-2.5 py-2"
                 >
-                  <Text className="text-xs font-bold text-white" numberOfLines={1}>
+                  <Text className="text-xs font-bold text-white" numberOfLines={2}>
                     {name}
                   </Text>
                 </View>
               ))}
             </View>
-            <Text className="text-[10px] font-bold uppercase text-[#64748B]">VS</Text>
+            <Text className="text-[10px] font-bold uppercase text-court-subtle">VS</Text>
             <View className="flex-1 flex-row flex-wrap gap-1.5">
               {teamPlayers(firstUpNext, 2).map((name, idx) => (
                 <View
                   key={`${name}-${idx}`}
-                  className="flex-1 items-center rounded-xl border border-[#1E293B] bg-[#080C16] px-2.5 py-2"
+                  className="flex-1 items-center rounded-xl border border-court-border bg-court-bg px-2.5 py-2"
                 >
-                  <Text className="text-xs font-bold text-white" numberOfLines={1}>
+                  <Text className="text-xs font-bold text-white" numberOfLines={2}>
                     {name}
                   </Text>
                 </View>
@@ -101,7 +105,7 @@ export function RoomUpNextCard({
           </View>
         </View>
       ) : (
-        <Text className="text-xs text-[#8E9BB0]">
+        <Text className="text-xs text-court-muted">
           No Up-Next match queued. Generate one when 4+ players are waiting.
         </Text>
       )}
@@ -135,7 +139,7 @@ export function RoomUpNextCard({
                 {onOverride ? (
                   <AppButton size="sm" variant="secondary" onPress={onOverride}>
                     <View className="flex-row items-center gap-1.5">
-                      <Pencil size={12} color="#8E9BB0" />
+                      <Pencil size={12} color={courtColors.muted} />
                       <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                         Override
                       </Text>

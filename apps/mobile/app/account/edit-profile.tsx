@@ -20,15 +20,16 @@ import { AuthGate } from "../../src/components/AuthGate";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const PRESET_SWATCHES: Record<string, string> = {
-  "preset:shuttle-emerald": "bg-emerald-500",
-  "preset:shuttle-amber": "bg-amber-500",
-  "preset:shuttle-sky": "bg-sky-500",
-  "preset:racket-crimson": "bg-rose-500",
-  "preset:racket-violet": "bg-violet-500",
-  "preset:court-gold": "bg-yellow-500",
+  "preset:shuttle-emerald": "bg-court-primary",
+  "preset:shuttle-amber": "bg-court-warning",
+  "preset:shuttle-sky": "bg-court-info",
+  "preset:racket-crimson": "bg-court-danger",
+  "preset:racket-violet": "bg-court-violet",
+  "preset:court-gold": "bg-court-gold",
 };
 
 function EditProfileContent() {
@@ -89,7 +90,7 @@ function EditProfileContent() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-950"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
@@ -97,39 +98,41 @@ function EditProfileContent() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-4">
-          <Text className="text-2xl font-bold text-slate-50">Edit Profile</Text>
+          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+            Edit Profile
+          </Text>
 
-          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-4">
+          <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-4">
             <View>
-              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
                 Display Name
               </Text>
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
                 placeholder="Your name"
-                placeholderTextColor="#64748B"
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+                placeholderTextColor={courtColors.subtle}
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
               />
             </View>
 
             <View>
-              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
                 Username
               </Text>
               <TextInput
                 value={username}
                 onChangeText={setUsername}
                 placeholder="username"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={courtColors.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
               />
             </View>
 
             <View>
-              <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-court-muted">
                 Avatar Preset
               </Text>
               <View className="flex-row flex-wrap gap-3">
@@ -139,10 +142,11 @@ function EditProfileContent() {
                     <Pressable
                       key={preset}
                       accessibilityRole="button"
+                      accessibilityLabel={`Avatar preset ${preset.replace("preset:", "").replace(/-/g, " ")}`}
                       accessibilityState={{ selected }}
                       onPress={() => setAvatarUrl(preset)}
-                      className={`h-11 w-11 rounded-full active:opacity-70 ${
-                        PRESET_SWATCHES[preset] ?? "bg-slate-600"
+                      className={`h-11 w-11 min-h-[44px] min-w-[44px] rounded-full active:opacity-70 ${
+                        PRESET_SWATCHES[preset] ?? "bg-court-border"
                       } ${selected ? "border-2 border-white" : "opacity-75"}`}
                     />
                   );
@@ -151,23 +155,27 @@ function EditProfileContent() {
             </View>
 
             <View>
-              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-court-muted">
                 Or Custom HTTPS Avatar URL
               </Text>
               <TextInput
                 value={avatarUrl}
                 onChangeText={setAvatarUrl}
                 placeholder="https://example.com/avatar.png"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={courtColors.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
               />
             </View>
 
             {error ? (
-              <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-                <Text className="text-xs text-rose-300">{error}</Text>
+              <View
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="rounded-xl border border-court-danger/40 bg-court-danger/10 p-3"
+              >
+                <Text className="text-xs text-court-danger">{error}</Text>
               </View>
             ) : null}
 

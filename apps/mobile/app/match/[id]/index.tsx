@@ -12,6 +12,7 @@ import { AppButton, appButtonTextClass } from "../../../src/components/ui/AppBut
 import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
 import { activeSetScore, matchRules, teamDisplayName } from "../../../src/lib/matchScoreboard";
+import { courtColors } from "../../../src/lib/theme";
 import { useAuthStore } from "../../../src/stores/authStore";
 
 export default function LiveScoreboardScreen() {
@@ -83,8 +84,8 @@ export default function LiveScoreboardScreen() {
     <RefreshControl
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      tintColor="#A3E635"
-      colors={["#A3E635"]}
+      tintColor={courtColors.accent}
+      colors={[courtColors.accent]}
     />
   );
 
@@ -115,13 +116,19 @@ export default function LiveScoreboardScreen() {
       >
         <View
           className={`mx-auto w-full max-w-md gap-4 rounded-2xl border p-5 ${
-            isError ? "border-[#6B2133] bg-[#2A1219]" : "border-[#1E293B] bg-[#0F1623]"
+            isError
+              ? "border-court-danger-border bg-court-danger-surface"
+              : "border-court-border bg-court-surface"
           }`}
         >
-          <Text className="text-lg font-bold text-white">
+          <Text accessibilityRole="header" className="text-lg font-bold text-white">
             {isError ? "Couldn't load match" : "Match unavailable"}
           </Text>
-          <Text className={`text-sm ${isError ? "text-[#F87171]" : "text-[#8E9BB0]"}`}>
+          <Text
+            accessibilityRole={isError ? "alert" : undefined}
+            accessibilityLiveRegion="polite"
+            className={`text-sm ${isError ? "text-court-danger" : "text-court-muted"}`}
+          >
             {message}
           </Text>
           {isError ? (
@@ -155,7 +162,7 @@ export default function LiveScoreboardScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
       contentContainerClassName="flex-grow px-4 py-6 md:px-8 md:py-10"
       refreshControl={refreshControl}
     >
@@ -167,22 +174,24 @@ export default function LiveScoreboardScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Back"
                 onPress={() => router.back()}
-                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-[#0F1623]"
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-surface"
               >
-                <ChevronLeft size={20} color="#F8FAFC" />
+                <ChevronLeft size={20} color={courtColors.white} />
               </Pressable>
-              <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
                 {isUmpire ? "Live Umpire" : "Live Spectator"}
               </Text>
             </View>
             <View
               className={`rounded-md px-2.5 py-1 ${
-                match.status === "PENDING_CONFIRM" ? "bg-[#291F0E]" : "bg-[#243B1B]"
+                match.status === "PENDING_CONFIRM"
+                  ? "bg-court-warning-surface"
+                  : "bg-court-surface-accent"
               }`}
             >
               <Text
                 className={`text-[10px] font-bold uppercase tracking-wider ${
-                  match.status === "PENDING_CONFIRM" ? "text-[#F59E0B]" : "text-[#A3E635]"
+                  match.status === "PENDING_CONFIRM" ? "text-court-warning" : "text-court-accent"
                 }`}
               >
                 {statusLabel}
@@ -190,10 +199,13 @@ export default function LiveScoreboardScreen() {
             </View>
           </View>
           <View className="md:flex-row md:items-baseline md:justify-between">
-            <Text className="text-3xl font-black tracking-tight text-white md:text-4xl">
+            <Text
+              accessibilityRole="header"
+              className="text-3xl font-black tracking-tight text-white md:text-4xl"
+            >
               Live Match
             </Text>
-            <Text className="text-sm text-[#8E9BB0]">
+            <Text className="text-sm text-court-muted">
               {match.matchType === "SINGLES" ? "Singles" : "Doubles"} ·{" "}
               {match.format.replaceAll("_", " ")}
             </Text>
@@ -222,16 +234,20 @@ export default function LiveScoreboardScreen() {
         ) : null}
 
         {displayError ? (
-          <View className="flex-row items-center justify-between gap-3 rounded-xl border border-[#6B2133] bg-[#2A1219] px-4 py-2.5">
-            <Text className="flex-1 text-xs text-[#F87171]">{displayError}</Text>
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            className="flex-row items-center justify-between gap-3 rounded-xl border border-court-danger-border bg-court-danger-surface px-4 py-2.5"
+          >
+            <Text className="flex-1 text-xs text-court-danger">{displayError}</Text>
             {matchQuery.isError ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Retry loading match"
                 onPress={() => void refresh()}
-                className="min-h-[44px] justify-center rounded-lg px-2 active:bg-[#351720]"
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 active:bg-court-danger-surface"
               >
-                <Text className="text-xs font-bold text-[#F87171]">Retry</Text>
+                <Text className="text-xs font-bold text-court-danger">Retry</Text>
               </Pressable>
             ) : null}
           </View>
@@ -276,8 +292,8 @@ export default function LiveScoreboardScreen() {
           />
         </View>
 
-        <View className="items-center rounded-2xl border border-[#1E293B] bg-[#0F1623] py-3.5">
-          <Text className="text-xs font-medium tracking-wide text-[#8E9BB0] md:text-sm">
+        <View className="items-center rounded-2xl border border-court-border bg-court-surface py-3.5">
+          <Text className="text-xs font-medium tracking-wide text-court-muted md:text-sm">
             Set {match.currentSet} · Target {rules.targetPoints} · Cap {rules.capPoints}
           </Text>
         </View>
@@ -304,7 +320,7 @@ export default function LiveScoreboardScreen() {
               }
             >
               <View className="flex-row items-center gap-2">
-                <RotateCcw size={15} color="#F87171" />
+                <RotateCcw size={15} color={courtColors.danger} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.destructive}`}>
                   Undo Last Point
                 </Text>
@@ -328,7 +344,7 @@ export default function LiveScoreboardScreen() {
               }
             >
               <View className="flex-row items-center gap-2">
-                <Unlock size={15} color="#8E9BB0" />
+                <Unlock size={15} color={courtColors.muted} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.secondary}`}>
                   Release Umpire
                 </Text>

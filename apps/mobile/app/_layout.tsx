@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { attachAppStateAutoRefresh } from "../src/auth/session";
 import { AuthLoadingScreen } from "../src/components/AuthGate";
 import { queryClient } from "../src/lib/queryClient";
+import { courtColors } from "../src/lib/theme";
 import { useAuthStore } from "../src/stores/authStore";
 
 export default function RootLayout() {
@@ -20,7 +21,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <View className="flex-1 bg-slate-950">
+      <View className="flex-1 bg-court-bg">
         <StatusBar style="light" />
         {status === "initializing" ? (
           <AuthLoadingScreen />
@@ -28,7 +29,7 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: "#020617" },
+              contentStyle: { backgroundColor: courtColors.bg },
             }}
           />
         )}

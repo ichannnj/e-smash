@@ -4,6 +4,7 @@ import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { Skeleton } from "./ui/Skeleton";
 import { usePendingAction } from "../lib/actionLock";
+import { courtColors } from "../lib/theme";
 
 interface LeaderboardShareModalProps {
   visible: boolean;
@@ -64,33 +65,33 @@ export function LeaderboardShareModal({
       canvas.height = 420;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.fillStyle = "#080C16";
+        ctx.fillStyle = courtColors.bg;
         ctx.fillRect(0, 0, 720, 420);
-        ctx.strokeStyle = "#10B981";
+        ctx.strokeStyle = courtColors.primary;
         ctx.lineWidth = 4;
         ctx.strokeRect(16, 16, 688, 388);
 
-        ctx.fillStyle = "#10B981";
+        ctx.fillStyle = courtColors.primary;
         ctx.font = "bold 20px sans-serif";
         ctx.fillText("ESMASH RANKING", 44, 68);
 
-        ctx.fillStyle = "#94A3B8";
+        ctx.fillStyle = courtColors.muted;
         ctx.font = "18px sans-serif";
         ctx.fillText(title, 44, 98);
 
-        ctx.fillStyle = "#FFFFFF";
+        ctx.fillStyle = courtColors.white;
         ctx.font = "bold 44px sans-serif";
         ctx.fillText(rank ? `#${rank} ${playerName}` : playerName, 44, 175);
 
-        ctx.fillStyle = "#10B981";
+        ctx.fillStyle = courtColors.primary;
         ctx.font = "bold 32px sans-serif";
         ctx.fillText(`${rating} ELO`, 44, 228);
 
-        ctx.fillStyle = "#CBD5E1";
+        ctx.fillStyle = courtColors.muted;
         ctx.font = "20px sans-serif";
         ctx.fillText(subtitle, 44, 268);
 
-        ctx.fillStyle = "#64748B";
+        ctx.fillStyle = courtColors.subtle;
         ctx.font = "16px sans-serif";
         ctx.fillText(WEBSITE_URL, 44, 368);
 
@@ -114,28 +115,32 @@ export function LeaderboardShareModal({
       eyebrow="ESmash Ranking"
       closeLabel="Close ranking share"
     >
-      <Text className="text-xs text-[#94A3B8]">{title}</Text>
+      <Text accessibilityRole="header" className="text-xs text-court-muted">
+        {title}
+      </Text>
 
-      <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-[#1E293B] bg-[#080C16] p-4">
+      <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-court-border bg-court-bg p-4">
         <View className="flex-1 gap-1">
           <Text className="text-2xl font-black text-white">{rank ? `#${rank}` : "Unranked"}</Text>
-          <Text className="text-base font-bold text-white" numberOfLines={1}>
+          <Text className="text-base font-bold text-white" numberOfLines={2}>
             {playerName}
           </Text>
-          <Text className="text-sm font-bold text-[#10B981]">{rating} ELO</Text>
-          <Text className="text-xs text-[#94A3B8]">{subtitle}</Text>
+          <Text className="text-sm font-bold text-court-primary">{rating} ELO</Text>
+          <Text className="text-xs text-court-muted">{subtitle}</Text>
         </View>
         <View className="items-center gap-1 rounded-xl bg-white p-2">
-          <View className="h-[88px] w-[88px] overflow-hidden rounded-lg bg-[#F8FAFC]">
+          <View className="h-[88px] w-[88px] overflow-hidden rounded-lg bg-white">
             {qrStatus === "error" ? (
               <View
+                accessibilityRole="alert"
                 accessibilityLabel="QR code unavailable"
-                className="h-full w-full items-center justify-center border border-dashed border-slate-300 px-1"
+                accessibilityLiveRegion="polite"
+                className="h-full w-full items-center justify-center border border-dashed border-white px-1"
               >
-                <Text className="text-center text-[10px] font-bold leading-3 text-[#0F1623]">
+                <Text className="text-center text-[10px] font-bold leading-3 text-court-surface">
                   QR unavailable
                 </Text>
-                <Text className="mt-1 text-center text-[8px] leading-3 text-[#64748B]">
+                <Text className="mt-1 text-center text-[8px] leading-3 text-court-subtle">
                   esmash.app
                 </Text>
               </View>
@@ -160,7 +165,7 @@ export function LeaderboardShareModal({
               </>
             )}
           </View>
-          <Text className="text-[9px] font-bold text-[#0F172A]">esmash.app</Text>
+          <Text className="text-[9px] font-bold text-court-surface">esmash.app</Text>
         </View>
       </View>
 

@@ -18,14 +18,16 @@ export function LinkedIdentitiesSection({
   onUnlink,
 }: LinkedIdentitiesSectionProps) {
   return (
-    <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-      <Text className="text-base font-bold text-slate-100">Linked Sign-In Methods</Text>
+    <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
+      <Text accessibilityRole="header" className="text-base font-bold text-white">
+        Linked Sign-In Methods
+      </Text>
       {identities.map((identity) => (
         <View
           key={identity.id}
-          className="flex-row items-center justify-between rounded-xl bg-slate-950 px-3 py-2.5"
+          className="flex-row items-center justify-between rounded-xl bg-court-bg px-3 py-2.5"
         >
-          <Text className="text-sm font-medium capitalize text-slate-200">{identity.provider}</Text>
+          <Text className="text-sm font-medium capitalize text-white">{identity.provider}</Text>
           <AppButton
             size="sm"
             variant="destructive"

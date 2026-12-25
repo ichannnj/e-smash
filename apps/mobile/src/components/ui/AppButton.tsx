@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { hapticImpact } from "../../lib/haptics";
+import { courtColors } from "../../lib/theme";
 
 export type AppButtonVariant = "primary" | "secondary" | "destructive" | "ghost" | "outline";
 export type AppButtonSize = "sm" | "md" | "lg";
@@ -24,27 +25,28 @@ const VARIANTS: Record<AppButtonVariant, { button: string; text: string; spinner
   primary: {
     button: "bg-court-primary active:bg-court-primary-pressed",
     text: "text-court-on-primary",
-    spinner: "#04120D",
+    spinner: courtColors.onPrimary,
   },
   secondary: {
     button: "border border-court-border bg-court-surface active:bg-court-surface-pressed",
     text: "text-white",
-    spinner: "#F8FAFC",
+    spinner: courtColors.white,
   },
   destructive: {
-    button: "border border-court-danger-border bg-court-danger-surface active:bg-[#351720]",
+    button:
+      "border border-court-danger-border bg-court-danger-surface active:bg-court-danger-surface",
     text: "text-court-danger",
-    spinner: "#F87171",
+    spinner: courtColors.danger,
   },
   ghost: {
     button: "bg-transparent active:bg-court-surface",
-    text: "text-slate-200",
-    spinner: "#F8FAFC",
+    text: "text-white",
+    spinner: courtColors.white,
   },
   outline: {
     button: "border border-court-border bg-transparent active:bg-court-surface",
     text: "text-white",
-    spinner: "#F8FAFC",
+    spinner: courtColors.white,
   },
 };
 
@@ -128,7 +130,7 @@ export function AppButton({
         disabled={isDisabled}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        className={`min-h-[44px] items-center justify-center rounded-xl ${
+        className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-xl ${
           SIZES[size]
         } ${palette.button} ${isDisabled ? "opacity-50" : ""}`}
         {...pressableProps}
@@ -149,9 +151,7 @@ export function AppButton({
             <View className="absolute inset-0 flex-row items-center justify-center gap-2">
               <ActivityIndicator size="small" color={palette.spinner} />
               {loadingText ? (
-                <Text numberOfLines={1} className={`text-sm font-bold ${palette.text}`}>
-                  {loadingText}
-                </Text>
+                <Text className={`text-sm font-bold ${palette.text}`}>{loadingText}</Text>
               ) : null}
             </View>
           ) : null}

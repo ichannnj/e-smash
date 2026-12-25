@@ -4,6 +4,7 @@ import { sendMagicLink, verifyEmailOtp } from "../../auth/session";
 import { IS_SUPABASE_CONFIGURED } from "../../lib/supabase";
 import { AppButton } from "../ui/AppButton";
 import { usePendingAction } from "../../lib/actionLock";
+import { courtColors } from "../../lib/theme";
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
@@ -85,18 +86,25 @@ export function MagicLinkForm() {
   };
 
   return (
-    <View className="rounded-[20px] border border-[#1E293B] bg-[#0F1623] p-5 lg:p-6">
-      <Text className="text-[26px] font-extrabold tracking-tight text-white">
+    <View className="rounded-[20px] border border-court-border bg-court-surface p-5 lg:p-6">
+      <Text
+        accessibilityRole="header"
+        className="text-[26px] font-extrabold tracking-tight text-white"
+      >
         {sent ? "Check your email" : "Sign in"}
       </Text>
-      <Text className="mt-1 text-[13.5px] text-slate-400">
+      <Text className="mt-1 text-[13.5px] text-court-muted">
         {sent
           ? `We sent a sign-in link and 6-digit code to ${email.trim()}.`
           : "Your next match starts here."}
       </Text>
 
       {!IS_SUPABASE_CONFIGURED ? (
-        <Text className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-300">
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-4 rounded-xl border border-court-warning/30 bg-court-warning-surface px-3.5 py-3 text-xs text-court-warning"
+        >
           Supabase Auth is not configured for this build. Set the Supabase public URL and key.
         </Text>
       ) : null}
@@ -104,7 +112,7 @@ export function MagicLinkForm() {
       {!sent ? (
         <>
           <View className="mt-5">
-            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
               Email
             </Text>
             <TextInput
@@ -114,8 +122,8 @@ export function MagicLinkForm() {
               autoCapitalize="none"
               autoCorrect={false}
               placeholder="you@example.com"
-              placeholderTextColor="#CBD5E1"
-              className="rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-3.5 text-[15px] text-slate-100"
+              placeholderTextColor={courtColors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] text-white"
             />
           </View>
 
@@ -132,7 +140,7 @@ export function MagicLinkForm() {
       ) : (
         <>
           <View className="mt-5">
-            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
               6-digit code
             </Text>
             <TextInput
@@ -143,8 +151,8 @@ export function MagicLinkForm() {
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="123456"
-              placeholderTextColor="#CBD5E1"
-              className="rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-slate-100"
+              placeholderTextColor={courtColors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-white"
             />
           </View>
 
@@ -168,7 +176,7 @@ export function MagicLinkForm() {
             disabled={cooldown > 0 || (anyPending && !isPending("resend"))}
             onPress={() => void handleResend()}
           >
-            <Text className="text-[13.5px] font-semibold text-slate-200">
+            <Text className="text-[13.5px] font-semibold text-white">
               {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
             </Text>
           </AppButton>
@@ -179,13 +187,28 @@ export function MagicLinkForm() {
             disabled={anyPending}
             onPress={handleChangeEmail}
           >
-            <Text className="text-xs font-medium text-slate-400">Use a different email</Text>
+            <Text className="text-xs font-medium text-court-muted">Use a different email</Text>
           </AppButton>
         </>
       )}
 
-      {notice ? <Text className="mt-3 text-center text-xs text-emerald-400">{notice}</Text> : null}
-      {error ? <Text className="mt-3 text-center text-xs text-rose-400">{error}</Text> : null}
+      {notice ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-center text-xs text-court-primary"
+        >
+          {notice}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-center text-xs text-court-danger"
+        >
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }

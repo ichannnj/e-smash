@@ -70,17 +70,23 @@ export function RoomManualQueueModal({
           return (
             <Pressable
               key={mode}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => {
                 setMatchType(mode);
                 setTeam1([]);
                 setTeam2([]);
                 setActiveTeam(1);
               }}
-              className={`flex-1 items-center rounded-xl border py-2 ${
-                active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-2 ${
+                active
+                  ? "border-court-primary bg-court-surface-green"
+                  : "border-court-border bg-court-bg"
               }`}
             >
-              <Text className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}>
+              <Text
+                className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
+              >
                 {mode === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
               </Text>
             </Pressable>
@@ -90,22 +96,30 @@ export function RoomManualQueueModal({
 
       <View className="flex-row gap-2">
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: activeTeam === 1 }}
           onPress={() => setActiveTeam(1)}
-          className={`flex-1 rounded-xl border p-2.5 ${
-            activeTeam === 1 ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+          className={`min-h-[44px] min-w-[44px] flex-1 justify-center rounded-xl border p-2.5 ${
+            activeTeam === 1
+              ? "border-court-primary bg-court-surface-green"
+              : "border-court-border bg-court-bg"
           }`}
         >
-          <Text className="text-[11px] font-bold text-[#94A3B8]">
+          <Text className="text-[11px] font-bold text-court-muted">
             TEAM 1 ({team1.length}/{maxPerTeam})
           </Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: activeTeam === 2 }}
           onPress={() => setActiveTeam(2)}
-          className={`flex-1 rounded-xl border p-2.5 ${
-            activeTeam === 2 ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+          className={`min-h-[44px] min-w-[44px] flex-1 justify-center rounded-xl border p-2.5 ${
+            activeTeam === 2
+              ? "border-court-primary bg-court-surface-green"
+              : "border-court-border bg-court-bg"
           }`}
         >
-          <Text className="text-[11px] font-bold text-[#94A3B8]">
+          <Text className="text-[11px] font-bold text-court-muted">
             TEAM 2 ({team2.length}/{maxPerTeam})
           </Text>
         </Pressable>
@@ -113,7 +127,7 @@ export function RoomManualQueueModal({
 
       <View className="gap-1.5">
         {activePlayers.length === 0 ? (
-          <Text className="py-4 text-center text-xs text-[#64748B]">
+          <Text className="py-4 text-center text-xs text-court-subtle">
             No active players available.
           </Text>
         ) : (
@@ -124,20 +138,22 @@ export function RoomManualQueueModal({
             return (
               <Pressable
                 key={p.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: inTeam1 || inTeam2 }}
                 onPress={() => togglePlayer(p.id)}
-                className={`flex-row items-center justify-between rounded-xl border px-3.5 py-2.5 ${
+                className={`min-h-[44px] min-w-[44px] flex-row items-center justify-between rounded-xl border px-3.5 py-2.5 ${
                   inTeam1 || inTeam2
-                    ? "border-[#10B981] bg-[#0C261D]"
-                    : "border-[#1E293B] bg-[#080C16]"
+                    ? "border-court-primary bg-court-surface-green"
+                    : "border-court-border bg-court-bg"
                 }`}
               >
                 <Text className="text-xs font-bold text-white">{name}</Text>
                 {inTeam1 ? (
-                  <Text className="text-[11px] font-bold text-[#10B981]">Team 1</Text>
+                  <Text className="text-[11px] font-bold text-court-primary">Team 1</Text>
                 ) : inTeam2 ? (
-                  <Text className="text-[11px] font-bold text-[#38BDF8]">Team 2</Text>
+                  <Text className="text-[11px] font-bold text-court-info">Team 2</Text>
                 ) : (
-                  <Text className="text-[11px] text-[#64748B]">Tap to add</Text>
+                  <Text className="text-[11px] text-court-subtle">Tap to add</Text>
                 )}
               </Pressable>
             );

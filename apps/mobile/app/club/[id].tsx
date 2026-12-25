@@ -7,6 +7,7 @@ import { ArrowLeft, LogOut, Play, Plus } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { ClubActivityFeed } from "../../src/components/ClubActivityFeed";
 import { ClubRecapPanel } from "../../src/components/ClubRecapPanel";
 import { ClubStatsPanels } from "../../src/components/ClubStatsPanels";
@@ -69,8 +70,8 @@ export default function ClubDetailScreen() {
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void handleRefresh()}
-      tintColor="#A3E635"
-      colors={["#A3E635"]}
+      tintColor={courtColors.accent}
+      colors={[courtColors.accent]}
     />
   );
 
@@ -147,7 +148,7 @@ export default function ClubDetailScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-950"
+      className="flex-1 bg-court-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 12,
         paddingBottom: 40,
@@ -160,9 +161,9 @@ export default function ClubDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back"
           onPress={() => router.back()}
-          className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-slate-900 active:opacity-70"
+          className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-court-surface active:opacity-70"
         >
-          <ArrowLeft size={18} color="#f8fafc" />
+          <ArrowLeft size={18} color={courtColors.white} />
         </Pressable>
         {club?.myMembership ? (
           <AppButton
@@ -173,7 +174,7 @@ export default function ClubDetailScreen() {
             onPress={() => void handleLeaveClub()}
           >
             <View className="flex-row items-center gap-1">
-              <LogOut size={14} color="#fb7185" />
+              <LogOut size={14} color={courtColors.danger} />
               <Text className={`text-xs font-semibold ${appButtonTextClass.destructive}`}>
                 Leave
               </Text>
@@ -182,7 +183,15 @@ export default function ClubDetailScreen() {
         ) : null}
       </View>
 
-      {error ? <Text className="mt-3 text-xs text-rose-400">{error}</Text> : null}
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-xs text-court-danger"
+        >
+          {error}
+        </Text>
+      ) : null}
 
       {clubQuery.isPending ? (
         <ClubDetailSkeleton />
@@ -198,15 +207,19 @@ export default function ClubDetailScreen() {
       ) : club ? (
         <View className="mt-4 gap-6">
           <View className="gap-1">
-            <Text className="text-2xl font-bold text-white">{club.name}</Text>
-            <Text className="text-xs text-slate-400">
+            <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+              {club.name}
+            </Text>
+            <Text className="text-xs text-court-muted">
               {club.visibility} · Invite Code: {club.inviteCode}
             </Text>
           </View>
 
           <View className="gap-2">
             <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-bold text-white">Active Sessions</Text>
+              <Text accessibilityRole="header" className="text-sm font-bold text-white">
+                Active Sessions
+              </Text>
               {canHost ? (
                 <AppButton
                   size="sm"
@@ -215,7 +228,7 @@ export default function ClubDetailScreen() {
                   onPress={() => void handleHostSession()}
                 >
                   <View className="flex-row items-center gap-1">
-                    <Plus size={14} color="#020617" />
+                    <Plus size={14} color={courtColors.onPrimary} />
                     <Text className={`text-xs font-bold ${appButtonTextClass.primary}`}>
                       Host Session
                     </Text>
@@ -224,16 +237,16 @@ export default function ClubDetailScreen() {
               ) : null}
             </View>
             {club.activeSessions.length === 0 ? (
-              <Text className="text-xs text-slate-500">No active sessions right now.</Text>
+              <Text className="text-xs text-court-subtle">No active sessions right now.</Text>
             ) : (
               club.activeSessions.map((room) => (
                 <View
                   key={room.id}
-                  className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5"
+                  className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/80 p-3.5"
                 >
                   <View className="gap-1">
                     <Text className="text-sm font-semibold text-white">{room.name}</Text>
-                    <Text className="text-xs text-slate-400">
+                    <Text className="text-xs text-court-muted">
                       {room._count.courts} courts · {room._count.participants} players
                     </Text>
                   </View>
@@ -244,7 +257,7 @@ export default function ClubDetailScreen() {
                     onPress={() => void handleJoinSession(room.code)}
                   >
                     <View className="flex-row items-center gap-1">
-                      <Play size={12} color="#020617" />
+                      <Play size={12} color={courtColors.onPrimary} />
                       <Text className={`text-xs font-bold ${appButtonTextClass.primary}`}>
                         Join Session
                       </Text>
@@ -260,17 +273,19 @@ export default function ClubDetailScreen() {
           <ClubRecapPanel clubId={club.id} pastSessions={club.pastSessions} />
 
           <View className="gap-2">
-            <Text className="text-sm font-bold text-white">Members ({club.members.length})</Text>
+            <Text accessibilityRole="header" className="text-sm font-bold text-white">
+              Members ({club.members.length})
+            </Text>
             {club.members.map((member) => (
               <View
                 key={member.id}
-                className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-3"
+                className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/50 p-3"
               >
                 <View className="gap-0.5">
                   <Text className="text-sm font-semibold text-white">
                     {member.user.displayName}
                   </Text>
-                  <Text className="text-xs text-slate-400">
+                  <Text className="text-xs text-court-muted">
                     {member.role} · {member.wins}W-{member.losses}L
                   </Text>
                 </View>
@@ -290,17 +305,21 @@ export default function ClubDetailScreen() {
           </View>
 
           <View className="gap-2">
-            <Text className="text-sm font-bold text-white">Past Sessions</Text>
+            <Text accessibilityRole="header" className="text-sm font-bold text-white">
+              Past Sessions
+            </Text>
             {club.pastSessions.length === 0 ? (
-              <Text className="text-xs text-slate-500">No past sessions yet.</Text>
+              <Text className="text-xs text-court-subtle">No past sessions yet.</Text>
             ) : (
               club.pastSessions.map((room) => (
                 <View
                   key={room.id}
-                  className="rounded-2xl border border-slate-800/70 bg-slate-900/30 p-3"
+                  className="rounded-2xl border border-court-border/70 bg-court-surface/30 p-3"
                 >
-                  <Text className="text-sm font-medium text-slate-300">{room.name}</Text>
-                  <Text className="text-xs text-slate-500">{room._count.participants} players</Text>
+                  <Text className="text-sm font-medium text-white">{room.name}</Text>
+                  <Text className="text-xs text-court-subtle">
+                    {room._count.participants} players
+                  </Text>
                 </View>
               ))
             )}

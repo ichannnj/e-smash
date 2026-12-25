@@ -27,7 +27,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
@@ -43,7 +43,7 @@ export default function LoginScreen() {
 
               <DevQuickSwitch />
 
-              <Text className="mt-6 text-center text-[11.5px] text-slate-500">
+              <Text className="mt-6 text-center text-[11.5px] text-court-subtle">
                 Sign in to keep your queue, scores and rivalries in sync.
               </Text>
             </View>

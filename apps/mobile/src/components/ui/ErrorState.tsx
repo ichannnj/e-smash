@@ -21,11 +21,12 @@ export function ErrorState({
   return (
     <View
       accessibilityRole="alert"
-      className="gap-3 rounded-2xl border border-[#6B2133] bg-[#2A1219] p-4"
+      accessibilityLiveRegion="polite"
+      className="gap-3 rounded-2xl border border-court-danger-border bg-court-danger-surface p-4"
     >
       <View className="gap-1">
         <Text className="text-base font-bold text-white">{title}</Text>
-        <Text className="text-sm text-[#F87171]">{message}</Text>
+        <Text className="text-sm text-court-danger">{message}</Text>
       </View>
       <AppButton
         size="sm"

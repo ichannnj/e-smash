@@ -1,5 +1,6 @@
 import { Text, TextInput, View } from "react-native";
 import { AppButton } from "../ui/AppButton";
+import { courtColors } from "../../lib/theme";
 
 interface DangerZoneSectionProps {
   deleteConfirm: string;
@@ -17,18 +18,20 @@ export function DangerZoneSection({
   onDelete,
 }: DangerZoneSectionProps) {
   return (
-    <View className="rounded-2xl border border-rose-500/40 bg-rose-950/20 p-5 gap-3">
-      <Text className="text-base font-bold text-rose-300">Danger Zone</Text>
-      <Text className="text-xs text-slate-400">
+    <View className="rounded-2xl border border-court-danger/40 bg-court-danger-surface/20 p-5 gap-3">
+      <Text accessibilityRole="header" className="text-base font-bold text-court-danger">
+        Danger Zone
+      </Text>
+      <Text className="text-xs text-court-muted">
         Permanently delete your account. Type DELETE below to confirm.
       </Text>
       <TextInput
         value={deleteConfirm}
         onChangeText={onChangeDeleteConfirm}
         placeholder="Type DELETE"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={courtColors.subtle}
         autoCapitalize="characters"
-        className="rounded-xl border border-rose-500/40 bg-slate-950 px-4 py-3 text-sm text-white"
+        className="rounded-xl border border-court-danger/40 bg-court-bg px-4 py-3 text-sm text-white"
       />
       <AppButton
         variant="destructive"
