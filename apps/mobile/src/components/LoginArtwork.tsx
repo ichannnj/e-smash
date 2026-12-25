@@ -20,22 +20,30 @@ export function PlayerAvatar({ size = 56 }: { size?: number }) {
   );
 }
 
-export function ShuttlecockLogo({ size = 44 }: { size?: number }) {
+export function ShuttlecockLogo({
+  size = 44,
+  primaryColor = "#A3E635",
+  bandColor = "#84CC16",
+}: {
+  size?: number;
+  primaryColor?: string;
+  bandColor?: string;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
       {/* Cork head (top-right) */}
       <Path
         d="M31.5 9.5C34.2 6.8 38.5 6.8 41.2 9.5C43.9 12.2 43.9 16.5 41.2 19.2L37.5 22.9L27.8 13.2L31.5 9.5Z"
-        fill="#A3E635"
+        fill={primaryColor}
       />
       {/* Collar band */}
-      <Path d="M26.2 14.8L35.9 24.5L34.2 26.2L24.5 16.5L26.2 14.8Z" fill="#84CC16" />
+      <Path d="M26.2 14.8L35.9 24.5L34.2 26.2L24.5 16.5L26.2 14.8Z" fill={bandColor} />
       {/* Upper feather blade */}
-      <Polygon points="23.5,17.5 27.2,21.2 13.5,31.0 10.2,27.0" fill="#A3E635" />
+      <Polygon points="23.5,17.5 27.2,21.2 13.5,31.0 10.2,27.0" fill={primaryColor} />
       {/* Middle feather blade */}
-      <Polygon points="28.0,22.0 31.5,25.5 21.0,39.5 16.5,35.0" fill="#A3E635" />
+      <Polygon points="28.0,22.0 31.5,25.5 21.0,39.5 16.5,35.0" fill={primaryColor} />
       {/* Lower feather blade */}
-      <Polygon points="32.2,26.2 35.0,29.0 27.5,43.0 23.0,40.5" fill="#A3E635" />
+      <Polygon points="32.2,26.2 35.0,29.0 27.5,43.0 23.0,40.5" fill={primaryColor} />
     </Svg>
   );
 }
