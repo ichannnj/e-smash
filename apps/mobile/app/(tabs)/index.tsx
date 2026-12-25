@@ -15,12 +15,13 @@ import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { PressableCard } from "../../src/components/ui/PressableCard";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function HomeHubScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
@@ -56,8 +57,8 @@ export default function HomeHubScreen() {
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void handleRefresh()}
-      tintColor={courtColors.accent}
-      colors={[courtColors.accent]}
+      tintColor={colors.accent}
+      colors={[colors.accent]}
     />
   );
 
@@ -154,7 +155,7 @@ export default function HomeHubScreen() {
                 </Text>
                 <Text
                   accessibilityRole="header"
-                  className="mt-0.5 text-[28px] font-black tracking-tight text-white md:text-3xl"
+                  className="mt-0.5 text-[28px] font-black tracking-tight text-court-ink md:text-3xl"
                 >
                   Hey, {user?.displayName?.split(" ")[0] ?? "Player"}
                 </Text>
@@ -185,7 +186,7 @@ export default function HomeHubScreen() {
             onPress={() => setCreateOpen(true)}
           >
             <View className="flex-row items-center gap-2">
-              <Plus size={16} color={courtColors.onPrimary} />
+              <Plus size={16} color={colors.onCta} />
               <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
                 Host New Room
               </Text>
@@ -197,14 +198,14 @@ export default function HomeHubScreen() {
           <View className="gap-4 lg:w-[380px]">
             <View className="relative overflow-hidden rounded-[20px] border border-court-border-green bg-court-surface-green p-5">
               <View className="pointer-events-none absolute inset-0 opacity-75">
-                <CourtWireframe />
+                <CourtWireframe stroke={colors.borderGreen} accentStroke={colors.border} />
               </View>
 
               <View>
                 <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-accent">
                   Quick Entry
                 </Text>
-                <Text className="mt-1.5 text-[26px] font-black tracking-tight text-white">
+                <Text className="mt-1.5 text-[26px] font-black tracking-tight text-court-ink">
                   Join a Room
                 </Text>
                 <Text className="mt-1 text-[13.5px] text-court-muted">
@@ -220,8 +221,8 @@ export default function HomeHubScreen() {
                   autoCapitalize="characters"
                   maxLength={6}
                   placeholder="SMASH7"
-                  placeholderTextColor={courtColors.muted}
-                  className="flex-1 rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
+                  placeholderTextColor={colors.muted}
+                  className="flex-1 rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-court-ink"
                 />
                 {Platform.OS === "web" ? (
                   <AppButton
@@ -234,7 +235,7 @@ export default function HomeHubScreen() {
                       )
                     }
                   >
-                    <Scan size={20} color={courtColors.accent} />
+                    <Scan size={20} color={colors.accent} />
                   </AppButton>
                 ) : null}
               </View>
@@ -251,7 +252,7 @@ export default function HomeHubScreen() {
 
             <AppButton className="md:hidden" variant="outline" onPress={() => setCreateOpen(true)}>
               <View className="flex-row items-center gap-2">
-                <Plus size={16} color={courtColors.white} />
+                <Plus size={16} color={colors.ink} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.outline}`}>
                   Host New Room
                 </Text>
@@ -272,7 +273,7 @@ export default function HomeHubScreen() {
           <View className="gap-3.5 lg:flex-1">
             <Text
               accessibilityRole="header"
-              className="text-[22px] font-black tracking-tight text-white"
+              className="text-[22px] font-black tracking-tight text-court-ink"
             >
               Active &amp; Recent Rooms
             </Text>
@@ -323,7 +324,7 @@ export default function HomeHubScreen() {
                     </View>
 
                     <View className="mt-3.5">
-                      <Text className="text-[18px] font-extrabold text-white">{room.name}</Text>
+                      <Text className="text-[18px] font-extrabold text-court-ink">{room.name}</Text>
                       <Text className="mt-0.5 text-[13px] text-court-muted">
                         {room.venueName ?? "Club Hall"}
                       </Text>

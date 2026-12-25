@@ -7,10 +7,11 @@ import { BeatListSkeleton } from "../../src/components/skeletons/BeatListSkeleto
 import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 
 export default function BeatListScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const h2hQuery = useQuery({
     queryKey: ["stats", "head-to-head"],
     queryFn: () => apiFetch<HeadToHeadEntry[]>("/stats/head-to-head"),
@@ -22,8 +23,8 @@ export default function BeatListScreen() {
     <RefreshControl
       refreshing={h2hQuery.isRefetching}
       onRefresh={() => void h2hQuery.refetch()}
-      tintColor={courtColors.accent}
-      colors={[courtColors.accent]}
+      tintColor={colors.accent}
+      colors={[colors.accent]}
     />
   );
 
@@ -55,7 +56,7 @@ export default function BeatListScreen() {
             </Text>
             <Text
               accessibilityRole="header"
-              className="mt-1 text-3xl font-black tracking-tight text-white"
+              className="mt-1 text-3xl font-black tracking-tight text-court-ink"
             >
               Rankings &amp; Stats
             </Text>
@@ -105,7 +106,7 @@ export default function BeatListScreen() {
               Rivalry Snapshot
             </Text>
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-extrabold text-white">
+              <Text className="text-lg font-extrabold text-court-ink">
                 {rows.length} tracked {rows.length === 1 ? "opponent" : "opponents"}
               </Text>
               <Text className="text-sm font-bold text-court-accent">{leadsCount} leads</Text>
@@ -130,7 +131,7 @@ export default function BeatListScreen() {
                     <View className="flex-row items-center gap-3">
                       <PlayerAvatar size={40} />
                       <View className="gap-1">
-                        <Text className="text-base font-extrabold text-white">
+                        <Text className="text-base font-extrabold text-court-ink">
                           {entry.opponent?.displayName ?? "Opponent"}
                         </Text>
                         <View className="self-start rounded-md bg-court-surface-info px-2 py-0.5">
@@ -142,7 +143,7 @@ export default function BeatListScreen() {
                     </View>
 
                     <View className="items-end gap-1">
-                      <Text className="text-xl font-black text-white">
+                      <Text className="text-xl font-black text-court-ink">
                         {entry.wins}W – {entry.losses}L
                       </Text>
                       <View

@@ -1,14 +1,16 @@
 import { Text, View } from "react-native";
+import { useThemeColors } from "../../lib/theme";
 import { CourtWireframe, ShuttlecockLogo } from "../LoginArtwork";
 
 export function LoginHero({ topInset }: { topInset: number }) {
+  const colors = useThemeColors();
   return (
     <View
       className="relative overflow-hidden border-b border-court-border-green bg-court-surface-green px-6 pb-7 lg:w-[46%] lg:justify-center lg:border-b-0 lg:border-r lg:px-14 lg:py-12"
       style={{ paddingTop: Math.max(topInset, 16) + 22 }}
     >
       <View className="pointer-events-none absolute inset-0">
-        <CourtWireframe />
+        <CourtWireframe stroke={colors.borderGreen} accentStroke={colors.border} />
       </View>
 
       <View className="mx-auto w-full max-w-md lg:max-w-lg">
@@ -17,12 +19,16 @@ export function LoginHero({ topInset }: { topInset: number }) {
         </Text>
 
         <View className="mt-5 lg:mt-8">
-          <ShuttlecockLogo size={46} />
+          <ShuttlecockLogo
+            size={46}
+            primaryColor={colors.isDark ? colors.accent : colors.primary}
+            bandColor={colors.accent}
+          />
         </View>
 
         <Text
           accessibilityRole="header"
-          className="mt-3 text-[52px] font-black leading-none tracking-tight text-white lg:text-[64px]"
+          className="mt-3 text-[52px] font-black leading-none tracking-tight text-court-ink lg:text-[64px]"
         >
           ESmash
         </Text>

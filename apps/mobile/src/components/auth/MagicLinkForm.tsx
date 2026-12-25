@@ -4,13 +4,14 @@ import { sendMagicLink, verifyEmailOtp } from "../../auth/session";
 import { IS_SUPABASE_CONFIGURED } from "../../lib/supabase";
 import { AppButton } from "../ui/AppButton";
 import { usePendingAction } from "../../lib/actionLock";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
 }
 
 export function MagicLinkForm() {
+  const colors = useThemeColors();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -89,7 +90,7 @@ export function MagicLinkForm() {
     <View className="rounded-[20px] border border-court-border bg-court-surface p-5 lg:p-6">
       <Text
         accessibilityRole="header"
-        className="text-[26px] font-extrabold tracking-tight text-white"
+        className="text-[26px] font-extrabold tracking-tight text-court-ink"
       >
         {sent ? "Check your email" : "Sign in"}
       </Text>
@@ -122,8 +123,8 @@ export function MagicLinkForm() {
               autoCapitalize="none"
               autoCorrect={false}
               placeholder="you@example.com"
-              placeholderTextColor={courtColors.muted}
-              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] text-white"
+              placeholderTextColor={colors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] text-court-ink"
             />
           </View>
 
@@ -151,8 +152,8 @@ export function MagicLinkForm() {
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="123456"
-              placeholderTextColor={courtColors.muted}
-              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-white"
+              placeholderTextColor={colors.muted}
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-center text-[22px] font-bold tracking-[0.35em] text-court-ink"
             />
           </View>
 
@@ -176,7 +177,7 @@ export function MagicLinkForm() {
             disabled={cooldown > 0 || (anyPending && !isPending("resend"))}
             onPress={() => void handleResend()}
           >
-            <Text className="text-[13.5px] font-semibold text-white">
+            <Text className="text-[13.5px] font-semibold text-court-ink">
               {cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend email"}
             </Text>
           </AppButton>

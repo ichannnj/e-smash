@@ -5,11 +5,12 @@ import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session"
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { usePendingAction } from "../../src/lib/actionLock";
-import { courtColors } from "../../src/lib/theme";
+import { useThemeColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const setRecoveryPending = useAuthStore((s) => s.setRecoveryPending);
 
   const [email, setEmail] = useState("");
@@ -68,7 +69,7 @@ export default function ForgotPasswordScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
             Reset Password
           </Text>
           <Text className="mt-1 text-xs text-court-muted">
@@ -82,13 +83,13 @@ export default function ForgotPasswordScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
-            placeholderTextColor={courtColors.subtle}
+            placeholderTextColor={colors.subtle}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="emailAddress"
             autoComplete="email"
-            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
           />
 
           {step === "verify" ? (
@@ -100,14 +101,14 @@ export default function ForgotPasswordScreen() {
                 value={otp}
                 onChangeText={setOtp}
                 placeholder="123456"
-                placeholderTextColor={courtColors.subtle}
+                placeholderTextColor={colors.subtle}
                 keyboardType="number-pad"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
                 maxLength={6}
-                className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-center text-base tracking-widest text-white"
+                className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-center text-base tracking-widest text-court-ink"
               />
             </>
           ) : null}

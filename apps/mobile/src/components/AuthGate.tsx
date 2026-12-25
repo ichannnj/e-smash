@@ -17,7 +17,7 @@ export function AuthRetryScreen() {
   return (
     <View className="flex-1 items-center justify-center bg-court-bg px-6">
       <View className="w-full max-w-md rounded-2xl border border-court-border bg-court-surface p-6">
-        <Text accessibilityRole="header" className="text-xl font-extrabold text-white">
+        <Text accessibilityRole="header" className="text-xl font-extrabold text-court-ink">
           We could not load your profile
         </Text>
         <Text

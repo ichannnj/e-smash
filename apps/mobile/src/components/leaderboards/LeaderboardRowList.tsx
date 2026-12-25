@@ -34,7 +34,7 @@ export function LeaderboardRowList({ rows }: LeaderboardRowListProps) {
               <Text className="w-7 text-xs font-bold text-court-subtle">#{entry.rank}</Text>
               <PlayerAvatar size={32} />
               <View>
-                <Text className="text-sm font-bold text-white" numberOfLines={2}>
+                <Text className="text-sm font-bold text-court-ink" numberOfLines={2}>
                   {entry.name}
                 </Text>
                 {entry.isGuest ? (
@@ -44,7 +44,9 @@ export function LeaderboardRowList({ rows }: LeaderboardRowListProps) {
             </View>
             <View className="flex-row items-center gap-4">
               <Text className="text-[11px] font-semibold text-court-muted">{entry.subtitle}</Text>
-              <Text className="w-12 text-right text-sm font-black text-white">{entry.rating}</Text>
+              <Text className="w-12 text-right text-sm font-black text-court-ink">
+                {entry.rating}
+              </Text>
             </View>
           </View>
         ))}

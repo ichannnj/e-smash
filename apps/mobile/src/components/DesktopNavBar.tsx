@@ -34,7 +34,11 @@ export function DesktopNavBar() {
           onPress={() => router.replace("/(tabs)")}
           className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 active:opacity-80"
         >
-          <ShuttlecockLogo size={26} />
+          <ShuttlecockLogo
+            size={26}
+            primaryColor={colors.isDark ? colors.accent : colors.primary}
+            bandColor={colors.accent}
+          />
           <Text className="text-lg font-black tracking-tight text-court-ink">ESmash</Text>
         </Pressable>
 

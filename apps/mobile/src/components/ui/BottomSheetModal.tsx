@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { useEscapeKey } from "../../lib/useEscapeKey";
 
 export interface BottomSheetModalProps {
@@ -35,6 +35,7 @@ export function BottomSheetModal({
   contentContainerClassName = "",
 }: BottomSheetModalProps) {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const handleDismiss = useCallback(() => {
     if (busy) return;
     onClose();
@@ -82,7 +83,7 @@ export function BottomSheetModal({
               {title ? (
                 <Text
                   accessibilityRole="header"
-                  className={`text-lg font-extrabold text-white ${eyebrow ? "mt-1" : ""}`}
+                  className={`text-lg font-extrabold text-court-ink ${eyebrow ? "mt-1" : ""}`}
                 >
                   {title}
                 </Text>
@@ -95,7 +96,7 @@ export function BottomSheetModal({
               hitSlop={8}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-border"
             >
-              <X size={20} color={courtColors.muted} />
+              <X size={20} color={colors.muted} />
             </Pressable>
           </View>
 

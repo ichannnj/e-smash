@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from "react-native";
 import { AppButton } from "../ui/AppButton";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 
 interface DangerZoneSectionProps {
   deleteConfirm: string;
@@ -17,6 +17,7 @@ export function DangerZoneSection({
   disabled,
   onDelete,
 }: DangerZoneSectionProps) {
+  const colors = useThemeColors();
   return (
     <View className="rounded-2xl border border-court-danger/40 bg-court-danger-surface/20 p-5 gap-3">
       <Text accessibilityRole="header" className="text-base font-bold text-court-danger">
@@ -29,9 +30,9 @@ export function DangerZoneSection({
         value={deleteConfirm}
         onChangeText={onChangeDeleteConfirm}
         placeholder="Type DELETE"
-        placeholderTextColor={courtColors.subtle}
+        placeholderTextColor={colors.subtle}
         autoCapitalize="characters"
-        className="rounded-xl border border-court-danger/40 bg-court-bg px-4 py-3 text-sm text-white"
+        className="rounded-xl border border-court-danger/40 bg-court-bg px-4 py-3 text-sm text-court-ink"
       />
       <AppButton
         variant="destructive"
