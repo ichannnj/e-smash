@@ -4,7 +4,7 @@ import {
   getWebNotificationPermission,
   requestWebNotificationPermission,
 } from "../../lib/alertService";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 import { useAlertStore } from "../../stores/alertStore";
 import { AppButton } from "../ui/AppButton";
 
@@ -19,18 +19,19 @@ function ToggleRow({
   value: boolean;
   onValueChange: (next: boolean) => void;
 }) {
+  const colors = useThemeColors();
   return (
     <View className="flex-row items-center justify-between gap-3">
       <View className="flex-1">
-        <Text className="text-xs font-bold text-white">{label}</Text>
+        <Text className="text-xs font-bold text-court-ink">{label}</Text>
         <Text className="text-[11px] text-court-muted">{description}</Text>
       </View>
       <Switch
         accessibilityLabel={label}
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: courtColors.border, true: courtColors.primary }}
-        thumbColor={courtColors.white}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        thumbColor={colors.isDark ? colors.ink : colors.surface}
       />
     </View>
   );

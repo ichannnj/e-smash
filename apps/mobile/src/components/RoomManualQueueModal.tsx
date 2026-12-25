@@ -147,7 +147,7 @@ export function RoomManualQueueModal({
                     : "border-court-border bg-court-bg"
                 }`}
               >
-                <Text className="text-xs font-bold text-white">{name}</Text>
+                <Text className="text-xs font-bold text-court-ink">{name}</Text>
                 {inTeam1 ? (
                   <Text className="text-[11px] font-bold text-court-primary">Team 1</Text>
                 ) : inTeam2 ? (

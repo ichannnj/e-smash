@@ -2,7 +2,7 @@ import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import type { MatchFormat, MatchType } from "@esmash/shared";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 
 const FORMATS: Array<{ key: MatchFormat; label: string }> = [
   { key: "SINGLE_SET_21", label: "21-pt Single Set" },
@@ -51,6 +51,7 @@ export function HostSessionModal({
   busy,
   onCreate,
 }: HostSessionModalProps) {
+  const colors = useThemeColors();
   return (
     <BottomSheetModal
       visible={visible}
@@ -68,8 +69,8 @@ export function HostSessionModal({
             value={roomName}
             onChangeText={setRoomName}
             placeholder="Tuesday Smash Night"
-            placeholderTextColor={courtColors.subtle}
-            className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
+            placeholderTextColor={colors.subtle}
+            className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-court-ink"
           />
         </View>
 
@@ -81,8 +82,8 @@ export function HostSessionModal({
             value={venueName}
             onChangeText={setVenueName}
             placeholder="Eastside Badminton Hall"
-            placeholderTextColor={courtColors.subtle}
-            className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
+            placeholderTextColor={colors.subtle}
+            className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-court-ink"
           />
         </View>
       </View>
@@ -106,7 +107,7 @@ export function HostSessionModal({
             >
               <Text
                 className={`text-[13px] font-bold ${
-                  courtCount === n ? "text-court-accent" : "text-white"
+                  courtCount === n ? "text-court-accent" : "text-court-ink"
                 }`}
               >
                 {n}
@@ -135,7 +136,7 @@ export function HostSessionModal({
             >
               <Text
                 className={`text-[12px] font-bold ${
-                  visibility === v ? "text-court-accent" : "text-white"
+                  visibility === v ? "text-court-accent" : "text-court-ink"
                 }`}
               >
                 {v === "PUBLIC" ? "Public (Open)" : "Private (Invite Only)"}
@@ -164,7 +165,7 @@ export function HostSessionModal({
             >
               <Text
                 className={`text-[12px] font-bold ${
-                  defaultFormat === f.key ? "text-court-accent" : "text-white"
+                  defaultFormat === f.key ? "text-court-accent" : "text-court-ink"
                 }`}
               >
                 {f.label}
@@ -193,7 +194,7 @@ export function HostSessionModal({
             >
               <Text
                 className={`text-[13px] font-bold ${
-                  preferredType === mode ? "text-court-accent" : "text-white"
+                  preferredType === mode ? "text-court-accent" : "text-court-ink"
                 }`}
               >
                 {mode === "DOUBLES" ? "Doubles" : "Singles"}
@@ -205,7 +206,7 @@ export function HostSessionModal({
 
       <View className="flex-row items-center justify-between pt-1">
         <View>
-          <Text className="text-[15px] font-bold text-white">Ranked</Text>
+          <Text className="text-[15px] font-bold text-court-ink">Ranked</Text>
           <Text className="mt-0.5 text-[12.5px] text-court-muted">
             Match results update player ELO.
           </Text>
@@ -217,8 +218,8 @@ export function HostSessionModal({
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           value={isRanked}
           onValueChange={setIsRanked}
-          trackColor={{ false: courtColors.border, true: courtColors.primary }}
-          thumbColor={courtColors.white}
+          trackColor={{ false: colors.border, true: colors.primary }}
+          thumbColor={colors.isDark ? colors.ink : colors.surface}
         />
       </View>
 

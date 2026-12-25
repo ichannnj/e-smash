@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react-native";
 import { AppButton } from "../ui/AppButton";
 import { hapticWarning } from "../../lib/haptics";
 import { isConfirmUrgent } from "../../lib/matchScoreboard";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 
 export interface MatchConfirmModalProps {
   visible: boolean;
@@ -35,6 +35,7 @@ export function MatchConfirmModal({
   onConfirm,
   onUndo,
 }: MatchConfirmModalProps) {
+  const colors = useThemeColors();
   const urgent = isConfirmUrgent(secondsLeft);
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export function MatchConfirmModal({
 
           <View className="flex-row items-baseline justify-between">
             <View>
-              <Text accessibilityRole="header" className="text-2xl font-black text-white">
+              <Text accessibilityRole="header" className="text-2xl font-black text-court-ink">
                 Team {winningTeam} Wins
               </Text>
               <Text className="mt-0.5 text-sm font-bold text-court-accent">{winnerName}</Text>
@@ -102,7 +103,7 @@ export function MatchConfirmModal({
             </Text>
             <Text
               accessibilityLiveRegion="polite"
-              className={`text-sm font-bold ${urgent ? "text-court-danger" : "text-white"}`}
+              className={`text-sm font-bold ${urgent ? "text-court-danger" : "text-court-ink"}`}
             >
               Auto-confirming in {countdown}s
             </Text>
@@ -133,7 +134,7 @@ export function MatchConfirmModal({
             onPress={onUndo}
           >
             <View className="flex-row items-center gap-1.5">
-              <RotateCcw size={14} color={courtColors.danger} />
+              <RotateCcw size={14} color={colors.danger} />
               <Text className="text-xs font-bold text-court-danger">Undo Winning Point</Text>
             </View>
           </AppButton>

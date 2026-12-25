@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 import { Lock } from "lucide-react-native";
 import { AppButton, appButtonTextClass } from "../ui/AppButton";
-import { courtColors } from "../../lib/theme";
+import { useThemeColors } from "../../lib/theme";
 
 export interface UmpireStatusBannerProps {
   isUmpire: boolean;
@@ -16,12 +16,13 @@ export function UmpireStatusBanner({
   claimDisabled,
   onClaim,
 }: UmpireStatusBannerProps) {
+  const colors = useThemeColors();
   if (isUmpire) {
     return (
       <View className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface px-4 py-3.5">
         <View className="flex-row items-center gap-2.5">
-          <Lock size={15} color={courtColors.info} />
-          <Text className="text-xs font-bold text-white">Umpire: You · Locked</Text>
+          <Lock size={15} color={colors.info} />
+          <Text className="text-xs font-bold text-court-ink">Umpire: You · Locked</Text>
         </View>
         <Text className="text-[10px] font-bold uppercase tracking-wider text-court-info">
           Exclusive
@@ -40,14 +41,14 @@ export function UmpireStatusBanner({
         onPress={onClaim}
       >
         <View className="flex-row items-center gap-2">
-          <Lock size={15} color={courtColors.warning} />
+          <Lock size={15} color={colors.warning} />
           <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
             Tap to Claim Umpire Lock
           </Text>
         </View>
       </AppButton>
       <View className="flex-row items-center justify-center gap-1.5 rounded-xl border border-court-border bg-court-surface px-3 py-2">
-        <Lock size={12} color={courtColors.muted} />
+        <Lock size={12} color={colors.muted} />
         <Text className="text-[11px] font-semibold uppercase tracking-wider text-court-muted">
           Spectator mode · Scoreboard is read-only
         </Text>

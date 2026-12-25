@@ -16,7 +16,7 @@ import { RoomSessionTop3 } from "../../../src/components/room/RoomSessionTop3";
 import { RoomLobbySkeleton } from "../../../src/components/skeletons/RoomLobbySkeleton";
 import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
-import { courtColors } from "../../../src/lib/theme";
+import { useThemeColors } from "../../../src/lib/theme";
 import { resyncRoomSocket } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
 import { useRoomStore } from "../../../src/stores/roomStore";
@@ -24,6 +24,7 @@ import { useRoomStore } from "../../../src/stores/roomStore";
 export default function RoomLobbyScreen() {
   const { id: roomId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const colors = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const {
     snapshot,
@@ -116,8 +117,8 @@ export default function RoomLobbyScreen() {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={handleResync}
-          tintColor={courtColors.primary}
-          colors={[courtColors.primary]}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
         />
       }
     >

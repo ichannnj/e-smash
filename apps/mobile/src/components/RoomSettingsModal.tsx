@@ -3,7 +3,7 @@ import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 
 interface RoomSettingsModalProps {
   visible: boolean;
@@ -36,6 +36,7 @@ export function RoomSettingsModal({
   onClose,
   onSave,
 }: RoomSettingsModalProps) {
+  const colors = useThemeColors();
   const [name, setName] = useState(room?.name ?? "");
   const [venueName, setVenueName] = useState(room?.venueName ?? "");
   const [preferredType, setPreferredType] = useState<"DOUBLES" | "SINGLES">(
@@ -67,8 +68,8 @@ export function RoomSettingsModal({
           value={name}
           onChangeText={setName}
           placeholder="Room name"
-          placeholderTextColor={courtColors.subtle}
-          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={colors.subtle}
+          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-court-ink"
         />
       </View>
 
@@ -80,8 +81,8 @@ export function RoomSettingsModal({
           value={venueName}
           onChangeText={setVenueName}
           placeholder="Court / Club name"
-          placeholderTextColor={courtColors.subtle}
-          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={colors.subtle}
+          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-court-ink"
         />
       </View>
 
@@ -172,7 +173,7 @@ export function RoomSettingsModal({
 
       <View className="flex-row items-center justify-between gap-3 rounded-xl border border-court-border bg-court-bg px-3.5 py-3">
         <View className="flex-1 gap-0.5">
-          <Text className="text-xs font-bold text-white">Require Court Check-In</Text>
+          <Text className="text-xs font-bold text-court-ink">Require Court Check-In</Text>
           <Text className="text-[11px] text-court-muted">
             Called players must Lock In before the match starts.
           </Text>
@@ -181,8 +182,8 @@ export function RoomSettingsModal({
           accessibilityLabel="Require Court Check-In"
           value={requireCourtCheckIn}
           onValueChange={setRequireCourtCheckIn}
-          trackColor={{ false: courtColors.border, true: courtColors.primary }}
-          thumbColor={courtColors.white}
+          trackColor={{ false: colors.border, true: colors.primary }}
+          thumbColor={colors.isDark ? colors.ink : colors.surface}
         />
       </View>
 

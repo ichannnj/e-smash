@@ -1,7 +1,7 @@
 import { ActivityIndicator, Switch, Text, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 import { PlayerAvatar } from "./LoginArtwork";
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -28,10 +28,11 @@ export function RoomQueueSection({
   isPending,
   runAction,
 }: RoomQueueSectionProps) {
+  const colors = useThemeColors();
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="text-lg font-extrabold text-white">
+        <Text accessibilityRole="header" className="text-lg font-extrabold text-court-ink">
           Waiting Queue
         </Text>
         <Text className="text-[11px] font-bold uppercase tracking-wider text-court-info">
@@ -60,7 +61,7 @@ export function RoomQueueSection({
               <View className="flex-1 flex-row items-center gap-3 pr-2">
                 <PlayerAvatar size={36} />
                 <View className="flex-1">
-                  <Text className="text-sm font-bold text-white" numberOfLines={2}>
+                  <Text className="text-sm font-bold text-court-ink" numberOfLines={2}>
                     {p.user?.displayName ?? p.guestName ?? "Player"}
                     {isMe ? " (You)" : ""}
                   </Text>
@@ -79,7 +80,7 @@ export function RoomQueueSection({
                   </Text>
                 </View>
                 {isPending(`bench:${p.id}`) ? (
-                  <ActivityIndicator size="small" color={courtColors.primary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : null}
                 <Switch
                   accessibilityRole="switch"
@@ -99,8 +100,8 @@ export function RoomQueueSection({
                       }),
                     )
                   }
-                  trackColor={{ false: courtColors.border, true: courtColors.primary }}
-                  thumbColor={courtColors.white}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor={colors.isDark ? colors.ink : colors.surface}
                 />
               </View>
             </View>

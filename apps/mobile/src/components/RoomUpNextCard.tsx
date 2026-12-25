@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 import { Pencil } from "lucide-react-native";
 import type { CourtView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
-import { courtColors } from "../lib/theme";
+import { useThemeColors } from "../lib/theme";
 import { AppButton, appButtonTextClass } from "./ui/AppButton";
 
 function teamPlayers(match: MatchView, team: 1 | 2): string[] {
@@ -41,6 +41,7 @@ export function RoomUpNextCard({
   onManualQueue,
   onOverride,
 }: RoomUpNextCardProps) {
+  const colors = useThemeColors();
   return (
     <View className="gap-3.5 rounded-2xl border border-court-border-green bg-court-surface-green p-4">
       <View className="flex-row items-center justify-between">
@@ -85,7 +86,7 @@ export function RoomUpNextCard({
                   key={`${name}-${idx}`}
                   className="flex-1 items-center rounded-xl border border-court-border bg-court-bg px-2.5 py-2"
                 >
-                  <Text className="text-xs font-bold text-white" numberOfLines={2}>
+                  <Text className="text-xs font-bold text-court-ink" numberOfLines={2}>
                     {name}
                   </Text>
                 </View>
@@ -98,7 +99,7 @@ export function RoomUpNextCard({
                   key={`${name}-${idx}`}
                   className="flex-1 items-center rounded-xl border border-court-border bg-court-bg px-2.5 py-2"
                 >
-                  <Text className="text-xs font-bold text-white" numberOfLines={2}>
+                  <Text className="text-xs font-bold text-court-ink" numberOfLines={2}>
                     {name}
                   </Text>
                 </View>
@@ -141,7 +142,7 @@ export function RoomUpNextCard({
                 {onOverride ? (
                   <AppButton size="sm" variant="secondary" onPress={onOverride}>
                     <View className="flex-row items-center gap-1.5">
-                      <Pencil size={12} color={courtColors.muted} />
+                      <Pencil size={12} color={colors.muted} />
                       <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                         Override
                       </Text>

@@ -66,7 +66,7 @@ export function RoomCourtsGrid({
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="text-lg font-extrabold text-white">
+        <Text accessibilityRole="header" className="text-lg font-extrabold text-court-ink">
           Courts
         </Text>
         <Text className="text-[11px] font-bold uppercase tracking-wider text-court-primary">
@@ -96,7 +96,7 @@ export function RoomCourtsGrid({
               className={`w-[48%] justify-between gap-3 rounded-2xl border p-3.5 xl:w-[31.8%] ${cardTone}`}
             >
               <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-bold text-white">{court.label}</Text>
+                <Text className="text-sm font-bold text-court-ink">{court.label}</Text>
                 <View
                   className={`rounded px-2 py-0.5 ${
                     isCall
@@ -128,7 +128,7 @@ export function RoomCourtsGrid({
                     </Text>
                     <CallCountdown deadline={active.callDeadline} />
                   </View>
-                  <Text className="text-xs font-semibold text-white" numberOfLines={1}>
+                  <Text className="text-xs font-semibold text-court-ink" numberOfLines={1}>
                     {teamLabel(active, 1)} vs {teamLabel(active, 2)}
                   </Text>
 
@@ -238,7 +238,7 @@ export function RoomCourtsGrid({
                     {active.matchType} 2V2
                   </Text>
                   <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={2}>
+                    <Text className="flex-1 text-xs font-semibold text-court-ink" numberOfLines={2}>
                       {teamLabel(active, 1)}
                     </Text>
                     <Text
@@ -249,12 +249,12 @@ export function RoomCourtsGrid({
                     </Text>
                   </View>
                   <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-xs font-semibold text-white" numberOfLines={2}>
+                    <Text className="flex-1 text-xs font-semibold text-court-ink" numberOfLines={2}>
                       {teamLabel(active, 2)}
                     </Text>
                     <Text
                       accessibilityLiveRegion="polite"
-                      className="text-base font-black text-white"
+                      className="text-base font-black text-court-ink"
                     >
                       {activeSet?.team2Score ?? 0}
                     </Text>
