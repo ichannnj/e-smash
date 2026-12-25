@@ -17,6 +17,7 @@ import { AuthLoadingScreen, AuthRetryScreen } from "../../src/components/AuthGat
 import { AppButton } from "../../src/components/ui/AppButton";
 import { ApiError } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 const TIERS: Array<{ tier: SkillTier; label: string; elo: number; desc: string }> = [
@@ -90,7 +91,7 @@ export default function OnboardingScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
@@ -110,13 +111,16 @@ export default function OnboardingScreen() {
               />
             ) : null}
             <View className="flex-1">
-              <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
+              <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-accent">
                 Player Setup / 01
               </Text>
-              <Text className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl">
+              <Text
+                accessibilityRole="header"
+                className="mt-2 text-[32px] font-black tracking-tight text-white md:text-4xl"
+              >
                 Build your profile
               </Text>
-              <Text className="mt-1.5 text-[14px] text-[#8E9BB0]">
+              <Text className="mt-1.5 text-[14px] text-court-muted">
                 Choose a starting tier. Match results adjust your ELO.
               </Text>
             </View>
@@ -125,7 +129,7 @@ export default function OnboardingScreen() {
           <View className="gap-6 md:flex-row md:items-start md:gap-8">
             <View className="gap-4 md:flex-1">
               <View>
-                <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E9BB0]">
+                <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
                   Display Name
                 </Text>
                 <TextInput
@@ -135,13 +139,13 @@ export default function OnboardingScreen() {
                     setDisplayName(value);
                   }}
                   placeholder="Alex Rivera"
-                  placeholderTextColor="#CBD5E1"
-                  className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
+                  placeholderTextColor={courtColors.muted}
+                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
                 />
               </View>
 
               <View>
-                <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E9BB0]">
+                <Text className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-court-muted">
                   Username
                 </Text>
                 <TextInput
@@ -153,15 +157,29 @@ export default function OnboardingScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   placeholder="@alexrally"
-                  placeholderTextColor="#CBD5E1"
-                  className="rounded-xl border border-[#1E293B] bg-[#0B101C] px-4 py-3.5 text-[15px] font-medium text-slate-100"
+                  placeholderTextColor={courtColors.muted}
+                  className="rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[15px] font-medium text-white"
                 />
                 {usernameError ? (
-                  <Text className="mt-1.5 text-xs text-rose-400">{usernameError}</Text>
+                  <Text
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                    className="mt-1.5 text-xs text-court-danger"
+                  >
+                    {usernameError}
+                  </Text>
                 ) : null}
               </View>
 
-              {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
+              {error ? (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  className="text-xs text-court-danger"
+                >
+                  {error}
+                </Text>
+              ) : null}
 
               <View className="hidden md:flex pt-2 gap-3">
                 <AppButton
@@ -172,7 +190,7 @@ export default function OnboardingScreen() {
                 >
                   Enter the Court →
                 </AppButton>
-                <Text className="text-center text-[12.5px] text-[#8E9BB0]">
+                <Text className="text-center text-[12.5px] text-court-muted">
                   You can update your profile anytime.
                 </Text>
               </View>
@@ -180,8 +198,10 @@ export default function OnboardingScreen() {
 
             <View className="gap-3 md:flex-1">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[20px] font-extrabold text-white">Skill tier</Text>
-                <Text className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#38BDF8]">
+                <Text accessibilityRole="header" className="text-[20px] font-extrabold text-white">
+                  Skill tier
+                </Text>
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.18em] text-court-info">
                   Starting ELO
                 </Text>
               </View>
@@ -191,32 +211,39 @@ export default function OnboardingScreen() {
                 return (
                   <Pressable
                     key={item.tier}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.label} tier, ${item.elo} ELO`}
+                    accessibilityState={{ selected }}
                     onPress={() => setSkillTier(item.tier)}
-                    className={`flex-row items-center justify-between rounded-[16px] border px-4 py-4 ${
-                      selected ? "border-[#10B981] bg-[#0D231C]" : "border-[#1E293B] bg-[#0F1623]"
+                    className={`min-h-[44px] min-w-[44px] flex-row items-center justify-between rounded-[16px] border px-4 py-4 ${
+                      selected
+                        ? "border-court-primary bg-court-surface-green"
+                        : "border-court-border bg-court-surface"
                     }`}
                   >
                     <View className="flex-row items-center gap-3.5">
                       <View
                         className={`h-6 w-6 items-center justify-center rounded-full border-[1.5px] ${
-                          selected ? "border-[#A3E635]" : "border-slate-500"
+                          selected ? "border-court-accent" : "border-court-muted"
                         }`}
                       >
-                        {selected ? <View className="h-3 w-3 rounded-full bg-[#A3E635]" /> : null}
+                        {selected ? (
+                          <View className="h-3 w-3 rounded-full bg-court-accent" />
+                        ) : null}
                       </View>
                       <View>
                         <Text className="text-[16px] font-bold text-white">{item.label}</Text>
-                        <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">{item.desc}</Text>
+                        <Text className="mt-0.5 text-[13px] text-court-muted">{item.desc}</Text>
                       </View>
                     </View>
                     <View
                       className={`rounded-lg px-3 py-1.5 ${
-                        selected ? "bg-[#243B1B]" : "bg-[#0E2439]"
+                        selected ? "bg-court-surface-accent" : "bg-court-surface-info"
                       }`}
                     >
                       <Text
                         className={`text-[11.5px] font-bold tracking-wider ${
-                          selected ? "text-[#A3E635]" : "text-[#38BDF8]"
+                          selected ? "text-court-accent" : "text-court-info"
                         }`}
                       >
                         {item.elo} ELO
@@ -238,7 +265,7 @@ export default function OnboardingScreen() {
               Enter the Court →
             </AppButton>
 
-            <Text className="text-center text-[12.5px] text-[#8E9BB0]">
+            <Text className="text-center text-[12.5px] text-court-muted">
               You can update your profile anytime.
             </Text>
           </View>

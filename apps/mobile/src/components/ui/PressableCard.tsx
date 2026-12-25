@@ -17,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { usePendingAction } from "../../lib/actionLock";
 import { hapticSelection } from "../../lib/haptics";
+import { courtColors } from "../../lib/theme";
 
 export interface PressableCardProps extends Omit<PressableProps, "children" | "style" | "onPress"> {
   children: ReactNode;
@@ -93,7 +94,7 @@ export function PressableCard({
         onPress={handlePress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        className={`relative w-full active:border-court-primary ${className} ${
+        className={`relative min-h-[44px] w-full active:border-court-primary ${className} ${
           isDisabled ? "opacity-60" : ""
         }`}
         {...pressableProps}
@@ -101,7 +102,7 @@ export function PressableCard({
         {children}
         {busy ? (
           <View className="absolute inset-0 flex-row items-center justify-center gap-2 rounded-2xl bg-court-bg/80">
-            <ActivityIndicator size="small" color="#10B981" />
+            <ActivityIndicator size="small" color={courtColors.primary} />
             <Text className="text-xs font-semibold text-white">{loadingText}</Text>
           </View>
         ) : null}

@@ -1,13 +1,14 @@
 import { ActivityIndicator, Switch, Text, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { courtColors } from "../lib/theme";
 import { PlayerAvatar } from "./LoginArtwork";
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  WAITING: { bg: "bg-[#291F0E]", text: "text-[#F59E0B]" },
-  ON_DECK: { bg: "bg-[#0E2439]", text: "text-[#38BDF8]" },
-  PLAYING: { bg: "bg-[#0D231C]", text: "text-[#10B981]" },
-  PAUSED: { bg: "bg-[#291F0E]", text: "text-[#F59E0B]" },
+  WAITING: { bg: "bg-court-warning-surface", text: "text-court-warning" },
+  ON_DECK: { bg: "bg-court-surface-info", text: "text-court-info" },
+  PLAYING: { bg: "bg-court-surface-green", text: "text-court-primary" },
+  PAUSED: { bg: "bg-court-warning-surface", text: "text-court-warning" },
 };
 
 interface RoomQueueSectionProps {
@@ -30,8 +31,10 @@ export function RoomQueueSection({
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center justify-between">
-        <Text className="text-lg font-extrabold text-white">Waiting Queue</Text>
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+        <Text accessibilityRole="header" className="text-lg font-extrabold text-white">
+          Waiting Queue
+        </Text>
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-info">
           Bench / Ready
         </Text>
       </View>
@@ -45,30 +48,30 @@ export function RoomQueueSection({
             Boolean(p.userId) &&
             (p.queueStatus === "WAITING" || p.queueStatus === "PAUSED");
           const badge = STATUS_BADGE[p.queueStatus] ?? {
-            bg: "bg-[#1E293B]",
-            text: "text-[#8E9BB0]",
+            bg: "bg-court-border",
+            text: "text-court-muted",
           };
 
           return (
             <View
               key={p.id}
-              className="flex-row items-center justify-between rounded-2xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-3"
+              className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface px-3.5 py-3"
             >
               <View className="flex-1 flex-row items-center gap-3 pr-2">
                 <PlayerAvatar size={36} />
                 <View className="flex-1">
-                  <Text className="text-sm font-bold text-white" numberOfLines={1}>
+                  <Text className="text-sm font-bold text-white" numberOfLines={2}>
                     {p.user?.displayName ?? p.guestName ?? "Player"}
                     {isMe ? " (You)" : ""}
                   </Text>
-                  <Text className="text-xs text-[#64748B]">
+                  <Text className="text-xs text-court-subtle">
                     {p.gamesPlayed} {p.gamesPlayed === 1 ? "game" : "games"}
                   </Text>
                 </View>
               </View>
               <View className="flex-row items-center gap-2">
-                <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
-                  <Text className="text-xs font-bold text-[#38BDF8]">{p.effectiveRating}</Text>
+                <View className="rounded-md bg-court-surface-info px-2.5 py-1">
+                  <Text className="text-xs font-bold text-court-info">{p.effectiveRating}</Text>
                 </View>
                 <View className={`rounded-md px-2 py-1 ${badge.bg}`}>
                   <Text className={`text-[10px] font-bold uppercase ${badge.text}`}>
@@ -76,10 +79,17 @@ export function RoomQueueSection({
                   </Text>
                 </View>
                 {isPending(`bench:${p.id}`) ? (
-                  <ActivityIndicator size="small" color="#10B981" />
+                  <ActivityIndicator size="small" color={courtColors.primary} />
                 ) : null}
                 <Switch
+                  accessibilityRole="switch"
+                  accessibilityLabel={`Ready for match: ${p.user?.displayName ?? p.guestName ?? "Player"}`}
+                  accessibilityState={{
+                    checked: isReady,
+                    disabled: !canToggle || isPending(`bench:${p.id}`),
+                  }}
                   disabled={!canToggle || isPending(`bench:${p.id}`)}
+                  hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                   value={isReady}
                   onValueChange={(val) =>
                     void runAction(`bench:${p.id}`, () =>
@@ -89,7 +99,8 @@ export function RoomQueueSection({
                       }),
                     )
                   }
-                  trackColor={{ false: "#334155", true: "#10B981" }}
+                  trackColor={{ false: courtColors.border, true: courtColors.primary }}
+                  thumbColor={courtColors.white}
                 />
               </View>
             </View>

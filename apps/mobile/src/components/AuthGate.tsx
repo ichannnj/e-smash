@@ -19,10 +19,16 @@ export function AuthRetryScreen() {
   const error = useAuthStore((s) => s.error);
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#080C16] px-6">
-      <View className="w-full max-w-md rounded-2xl border border-[#1E293B] bg-[#0F1623] p-6">
-        <Text className="text-xl font-extrabold text-white">We could not load your profile</Text>
-        <Text className="mt-2 text-sm text-slate-400">
+    <View className="flex-1 items-center justify-center bg-court-bg px-6">
+      <View className="w-full max-w-md rounded-2xl border border-court-border bg-court-surface p-6">
+        <Text accessibilityRole="header" className="text-xl font-extrabold text-white">
+          We could not load your profile
+        </Text>
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-2 text-sm text-court-muted"
+        >
           {error ?? "The server may be waking up. Your session is still saved."}
         </Text>
         <AppButton className="mt-5" variant="primary" loading={false} onPress={() => void retry()}>

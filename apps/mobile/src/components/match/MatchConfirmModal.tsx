@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react-native";
 import { AppButton } from "../ui/AppButton";
 import { hapticWarning } from "../../lib/haptics";
 import { isConfirmUrgent } from "../../lib/matchScoreboard";
+import { courtColors } from "../../lib/theme";
 
 export interface MatchConfirmModalProps {
   visible: boolean;
@@ -53,17 +54,17 @@ export function MatchConfirmModal({
       accessibilityViewIsModal
     >
       <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
-        <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-3 md:rounded-3xl md:border md:p-6">
-          <View className="h-1 w-10 self-center rounded-full bg-[#334155] md:hidden" />
+        <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-court-border bg-court-surface px-5 pb-7 pt-3 md:rounded-3xl md:border md:p-6">
+          <View className="h-1 w-10 self-center rounded-full bg-court-border md:hidden" />
 
           <View
             className={`self-start rounded-md px-2.5 py-1 ${
-              urgent ? "bg-[#3A151D]" : "bg-[#291F0E]"
+              urgent ? "bg-court-danger-surface" : "bg-court-warning-surface"
             }`}
           >
             <Text
               className={`text-[10px] font-bold uppercase tracking-wider ${
-                urgent ? "text-[#F87171]" : "text-[#F59E0B]"
+                urgent ? "text-court-danger" : "text-court-warning"
               }`}
             >
               {urgent ? "Final Seconds" : "Match Point Reached"}
@@ -72,35 +73,42 @@ export function MatchConfirmModal({
 
           <View className="flex-row items-baseline justify-between">
             <View>
-              <Text className="text-2xl font-black text-white">Team {winningTeam} Wins</Text>
-              <Text className="mt-0.5 text-sm font-bold text-[#A3E635]">{winnerName}</Text>
+              <Text accessibilityRole="header" className="text-2xl font-black text-white">
+                Team {winningTeam} Wins
+              </Text>
+              <Text className="mt-0.5 text-sm font-bold text-court-accent">{winnerName}</Text>
             </View>
-            <Text className="text-3xl font-black text-[#A3E635]">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-3xl font-black text-court-accent"
+            >
               {team1Score}–{team2Score}
             </Text>
           </View>
 
           <View
             className={`gap-2 rounded-2xl border p-4 ${
-              urgent ? "border-[#6B2133] bg-[#2A1219]" : "border-[#1E293B] bg-[#080C16]"
+              urgent
+                ? "border-court-danger-border bg-court-danger-surface"
+                : "border-court-border bg-court-bg"
             }`}
           >
             <Text
               className={`text-[10px] font-bold uppercase tracking-wider ${
-                urgent ? "text-[#F87171]" : "text-[#F59E0B]"
+                urgent ? "text-court-danger" : "text-court-warning"
               }`}
             >
               {urgent ? "Auto-Confirming Now" : "60s Confirmation Window"}
             </Text>
             <Text
-              className={`text-sm font-bold ${urgent ? "text-[#FCA5A5]" : "text-white"}`}
-              accessibilityLiveRegion={urgent ? "polite" : "none"}
+              accessibilityLiveRegion="polite"
+              className={`text-sm font-bold ${urgent ? "text-court-danger" : "text-white"}`}
             >
               Auto-confirming in {countdown}s
             </Text>
-            <View className="h-1.5 w-full overflow-hidden rounded-full bg-[#1E293B]">
+            <View className="h-1.5 w-full overflow-hidden rounded-full bg-court-border">
               <View
-                className={`h-full rounded-full ${urgent ? "bg-[#F87171]" : "bg-[#F59E0B]"}`}
+                className={`h-full rounded-full ${urgent ? "bg-court-danger" : "bg-court-warning"}`}
                 style={{
                   width: `${Math.min(100, Math.max(0, (countdown / 60) * 100))}%`,
                 }}
@@ -125,8 +133,8 @@ export function MatchConfirmModal({
             onPress={onUndo}
           >
             <View className="flex-row items-center gap-1.5">
-              <RotateCcw size={14} color="#F87171" />
-              <Text className="text-xs font-bold text-[#F87171]">Undo Winning Point</Text>
+              <RotateCcw size={14} color={courtColors.danger} />
+              <Text className="text-xs font-bold text-court-danger">Undo Winning Point</Text>
             </View>
           </AppButton>
         </View>

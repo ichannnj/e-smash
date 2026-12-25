@@ -1,24 +1,23 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { courtColors } from "../../lib/theme";
 import { CourtWireframe, ShuttlecockLogo } from "../LoginArtwork";
 
 const THEME = {
   1: {
-    label: "text-[#A3E635]",
-    score: "text-[#A3E635]",
-    card: "border-[#164438] bg-[#0B221B] active:bg-[#0D2A21]",
-    divider: "border-[#164438]",
-    serving: "bg-[#243B1B]",
-    servingText: "text-[#A3E635]",
-    spinner: "#A3E635",
+    label: "text-court-accent",
+    score: "text-court-accent",
+    card: "border-court-border-green bg-court-surface-green active:bg-court-surface-green",
+    divider: "border-court-border-green",
+    serving: "bg-court-surface-accent",
+    servingText: "text-court-accent",
   },
   2: {
-    label: "text-[#38BDF8]",
+    label: "text-court-info",
     score: "text-white",
-    card: "border-[#1E293B] bg-[#0F1623] active:bg-[#131D2E]",
-    divider: "border-[#1E293B]",
-    serving: "bg-[#0E2439]",
-    servingText: "text-[#38BDF8]",
-    spinner: "#38BDF8",
+    card: "border-court-border bg-court-surface active:bg-court-surface-pressed",
+    divider: "border-court-border",
+    serving: "bg-court-surface-info",
+    servingText: "text-court-info",
   },
 } as const;
 
@@ -66,10 +65,13 @@ export function ScoreTapCard({
       >
         Team {team}
       </Text>
-      <Text className="mt-1 self-start text-sm font-bold text-white md:text-lg" numberOfLines={1}>
+      <Text className="mt-1 self-start text-sm font-bold text-white md:text-lg" numberOfLines={2}>
         {teamName}
       </Text>
-      <Text className={`my-6 text-7xl font-black md:my-8 md:text-8xl ${palette.score}`}>
+      <Text
+        accessibilityLiveRegion="polite"
+        className={`my-6 text-7xl font-black md:my-8 md:text-8xl ${palette.score}`}
+      >
         {score}
       </Text>
       <View className="mb-4 h-7 justify-center">
@@ -89,7 +91,10 @@ export function ScoreTapCard({
       >
         {isLoading ? (
           <>
-            <ActivityIndicator size="small" color={palette.spinner} />
+            <ActivityIndicator
+              size="small"
+              color={team === 1 ? courtColors.accent : courtColors.info}
+            />
             <Text
               className={`text-xs font-bold uppercase tracking-widest md:text-sm ${palette.label}`}
             >

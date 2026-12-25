@@ -5,6 +5,7 @@ import type { ParticipantRole, RoomParticipantView, RoomSnapshot } from "@esmash
 import { apiFetch } from "../../lib/api";
 import { copyToClipboard } from "../../lib/clipboard";
 import { hapticSuccess } from "../../lib/haptics";
+import { courtColors } from "../../lib/theme";
 import { AppButton, appButtonTextClass } from "../ui/AppButton";
 import type { RoomConnectionStatus } from "../../stores/roomStore";
 
@@ -115,26 +116,29 @@ export function RoomHeader({
             accessibilityRole="button"
             accessibilityLabel="Back"
             onPress={onBack}
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-[#0F1623]"
+            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-surface"
           >
-            <ChevronLeft size={20} color="#F8FAFC" />
+            <ChevronLeft size={20} color={courtColors.white} />
           </Pressable>
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+          <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
             Room Lobby
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <View className="flex-row items-center gap-1.5 rounded-md bg-[#243B1B] px-2.5 py-1">
+          <View className="flex-row items-center gap-1.5 rounded-md bg-court-surface-accent px-2.5 py-1">
             <View
-              className={`h-1.5 w-1.5 rounded-full ${isLive ? "bg-[#10B981]" : "bg-[#F87171]"}`}
+              className={`h-1.5 w-1.5 rounded-full ${isLive ? "bg-court-primary" : "bg-court-danger"}`}
             />
-            <Text className="text-[10px] font-bold uppercase text-[#A3E635]">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-[10px] font-bold uppercase text-court-accent"
+            >
               {CONNECTION_LABEL[connectionStatus]}
             </Text>
           </View>
           {myParticipant ? (
-            <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
-              <Text className="text-[10px] font-bold uppercase text-[#38BDF8]">
+            <View className="rounded-md bg-court-surface-info px-2.5 py-1">
+              <Text className="text-[10px] font-bold uppercase text-court-info">
                 {roleLabel(myParticipant.role)}
               </Text>
             </View>
@@ -143,7 +147,10 @@ export function RoomHeader({
       </View>
 
       <View className="gap-3 md:flex-row md:items-center md:justify-between">
-        <Text className="text-2xl font-black tracking-tight text-white md:text-3xl">
+        <Text
+          accessibilityRole="header"
+          className="text-2xl font-black tracking-tight text-white md:text-3xl"
+        >
           {snapshot?.name ?? "Room"}
         </Text>
 
@@ -154,25 +161,25 @@ export function RoomHeader({
             accessibilityHint="Copies the room join code to your clipboard"
             disabled={!snapshot?.code}
             onPress={() => void handleCopy()}
-            className="min-h-[44px] min-w-[44px] flex-row items-center gap-2 rounded-xl border border-[#1E293B] bg-[#0E2439] px-3 py-1.5 active:bg-[#131D2E]"
+            className="min-h-[44px] min-w-[44px] flex-row items-center gap-2 rounded-xl border border-court-border bg-court-surface-info px-3 py-1.5 active:bg-court-surface-pressed"
           >
-            <Text className="text-xs font-bold tracking-widest text-[#38BDF8]">{code}</Text>
+            <Text className="text-xs font-bold tracking-widest text-court-info">{code}</Text>
             {copyFeedback === "copied" ? (
-              <Check size={14} color="#10B981" />
+              <Check size={14} color={courtColors.primary} />
             ) : (
-              <Copy size={14} color="#38BDF8" />
+              <Copy size={14} color={courtColors.info} />
             )}
             {copyFeedback === "copied" ? (
               <Text
                 accessibilityLiveRegion="polite"
-                className="text-[10px] font-bold uppercase text-[#10B981]"
+                className="text-[10px] font-bold uppercase text-court-primary"
               >
                 Copied
               </Text>
             ) : copyFeedback === "failed" ? (
               <Text
                 accessibilityLiveRegion="polite"
-                className="text-[10px] font-bold uppercase text-[#F87171]"
+                className="text-[10px] font-bold uppercase text-court-danger"
               >
                 Copy failed
               </Text>
@@ -188,7 +195,7 @@ export function RoomHeader({
                 onPress={onOpenSettings}
               >
                 <View className="flex-row items-center gap-1">
-                  <Settings size={13} color="#94A3B8" />
+                  <Settings size={13} color={courtColors.muted} />
                   <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                     Settings
                   </Text>
@@ -230,7 +237,7 @@ export function RoomHeader({
                 }
               >
                 <View className="flex-row items-center gap-1">
-                  <Plus size={13} color="#F8FAFC" />
+                  <Plus size={13} color={courtColors.white} />
                   <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
                     Add Court
                   </Text>

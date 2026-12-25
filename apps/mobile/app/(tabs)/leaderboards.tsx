@@ -13,6 +13,7 @@ import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
 import { PlayerSearchTrie } from "../../src/lib/playerSearchTrie";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 function getWeekBadge(): string {
@@ -139,8 +140,8 @@ export default function LeaderboardsScreen() {
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void handleRefresh()}
-      tintColor="#A3E635"
-      colors={["#A3E635"]}
+      tintColor={courtColors.accent}
+      colors={[courtColors.accent]}
     />
   );
 
@@ -160,36 +161,39 @@ export default function LeaderboardsScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
       contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
       refreshControl={refreshControl}
     >
       <View className="mx-auto w-full max-w-md gap-6 md:max-w-5xl">
         <View className="gap-4 md:flex-row md:items-end md:justify-between">
           <View>
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+            <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
               Competition
             </Text>
-            <Text className="mt-1 text-3xl font-black tracking-tight text-white">
+            <Text
+              accessibilityRole="header"
+              className="mt-1 text-3xl font-black tracking-tight text-white"
+            >
               Rankings &amp; Stats
             </Text>
-            <Text className="mt-1 text-sm text-[#8E9BB0]">
+            <Text className="mt-1 text-sm text-court-muted">
               See who&apos;s leading on the court.
             </Text>
           </View>
 
-          <View className="flex-row rounded-2xl border border-[#1E293B] bg-[#0F1623] p-1 md:w-[400px]">
+          <View className="flex-row rounded-2xl border border-court-border bg-court-surface p-1 md:w-[400px]">
             <Pressable
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === "weekly" }}
               onPress={() => setTab("weekly")}
-              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
-                tab === "weekly" ? "bg-[#243B1B]" : ""
+              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+                tab === "weekly" ? "bg-court-surface-accent" : ""
               }`}
             >
               <Text
                 className={`text-xs font-bold ${
-                  tab === "weekly" ? "text-[#A3E635]" : "text-[#8E9BB0]"
+                  tab === "weekly" ? "text-court-accent" : "text-court-muted"
                 }`}
               >
                 Weekly Global
@@ -199,31 +203,32 @@ export default function LeaderboardsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === "session" }}
               onPress={() => setTab("session")}
-              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
-                tab === "session" ? "bg-[#243B1B]" : ""
+              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+                tab === "session" ? "bg-court-surface-accent" : ""
               }`}
             >
               <Text
                 className={`text-xs font-bold ${
-                  tab === "session" ? "text-[#A3E635]" : "text-[#8E9BB0]"
+                  tab === "session" ? "text-court-accent" : "text-court-muted"
                 }`}
               >
                 Session Live
               </Text>
             </Pressable>
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/stats")}
-              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-[#8E9BB0]">Beat List (H2H)</Text>
+              <Text className="text-xs font-bold text-court-muted">Beat List (H2H)</Text>
             </Pressable>
           </View>
         </View>
 
         {tab === "session" ? (
           <View className="gap-2">
-            <Text className="text-[10px] font-bold uppercase tracking-widest text-[#64748B]">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-court-subtle">
               Select Room
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -234,15 +239,15 @@ export default function LeaderboardsScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: room.id === selectedRoomId }}
                     onPress={() => setSelectedRoomId(room.id)}
-                    className={`min-h-[44px] justify-center rounded-xl border px-3 py-2 active:opacity-80 ${
+                    className={`min-h-[44px] min-w-[44px] justify-center rounded-xl border px-3 py-2 active:opacity-80 ${
                       room.id === selectedRoomId
-                        ? "border-[#A3E635]/60 bg-[#243B1B]"
-                        : "border-[#1E293B] bg-[#0F1623]"
+                        ? "border-court-accent/60 bg-court-surface-accent"
+                        : "border-court-border bg-court-surface"
                     }`}
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        room.id === selectedRoomId ? "text-[#A3E635]" : "text-[#8E9BB0]"
+                        room.id === selectedRoomId ? "text-court-accent" : "text-court-muted"
                       }`}
                     >
                       {room.name}
@@ -250,7 +255,7 @@ export default function LeaderboardsScreen() {
                   </Pressable>
                 ))}
                 {rooms.length === 0 && !roomsQuery.isError ? (
-                  <Text className="text-xs text-[#8E9BB0]">No active rooms available.</Text>
+                  <Text className="text-xs text-court-muted">No active rooms available.</Text>
                 ) : null}
               </View>
             </ScrollView>
@@ -258,7 +263,7 @@ export default function LeaderboardsScreen() {
         ) : null}
 
         <View className="flex-row items-center justify-between">
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-[#38BDF8]">
+          <Text className="text-[11px] font-bold uppercase tracking-widest text-court-info">
             {tab === "weekly"
               ? "Weekly Global · Doubles"
               : `Session Live · ${selectedRoom?.name ?? "Doubles"}`}
@@ -267,8 +272,8 @@ export default function LeaderboardsScreen() {
             <AppButton size="sm" variant="secondary" onPress={() => setShareOpen(true)}>
               Share
             </AppButton>
-            <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
-              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#A3E635]">
+            <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-court-accent">
                 {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
               </Text>
             </View>
@@ -279,8 +284,8 @@ export default function LeaderboardsScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Search player..."
-          placeholderTextColor="#475569"
-          className="rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={courtColors.subtle}
+          className="rounded-xl border border-court-border bg-court-surface px-3.5 py-2.5 text-sm text-white"
         />
 
         {error ? (

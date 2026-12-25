@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { X } from "lucide-react-native";
+import { courtColors } from "../../lib/theme";
 
 export interface BottomSheetModalProps {
   visible: boolean;
@@ -35,16 +36,19 @@ export function BottomSheetModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1 justify-end bg-black/80 md:justify-center md:px-4"
       >
-        <View className="mx-auto max-h-[92%] w-full max-w-md overflow-hidden rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] md:max-w-lg md:rounded-3xl md:border">
-          <View className="flex-row items-center justify-between gap-3 border-b border-[#1E293B] px-5 pb-3 pt-4 md:px-6">
+        <View className="mx-auto max-h-[92%] w-full max-w-md overflow-hidden rounded-t-3xl border-t border-court-border bg-court-surface md:max-w-lg md:rounded-3xl md:border">
+          <View className="flex-row items-center justify-between gap-3 border-b border-court-border px-5 pb-3 pt-4 md:px-6">
             <View className="flex-1">
               {eyebrow ? (
-                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-accent">
                   {eyebrow}
                 </Text>
               ) : null}
               {title ? (
-                <Text className={`text-lg font-extrabold text-white ${eyebrow ? "mt-1" : ""}`}>
+                <Text
+                  accessibilityRole="header"
+                  className={`text-lg font-extrabold text-white ${eyebrow ? "mt-1" : ""}`}
+                >
                   {title}
                 </Text>
               ) : null}
@@ -54,9 +58,9 @@ export function BottomSheetModal({
               accessibilityLabel={closeLabel}
               onPress={onClose}
               hitSlop={8}
-              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-[#1E293B]"
+              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:bg-court-border"
             >
-              <X size={20} color="#94A3B8" />
+              <X size={20} color={courtColors.muted} />
             </Pressable>
           </View>
 

@@ -30,7 +30,9 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
   return (
     <View className="gap-5">
       <View className="gap-2">
-        <Text className="text-sm font-bold text-white">Club Leaderboard</Text>
+        <Text accessibilityRole="header" className="text-sm font-bold text-white">
+          Club Leaderboard
+        </Text>
         {leaderboardQuery.isError ? (
           <ErrorState
             title="Couldn't load leaderboard"
@@ -39,29 +41,29 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
             onRetry={() => void leaderboardQuery.refetch()}
           />
         ) : leaderboard.length === 0 ? (
-          <Text className="text-xs text-slate-500">No club matches played yet.</Text>
+          <Text className="text-xs text-court-subtle">No club matches played yet.</Text>
         ) : (
           leaderboard.map((entry) => (
             <View
               key={entry.clubMemberId}
-              className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-3"
+              className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/60 p-3"
             >
               <View className="flex-row items-center gap-3">
-                <Text className="w-5 text-xs font-bold text-emerald-400">#{entry.rank}</Text>
+                <Text className="w-5 text-xs font-bold text-court-primary">#{entry.rank}</Text>
                 <View className="gap-0.5">
                   <Text className="text-sm font-semibold text-white">
                     {entry.user?.displayName ?? "Player"}
                   </Text>
-                  <Text className="text-[11px] text-slate-400">
+                  <Text className="text-[11px] text-court-muted">
                     {entry.wins}W-{entry.losses}L · {entry.gamesPlayed} games · {entry.role}
                   </Text>
                 </View>
               </View>
               <View className="items-end gap-0.5">
-                <Text className="text-xs font-bold text-emerald-300">
+                <Text className="text-xs font-bold text-court-primary">
                   {entry.clubSinglesRating} Singles
                 </Text>
-                <Text className="text-xs font-bold text-sky-300">
+                <Text className="text-xs font-bold text-court-info">
                   {entry.clubDoublesRating} Doubles
                 </Text>
               </View>
@@ -71,7 +73,9 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
       </View>
 
       <View className="gap-2">
-        <Text className="text-sm font-bold text-white">Club Beat List (H2H)</Text>
+        <Text accessibilityRole="header" className="text-sm font-bold text-white">
+          Club Beat List (H2H)
+        </Text>
         {h2hQuery.isError ? (
           <ErrorState
             title="Couldn't load rivalries"
@@ -80,20 +84,20 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
             onRetry={() => void h2hQuery.refetch()}
           />
         ) : beatList.length === 0 ? (
-          <Text className="text-xs text-slate-500">
+          <Text className="text-xs text-court-subtle">
             Play a club match to start tracking rivalries.
           </Text>
         ) : (
           beatList.map((entry) => (
             <View
               key={`${entry.opponentId}-${entry.matchType}`}
-              className="flex-row items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-3"
+              className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/50 p-3"
             >
               <View className="gap-0.5">
                 <Text className="text-sm font-semibold text-white">
                   {entry.opponent?.displayName ?? "Opponent"}
                 </Text>
-                <Text className="text-[11px] text-slate-400">{entry.matchType}</Text>
+                <Text className="text-[11px] text-court-muted">{entry.matchType}</Text>
               </View>
               <Text className="text-sm font-bold text-white">
                 {entry.wins}W – {entry.losses}L

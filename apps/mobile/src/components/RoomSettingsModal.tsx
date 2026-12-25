@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
+import { courtColors } from "../lib/theme";
 
 interface RoomSettingsModalProps {
   visible: boolean;
@@ -56,33 +57,33 @@ export function RoomSettingsModal({
   return (
     <BottomSheetModal visible={visible} onClose={onClose} title="Room & Match Settings">
       <View className="gap-1.5">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Room Name
         </Text>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder="Room name"
-          placeholderTextColor="#475569"
-          className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={courtColors.subtle}
+          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-white"
         />
       </View>
 
       <View className="gap-1.5">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Venue (Optional)
         </Text>
         <TextInput
           value={venueName}
           onChangeText={setVenueName}
           placeholder="Court / Club name"
-          placeholderTextColor="#475569"
-          className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
+          placeholderTextColor={courtColors.subtle}
+          className="rounded-xl border border-court-border bg-court-bg px-3.5 py-2.5 text-sm text-white"
         />
       </View>
 
       <View className="gap-1.5">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Next Match Mode
         </Text>
         <View className="flex-row gap-2">
@@ -91,13 +92,17 @@ export function RoomSettingsModal({
             return (
               <Pressable
                 key={mode}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => setPreferredType(mode)}
-                className={`flex-1 items-center rounded-xl border py-2.5 ${
-                  active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+                className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-2.5 ${
+                  active
+                    ? "border-court-primary bg-court-surface-green"
+                    : "border-court-border bg-court-bg"
                 }`}
               >
                 <Text
-                  className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}
+                  className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
                 >
                   {mode === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
                 </Text>
@@ -108,7 +113,7 @@ export function RoomSettingsModal({
       </View>
 
       <View className="gap-1.5">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-court-subtle">
           Scoring & Sets
         </Text>
         <View className="flex-row flex-wrap gap-2">
@@ -117,13 +122,17 @@ export function RoomSettingsModal({
             return (
               <Pressable
                 key={opt.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => setDefaultFormat(opt.value)}
-                className={`rounded-xl border px-3 py-2 ${
-                  active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+                className={`min-h-[44px] min-w-[44px] justify-center rounded-xl border px-3 py-2 ${
+                  active
+                    ? "border-court-primary bg-court-surface-green"
+                    : "border-court-border bg-court-bg"
                 }`}
               >
                 <Text
-                  className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}
+                  className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
                 >
                   {opt.label}
                 </Text>
@@ -139,12 +148,18 @@ export function RoomSettingsModal({
           return (
             <Pressable
               key={vis}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => setVisibility(vis)}
-              className={`flex-1 items-center rounded-xl border py-2.5 ${
-                active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+              className={`min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl border py-2.5 ${
+                active
+                  ? "border-court-primary bg-court-surface-green"
+                  : "border-court-border bg-court-bg"
               }`}
             >
-              <Text className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}>
+              <Text
+                className={`text-xs font-bold ${active ? "text-court-primary" : "text-court-muted"}`}
+              >
                 {vis}
               </Text>
             </Pressable>

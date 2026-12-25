@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { isDevAuthEnabled } from "../../lib/env";
 import { usePendingAction } from "../../lib/actionLock";
+import { courtColors } from "../../lib/theme";
 import { DEV_PERSONAS, useAuthStore } from "../../stores/authStore";
 import { AppButton } from "../ui/AppButton";
 
@@ -30,14 +31,19 @@ export function DevQuickSwitch() {
   const personaRows = [DEV_PERSONAS.slice(0, 2), DEV_PERSONAS.slice(2, 4)];
 
   return (
-    <View className="mt-4 rounded-[18px] border border-[#1C2536] bg-[#0B101B] p-4">
+    <View className="mt-4 rounded-[18px] border border-court-border bg-court-surface p-4">
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
         className="min-h-[44px] flex-row items-center justify-between active:opacity-70"
       >
-        <Text className="text-[13px] font-semibold text-slate-200">Dev Quick-Switch (Local)</Text>
-        {open ? <ChevronUp size={16} color="#94A3B8" /> : <ChevronDown size={16} color="#94A3B8" />}
+        <Text className="text-[13px] font-semibold text-white">Dev Quick-Switch (Local)</Text>
+        {open ? (
+          <ChevronUp size={16} color={courtColors.muted} />
+        ) : (
+          <ChevronDown size={16} color={courtColors.muted} />
+        )}
       </Pressable>
 
       {open ? (
@@ -67,7 +73,13 @@ export function DevQuickSwitch() {
       ) : null}
 
       {error ? (
-        <Text className="mt-2.5 text-center text-xs font-medium text-amber-400">{error}</Text>
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="mt-2.5 text-center text-xs font-medium text-court-warning"
+        >
+          {error}
+        </Text>
       ) : null}
     </View>
   );

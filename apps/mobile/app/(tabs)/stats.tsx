@@ -7,6 +7,7 @@ import { BeatListSkeleton } from "../../src/components/skeletons/BeatListSkeleto
 import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { apiFetch } from "../../src/lib/api";
+import { courtColors } from "../../src/lib/theme";
 
 export default function BeatListScreen() {
   const router = useRouter();
@@ -21,8 +22,8 @@ export default function BeatListScreen() {
     <RefreshControl
       refreshing={h2hQuery.isRefetching}
       onRefresh={() => void h2hQuery.refetch()}
-      tintColor="#A3E635"
-      colors={["#A3E635"]}
+      tintColor={courtColors.accent}
+      colors={[courtColors.accent]}
     />
   );
 
@@ -42,41 +43,51 @@ export default function BeatListScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
       contentContainerClassName="px-4 py-6 md:px-8 md:py-8"
       refreshControl={refreshControl}
     >
       <View className="mx-auto w-full max-w-md gap-6 md:max-w-5xl">
         <View className="gap-4 md:flex-row md:items-end md:justify-between">
           <View>
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-[#A3E635]">
+            <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
               Competition
             </Text>
-            <Text className="mt-1 text-3xl font-black tracking-tight text-white">
+            <Text
+              accessibilityRole="header"
+              className="mt-1 text-3xl font-black tracking-tight text-white"
+            >
               Rankings &amp; Stats
             </Text>
-            <Text className="mt-1 text-sm text-[#8E9BB0]">
+            <Text className="mt-1 text-sm text-court-muted">
               Your results against familiar opponents.
             </Text>
           </View>
 
-          <View className="flex-row rounded-2xl border border-[#1E293B] bg-[#0F1623] p-1 md:w-[400px]">
+          <View className="flex-row rounded-2xl border border-court-border bg-court-surface p-1 md:w-[400px]">
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/leaderboards?tab=weekly")}
-              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-[#8E9BB0]">Weekly Global</Text>
+              <Text className="text-xs font-bold text-court-muted">Weekly Global</Text>
             </Pressable>
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
               onPress={() => router.replace("/(tabs)/leaderboards?tab=session")}
-              className="min-h-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
+              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl py-2.5 active:opacity-70"
             >
-              <Text className="text-xs font-bold text-[#8E9BB0]">Session Live</Text>
+              <Text className="text-xs font-bold text-court-muted">Session Live</Text>
             </Pressable>
-            <View className="min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#243B1B] py-2.5">
-              <Text className="text-xs font-bold text-[#A3E635]">Beat List (H2H)</Text>
+            <View
+              accessible
+              accessibilityRole="tab"
+              accessibilityState={{ selected: true }}
+              className="min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-xl bg-court-surface-accent py-2.5"
+            >
+              <Text className="text-xs font-bold text-court-accent">Beat List (H2H)</Text>
             </View>
           </View>
         </View>
@@ -89,15 +100,15 @@ export default function BeatListScreen() {
             onRetry={() => void h2hQuery.refetch()}
           />
         ) : (
-          <View className="gap-1.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4 md:p-5">
-            <Text className="text-[10px] font-bold uppercase tracking-widest text-[#A3E635]">
+          <View className="gap-1.5 rounded-2xl border border-court-border-green bg-court-surface-green p-4 md:p-5">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-court-accent">
               Rivalry Snapshot
             </Text>
             <View className="flex-row items-center justify-between">
               <Text className="text-lg font-extrabold text-white">
                 {rows.length} tracked {rows.length === 1 ? "opponent" : "opponents"}
               </Text>
-              <Text className="text-sm font-bold text-[#A3E635]">{leadsCount} leads</Text>
+              <Text className="text-sm font-bold text-court-accent">{leadsCount} leads</Text>
             </View>
           </View>
         )}
@@ -113,7 +124,7 @@ export default function BeatListScreen() {
               return (
                 <View
                   key={`${entry.opponentId}-${entry.matchType}`}
-                  className="gap-3.5 rounded-2xl border border-[#1E293B] bg-[#0F1623] p-4 md:w-[49%]"
+                  className="gap-3.5 rounded-2xl border border-court-border bg-court-surface p-4 md:w-[49%]"
                 >
                   <View className="flex-row items-center justify-between">
                     <View className="flex-row items-center gap-3">
@@ -122,8 +133,8 @@ export default function BeatListScreen() {
                         <Text className="text-base font-extrabold text-white">
                           {entry.opponent?.displayName ?? "Opponent"}
                         </Text>
-                        <View className="self-start rounded-md bg-[#0E2439] px-2 py-0.5">
-                          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                        <View className="self-start rounded-md bg-court-surface-info px-2 py-0.5">
+                          <Text className="text-[10px] font-bold uppercase tracking-wider text-court-info">
                             {entry.matchType}
                           </Text>
                         </View>
@@ -136,12 +147,12 @@ export default function BeatListScreen() {
                       </Text>
                       <View
                         className={`rounded-md px-2.5 py-0.5 ${
-                          isLeading ? "bg-[#243B1B]" : "bg-[#2A1219]"
+                          isLeading ? "bg-court-surface-accent" : "bg-court-danger-surface"
                         }`}
                       >
                         <Text
                           className={`text-[10px] font-bold ${
-                            isLeading ? "text-[#A3E635]" : "text-[#F87171]"
+                            isLeading ? "text-court-accent" : "text-court-danger"
                           }`}
                         >
                           {lead === 0
@@ -154,18 +165,18 @@ export default function BeatListScreen() {
                     </View>
                   </View>
 
-                  <View className="h-1.5 w-full overflow-hidden rounded-full bg-[#3D1B24]">
+                  <View className="h-1.5 w-full overflow-hidden rounded-full bg-court-danger-surface">
                     <View
-                      className="h-full rounded-full bg-[#10B981]"
+                      className="h-full rounded-full bg-court-primary"
                       style={{ width: `${winPct}%` }}
                     />
                   </View>
 
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">
+                    <Text className="text-[10px] font-semibold uppercase tracking-widest text-court-subtle">
                       Last Played
                     </Text>
-                    <Text className="text-xs text-[#8E9BB0]">
+                    <Text className="text-xs text-court-muted">
                       {entry.lastPlayedAt
                         ? new Date(entry.lastPlayedAt).toLocaleDateString()
                         : "Recent"}

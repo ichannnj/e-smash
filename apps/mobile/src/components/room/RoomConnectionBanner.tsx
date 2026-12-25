@@ -40,11 +40,11 @@ export function RoomConnectionBanner({
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-[#6B4E16] bg-[#2A2110] px-4 py-3"
+      className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-court-warning-border bg-court-warning-surface px-4 py-3"
     >
       <View className="flex-1 gap-1">
-        <Text className="text-xs font-bold text-[#F59E0B]">{bannerTitle(status, attempt)}</Text>
-        <Text className="text-[11px] text-[#D6B46A]">
+        <Text className="text-xs font-bold text-court-warning">{bannerTitle(status, attempt)}</Text>
+        <Text className="text-[11px] text-court-warning">
           {error ?? "Room updates may be delayed. Pull to refresh or resync."}
         </Text>
       </View>

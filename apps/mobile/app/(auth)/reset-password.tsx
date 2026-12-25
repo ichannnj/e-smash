@@ -14,6 +14,7 @@ import { completePasswordRecovery } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function ResetPasswordScreen() {
@@ -52,29 +53,32 @@ export default function ResetPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
         contentContainerClassName="flex-grow justify-center px-5 py-8"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
-          <Text className="text-2xl font-bold text-white">Set New Password</Text>
-          <Text className="mt-1 text-xs text-slate-400">
+        <View className="mx-auto w-full max-w-md rounded-3xl border border-court-border bg-court-surface p-6">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+            Set New Password
+          </Text>
+          <Text className="mt-1 text-xs text-court-muted">
             Choose a password of at least 12 characters.
           </Text>
 
           <View className="mb-1.5 mt-5 flex-row items-center justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <Text className="text-xs font-semibold uppercase tracking-wider text-court-muted">
               New Password
             </Text>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={showPassword ? "Hide password" : "Show password"}
               onPress={() => setShowPassword((v) => !v)}
-              className="min-h-[44px] justify-center px-1 active:opacity-70"
+              className="min-h-[44px] min-w-[44px] items-end justify-center px-1 active:opacity-70"
             >
-              <Text className="text-xs font-medium text-emerald-400">
+              <Text className="text-xs font-medium text-court-primary">
                 {showPassword ? "Hide" : "Show"}
               </Text>
             </Pressable>
@@ -83,18 +87,22 @@ export default function ResetPasswordScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="At least 12 characters"
-            placeholderTextColor="#64748B"
+            placeholderTextColor={courtColors.subtle}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
             textContentType="newPassword"
             autoComplete="new-password"
-            className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-white"
           />
 
           {error ? (
-            <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-              <Text className="text-xs text-rose-300">{error}</Text>
+            <View
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              className="mb-3 rounded-xl border border-court-danger/40 bg-court-danger/10 p-3"
+            >
+              <Text className="text-xs text-court-danger">{error}</Text>
             </View>
           ) : null}
 

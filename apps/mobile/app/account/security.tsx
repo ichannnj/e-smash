@@ -27,6 +27,7 @@ import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 function SecurityContent() {
@@ -191,7 +192,7 @@ function SecurityContent() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-950"
+      className="flex-1 bg-court-bg"
     >
       <ScrollView
         className="flex-1"
@@ -199,30 +200,42 @@ function SecurityContent() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mx-auto w-full max-w-md gap-5">
-          <Text className="text-2xl font-bold text-slate-50">Account & Security</Text>
+          <Text accessibilityRole="header" className="text-2xl font-bold text-white">
+            Account & Security
+          </Text>
 
           {error ? (
-            <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-              <Text className="text-xs text-rose-300">{error}</Text>
+            <View
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              className="rounded-xl border border-court-danger/40 bg-court-danger/10 p-3"
+            >
+              <Text className="text-xs text-court-danger">{error}</Text>
             </View>
           ) : null}
 
           {info ? (
-            <View className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-              <Text className="text-xs text-emerald-300">{info}</Text>
+            <View
+              accessibilityLiveRegion="polite"
+              className="rounded-xl border border-court-primary/40 bg-court-primary/10 p-3"
+            >
+              <Text className="text-xs text-court-primary">{info}</Text>
             </View>
           ) : null}
 
           {/* Password */}
-          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
+          <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
             <View className="flex-row items-center justify-between">
-              <Text className="text-base font-bold text-slate-100">Change / Set Password</Text>
+              <Text accessibilityRole="header" className="text-base font-bold text-white">
+                Change / Set Password
+              </Text>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                 onPress={() => setShowPassword((v) => !v)}
-                className="min-h-[44px] justify-center px-1 active:opacity-70"
+                className="min-h-[44px] min-w-[44px] items-end justify-center px-1 active:opacity-70"
               >
-                <Text className="text-xs font-medium text-emerald-400">
+                <Text className="text-xs font-medium text-court-primary">
                   {showPassword ? "Hide" : "Show"}
                 </Text>
               </Pressable>
@@ -231,23 +244,23 @@ function SecurityContent() {
               value={newPassword}
               onChangeText={setNewPassword}
               placeholder="New password (min 12 chars)"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={courtColors.subtle}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
               textContentType="newPassword"
               autoComplete="new-password"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
             />
             {needsNonce ? (
               <TextInput
                 value={nonce}
                 onChangeText={setNonce}
                 placeholder="6-digit verification code"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={courtColors.subtle}
                 keyboardType="number-pad"
                 maxLength={6}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+                className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
               />
             ) : null}
             <AppButton
@@ -261,20 +274,22 @@ function SecurityContent() {
           </View>
 
           {/* Email */}
-          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-            <Text className="text-base font-bold text-slate-100">Change Email</Text>
-            <Text className="text-xs text-slate-400">
+          <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
+            <Text accessibilityRole="header" className="text-base font-bold text-white">
+              Change Email
+            </Text>
+            <Text className="text-xs text-court-muted">
               Requires confirming links sent to both your current and new email addresses.
             </Text>
             <TextInput
               value={newEmail}
               onChangeText={setNewEmail}
               placeholder="new@example.com"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={courtColors.subtle}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+              className="rounded-xl border border-court-border bg-court-bg px-4 py-3 text-sm text-white"
             />
             <AppButton
               variant="secondary"
@@ -297,8 +312,10 @@ function SecurityContent() {
           />
 
           {/* Sessions */}
-          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-            <Text className="text-base font-bold text-slate-100">Sessions</Text>
+          <View className="rounded-2xl border border-court-border bg-court-surface p-5 gap-3">
+            <Text accessibilityRole="header" className="text-base font-bold text-white">
+              Sessions
+            </Text>
             <AppButton
               variant="secondary"
               loading={isPending("signout-others")}

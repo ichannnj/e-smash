@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { Home, Swords, Trophy, User } from "lucide-react-native";
 import { ShuttlecockLogo } from "./LoginArtwork";
+import { courtColors } from "../lib/theme";
 import { useAuthStore } from "../stores/authStore";
 
 const NAV_ITEMS = [
@@ -22,12 +23,13 @@ export function DesktopNavBar() {
   const user = useAuthStore((s) => s.user);
 
   return (
-    <View className="border-b border-slate-800/80 bg-[#0B111E] px-6 py-3">
+    <View className="border-b border-court-border/80 bg-court-surface px-6 py-3">
       <View className="mx-auto w-full max-w-6xl flex-row items-center justify-between gap-4">
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="ESmash home"
           onPress={() => router.replace("/(tabs)")}
-          className="min-h-[44px] flex-row items-center gap-2.5 active:opacity-80"
+          className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 active:opacity-80"
         >
           <ShuttlecockLogo size={26} />
           <Text className="text-lg font-black tracking-tight text-white">ESmash</Text>
@@ -39,19 +41,19 @@ export function DesktopNavBar() {
             return (
               <Pressable
                 key={href}
-                accessibilityRole="button"
+                accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 onPress={() => router.replace(href)}
-                className={`min-h-[44px] flex-row items-center gap-2 rounded-xl px-3.5 py-2 active:opacity-80 ${
+                className={`min-h-[44px] min-w-[44px] flex-row items-center gap-2 rounded-xl px-3.5 py-2 active:opacity-80 ${
                   active
-                    ? "bg-emerald-500/15 border border-emerald-500/30"
-                    : "hover:bg-slate-800/60"
+                    ? "bg-court-primary/15 border border-court-primary/30"
+                    : "hover:bg-court-border/60"
                 }`}
               >
-                <Icon size={16} color={active ? "#10b981" : "#94a3b8"} />
+                <Icon size={16} color={active ? courtColors.primary : courtColors.muted} />
                 <Text
                   className={`text-sm font-semibold ${
-                    active ? "text-emerald-400" : "text-slate-300"
+                    active ? "text-court-primary" : "text-white"
                   }`}
                 >
                   {label}
@@ -63,14 +65,15 @@ export function DesktopNavBar() {
 
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={`Open profile for ${user?.displayName ?? "Player"}`}
           onPress={() => router.replace("/(tabs)/profile")}
-          className="min-h-[44px] flex-row items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 active:opacity-80"
+          className="min-h-[44px] min-w-[44px] flex-row items-center gap-2.5 rounded-xl border border-court-border bg-court-surface px-3 py-1.5 active:opacity-80"
         >
-          <Text className="text-xs font-bold text-slate-100">
+          <Text className="text-xs font-bold text-white">
             {user?.displayName?.split(" ")[0] ?? "Player"}
           </Text>
-          <View className="rounded-md bg-lime-400/15 px-2 py-0.5">
-            <Text className="text-[11px] font-bold text-lime-400">
+          <View className="rounded-md bg-court-accent/15 px-2 py-0.5">
+            <Text className="text-[11px] font-bold text-court-accent">
               {user?.doublesRating ?? 1200} ELO
             </Text>
           </View>

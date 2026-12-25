@@ -15,6 +15,7 @@ import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 import { PressableCard } from "../../src/components/ui/PressableCard";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { courtColors } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 
 export default function HomeHubScreen() {
@@ -55,8 +56,8 @@ export default function HomeHubScreen() {
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void handleRefresh()}
-      tintColor="#A3E635"
-      colors={["#A3E635"]}
+      tintColor={courtColors.accent}
+      colors={[courtColors.accent]}
     />
   );
 
@@ -134,7 +135,7 @@ export default function HomeHubScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#080C16]"
+      className="flex-1 bg-court-bg"
       contentContainerClassName="px-5 pb-8 md:px-8 md:py-8"
       keyboardShouldPersistTaps="handled"
       refreshControl={refreshControl}
@@ -148,27 +149,30 @@ export default function HomeHubScreen() {
             <View className="flex-row items-center gap-3.5">
               <PlayerAvatar size={54} />
               <View>
-                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1FD18B]">
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-primary">
                   Player Dashboard
                 </Text>
-                <Text className="mt-0.5 text-[28px] font-black tracking-tight text-white md:text-3xl">
+                <Text
+                  accessibilityRole="header"
+                  className="mt-0.5 text-[28px] font-black tracking-tight text-white md:text-3xl"
+                >
                   Hey, {user?.displayName?.split(" ")[0] ?? "Player"}
                 </Text>
               </View>
             </View>
 
-            <Text className="text-[13.5px] font-medium text-[#8E9BB0]">
+            <Text className="text-[13.5px] font-medium text-court-muted">
               @{user?.username ?? "player"}
             </Text>
 
             <View className="flex-row gap-2.5">
-              <View className="rounded-lg bg-[#243B1B] px-3 py-1.5">
-                <Text className="text-[11.5px] font-bold tracking-wider text-[#A3E635]">
+              <View className="rounded-lg bg-court-surface-accent px-3 py-1.5">
+                <Text className="text-[11.5px] font-bold tracking-wider text-court-accent">
                   Doubles {user?.doublesRating ?? 1200} ELO
                 </Text>
               </View>
-              <View className="rounded-lg bg-[#0E2439] px-3 py-1.5">
-                <Text className="text-[11.5px] font-bold tracking-wider text-[#38BDF8]">
+              <View className="rounded-lg bg-court-surface-info px-3 py-1.5">
+                <Text className="text-[11.5px] font-bold tracking-wider text-court-info">
                   Singles {user?.singlesRating ?? 1200} ELO
                 </Text>
               </View>
@@ -181,7 +185,7 @@ export default function HomeHubScreen() {
             onPress={() => setCreateOpen(true)}
           >
             <View className="flex-row items-center gap-2">
-              <Plus size={16} color="#04120D" />
+              <Plus size={16} color={courtColors.onPrimary} />
               <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
                 Host New Room
               </Text>
@@ -191,19 +195,19 @@ export default function HomeHubScreen() {
 
         <View className="gap-5 lg:flex-row lg:items-start lg:gap-8">
           <View className="gap-4 lg:w-[380px]">
-            <View className="relative overflow-hidden rounded-[20px] border border-[#164438] bg-[#0B221B] p-5">
+            <View className="relative overflow-hidden rounded-[20px] border border-court-border-green bg-court-surface-green p-5">
               <View className="pointer-events-none absolute inset-0 opacity-75">
                 <CourtWireframe />
               </View>
 
               <View>
-                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A3E635]">
+                <Text className="text-[11px] font-semibold uppercase tracking-[0.2em] text-court-accent">
                   Quick Entry
                 </Text>
                 <Text className="mt-1.5 text-[26px] font-black tracking-tight text-white">
                   Join a Room
                 </Text>
-                <Text className="mt-1 text-[13.5px] text-[#94A3B8]">
+                <Text className="mt-1 text-[13.5px] text-court-muted">
                   Enter a code or scan courtside.
                 </Text>
               </View>
@@ -216,8 +220,8 @@ export default function HomeHubScreen() {
                   autoCapitalize="characters"
                   maxLength={6}
                   placeholder="SMASH7"
-                  placeholderTextColor="#CBD5E1"
-                  className="flex-1 rounded-xl border border-[#1E293B] bg-[#080C16] px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
+                  placeholderTextColor={courtColors.muted}
+                  className="flex-1 rounded-xl border border-court-border bg-court-bg px-4 py-3.5 text-[16px] font-bold tracking-[0.14em] text-white"
                 />
                 {Platform.OS === "web" ? (
                   <AppButton
@@ -230,7 +234,7 @@ export default function HomeHubScreen() {
                       )
                     }
                   >
-                    <Scan size={20} color="#A3E635" />
+                    <Scan size={20} color={courtColors.accent} />
                   </AppButton>
                 ) : null}
               </View>
@@ -247,18 +251,29 @@ export default function HomeHubScreen() {
 
             <AppButton className="md:hidden" variant="outline" onPress={() => setCreateOpen(true)}>
               <View className="flex-row items-center gap-2">
-                <Plus size={16} color="#FFFFFF" />
+                <Plus size={16} color={courtColors.white} />
                 <Text className={`text-sm font-bold ${appButtonTextClass.outline}`}>
                   Host New Room
                 </Text>
               </View>
             </AppButton>
 
-            {error ? <Text className="text-xs text-rose-400">{error}</Text> : null}
+            {error ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="text-xs text-court-danger"
+              >
+                {error}
+              </Text>
+            ) : null}
           </View>
 
           <View className="gap-3.5 lg:flex-1">
-            <Text className="text-[22px] font-black tracking-tight text-white">
+            <Text
+              accessibilityRole="header"
+              className="text-[22px] font-black tracking-tight text-white"
+            >
               Active &amp; Recent Rooms
             </Text>
             {roomsQuery.isError ? (
@@ -288,19 +303,20 @@ export default function HomeHubScreen() {
                 {(roomsQuery.data ?? []).map((room) => (
                   <PressableCard
                     key={room.id}
+                    accessibilityLabel={`Enter room ${room.name}`}
                     containerClassName="md:w-[48.5%]"
                     loadingText="Entering..."
                     onPress={() => handleEnterRoom(room)}
                     className="rounded-[18px] border border-court-border bg-court-surface p-5"
                   >
                     <View className="flex-row items-center justify-between">
-                      <View className="rounded-md bg-[#243B1B] px-2.5 py-1">
-                        <Text className="text-[10.5px] font-bold uppercase tracking-wider text-[#A3E635]">
+                      <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
+                        <Text className="text-[10.5px] font-bold uppercase tracking-wider text-court-accent">
                           {room.status}
                         </Text>
                       </View>
-                      <View className="rounded-md bg-[#0E2439] px-2.5 py-1">
-                        <Text className="text-[11px] font-bold tracking-wider text-[#38BDF8]">
+                      <View className="rounded-md bg-court-surface-info px-2.5 py-1">
+                        <Text className="text-[11px] font-bold tracking-wider text-court-info">
                           {room.code}
                         </Text>
                       </View>
@@ -308,18 +324,18 @@ export default function HomeHubScreen() {
 
                     <View className="mt-3.5">
                       <Text className="text-[18px] font-extrabold text-white">{room.name}</Text>
-                      <Text className="mt-0.5 text-[13px] text-[#8E9BB0]">
+                      <Text className="mt-0.5 text-[13px] text-court-muted">
                         {room.venueName ?? "Club Hall"}
                       </Text>
                     </View>
 
-                    <View className="my-3.5 h-[1px] bg-[#1E293B]" />
+                    <View className="my-3.5 h-[1px] bg-court-border" />
 
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-[12.5px] text-[#8E9BB0]">
+                      <Text className="text-[12.5px] text-court-muted">
                         {room._count?.courts ?? 1} Courts · {room._count?.participants ?? 1} Players
                       </Text>
-                      <Text className="text-[13px] font-bold text-[#A3E635]">Enter Lobby →</Text>
+                      <Text className="text-[13px] font-bold text-court-accent">Enter Lobby →</Text>
                     </View>
                   </PressableCard>
                 ))}
@@ -332,7 +348,7 @@ export default function HomeHubScreen() {
               variant="ghost"
               onPress={() => setError("Enter your walk-in guest claim code in Join a Room.")}
             >
-              <Text className="text-[13px] font-semibold text-[#38BDF8]">
+              <Text className="text-[13px] font-semibold text-court-info">
                 Have a Walk-in Guest Claim Code?
               </Text>
             </AppButton>
