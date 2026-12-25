@@ -62,7 +62,7 @@ export function HostSessionModal({
                 Room Setup
               </Text>
               <Text className="mt-1 text-[24px] font-black tracking-tight text-white">
-                Host New Session
+                Host New Room
               </Text>
             </View>
             <AppButton size="sm" variant="ghost" accessibilityLabel="Close" onPress={onClose}>
@@ -221,7 +221,7 @@ export function HostSessionModal({
           </View>
 
           <AppButton className="mt-1" loading={busy} loadingText="Creating..." onPress={onCreate}>
-            Create Session →
+            Create Room →
           </AppButton>
         </View>
       </View>

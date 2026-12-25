@@ -160,7 +160,7 @@ export default function HomeHubScreen() {
             <View className="flex-row items-center gap-2">
               <Plus size={16} color="#04120D" />
               <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
-                Host New Session
+                Host New Room
               </Text>
             </View>
           </AppButton>
@@ -219,7 +219,7 @@ export default function HomeHubScreen() {
               <View className="flex-row items-center gap-2">
                 <Plus size={16} color="#FFFFFF" />
                 <Text className={`text-sm font-bold ${appButtonTextClass.outline}`}>
-                  Host New Session
+                  Host New Room
                 </Text>
               </View>
             </AppButton>
