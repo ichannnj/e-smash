@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
+import { AnimatedToggle } from "./ui/AnimatedToggle";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { useThemeColors } from "../lib/theme";
@@ -178,12 +179,10 @@ export function RoomSettingsModal({
             Called players must Lock In before the match starts.
           </Text>
         </View>
-        <Switch
+        <AnimatedToggle
           accessibilityLabel="Require Court Check-In"
           value={requireCourtCheckIn}
           onValueChange={setRequireCourtCheckIn}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={colors.isDark ? colors.ink : colors.surface}
         />
       </View>
 

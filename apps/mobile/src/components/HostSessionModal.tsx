@@ -1,5 +1,6 @@
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { MatchFormat, MatchType } from "@esmash/shared";
+import { AnimatedToggle } from "./ui/AnimatedToggle";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { useThemeColors } from "../lib/theme";
@@ -211,15 +212,10 @@ export function HostSessionModal({
             Match results update player ELO.
           </Text>
         </View>
-        <Switch
-          accessibilityRole="switch"
+        <AnimatedToggle
           accessibilityLabel="Ranked match"
-          accessibilityState={{ checked: isRanked }}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           value={isRanked}
           onValueChange={setIsRanked}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={colors.isDark ? colors.ink : colors.surface}
         />
       </View>
 

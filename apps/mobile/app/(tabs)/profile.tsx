@@ -1,18 +1,18 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { PressableCard } from "../../src/components/ui/PressableCard";
+import { SegmentedPillTabs } from "../../src/components/ui/SegmentedPillTabs";
 import { usePendingAction } from "../../src/lib/actionLock";
-import type { ThemePreference } from "../../src/lib/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 import { useThemeStore } from "../../src/stores/themeStore";
 
-const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+const APPEARANCE_OPTIONS = [
+  { value: "dark", label: "Dark", accessibilityLabel: "Dark appearance" },
+  { value: "light", label: "Light", accessibilityLabel: "Light appearance" },
+  { value: "system", label: "System", accessibilityLabel: "System appearance" },
+] as const;
 
 const PRESET_COLORS: Record<string, string> = {
   "preset:shuttle-emerald": "bg-court-primary",
@@ -102,39 +102,19 @@ export default function ProfileScreen() {
         <View className="rounded-2xl border border-court-border bg-court-surface p-4 md:p-5">
           <Text className="text-sm font-semibold text-court-ink">Appearance</Text>
           <Text className="mt-0.5 text-xs text-court-muted">
-            Switch between System, Crisp Court Chalk (Light), and Deep Court Night (Dark)
+            Switch between Deep Court Night (Dark), Crisp Court Chalk (Light), and System
           </Text>
-          <View
+          <SegmentedPillTabs
+            options={APPEARANCE_OPTIONS}
+            value={preference}
+            onChange={(next) => void setPreference(next)}
             accessibilityRole="radiogroup"
             accessibilityLabel="Appearance theme"
-            className="mt-3 flex-row gap-2 rounded-xl bg-court-bg p-1"
-          >
-            {APPEARANCE_OPTIONS.map((option) => {
-              const selected = preference === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`${option.label} appearance`}
-                  onPress={() => void setPreference(option.value)}
-                  className={`min-h-[44px] flex-1 items-center justify-center rounded-lg px-3 py-2 active:opacity-80 ${
-                    selected
-                      ? "border border-court-border-green bg-court-surface-green"
-                      : "bg-transparent"
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-bold ${
-                      selected ? "text-court-primary" : "text-court-muted"
-                    }`}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+            className="mt-3 flex-row gap-1 rounded-xl bg-court-bg p-1"
+            pillClassName="rounded-lg border border-court-border-green bg-court-surface-green"
+            activeTextClassName="text-court-primary"
+            inactiveTextClassName="text-court-muted"
+          />
         </View>
 
         <View className="gap-3">

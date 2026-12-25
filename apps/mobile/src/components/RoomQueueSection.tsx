@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Check, Copy, KeyRound, RefreshCw } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
 import { copyToClipboard } from "../lib/clipboard";
 import { useThemeColors } from "../lib/theme";
 import { PlayerAvatar } from "./LoginArtwork";
+import { AnimatedToggle } from "./ui/AnimatedToggle";
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
   WAITING: { bg: "bg-court-warning-surface", text: "text-court-warning" },
@@ -116,15 +117,9 @@ export function RoomQueueSection({
                 {isPending(`bench:${p.id}`) ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : null}
-                <Switch
-                  accessibilityRole="switch"
+                <AnimatedToggle
                   accessibilityLabel={`Ready for match: ${p.user?.displayName ?? p.guestName ?? "Player"}`}
-                  accessibilityState={{
-                    checked: isReady,
-                    disabled: !canToggle || isPending(`bench:${p.id}`),
-                  }}
                   disabled={!canToggle || isPending(`bench:${p.id}`)}
-                  hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                   value={isReady}
                   onValueChange={(val) =>
                     void runAction(`bench:${p.id}`, () =>
@@ -134,8 +129,6 @@ export function RoomQueueSection({
                       }),
                     )
                   }
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={colors.isDark ? colors.ink : colors.surface}
                 />
               </View>
               {isQm && p.userId === null ? (

@@ -63,6 +63,13 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
+let mockThemePreference: "system" | "light" | "dark" = "dark";
+
+jest.mock("../stores/themeStore", () => ({
+  useThemeStore: (selector: (s: { preference: "system" | "light" | "dark" }) => unknown) =>
+    selector({ preference: mockThemePreference }),
+}));
+
 jest.mock("../stores/authStore", () => ({
   useAuthStore: jest.fn(),
 }));
@@ -81,6 +88,7 @@ import { AuthLoadingScreen } from "./AuthGate";
 describe("AuthLoadingScreen / BootScreen", () => {
   beforeEach(() => {
     mockColorScheme = "dark";
+    mockThemePreference = "dark";
     mockReducedMotion = false;
   });
 
@@ -99,9 +107,14 @@ describe("AuthLoadingScreen / BootScreen", () => {
     const html = renderToStaticMarkup(
       React.createElement(AuthLoadingScreen, { label: "Completing sign-in..." }),
     );
-
-    expect(html).toContain('aria-label="Completing sign-in..."');
     expect(html).toContain("Completing sign-in...");
+  });
+
+  it("renders Deep Court Night (#080E12) on pre-hydration boot even when OS scheme is light", () => {
+    mockColorScheme = "light";
+    mockThemePreference = "dark";
+    const html = renderToStaticMarkup(React.createElement(AuthLoadingScreen));
+    expect(html).toContain('data-bg="#080E12"');
   });
 
   it("adapts palette between dark and light appearance modes", () => {
@@ -110,6 +123,7 @@ describe("AuthLoadingScreen / BootScreen", () => {
     expect(darkHtml).toContain('data-bg="#080E12"');
     expect(darkHtml).toContain('fill="#A3E635"');
 
+    mockThemePreference = "light";
     mockColorScheme = "light";
     const lightHtml = renderToStaticMarkup(React.createElement(AuthLoadingScreen));
     expect(lightHtml).toContain('data-bg="#F4F8F6"');

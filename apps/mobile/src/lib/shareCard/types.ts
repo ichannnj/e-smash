@@ -38,6 +38,7 @@ export interface ShareCardSafeZone {
 export interface LeaderboardShareInput {
   kind: LeaderboardShareKind;
   contextTitle: string;
+  roomCode?: string | null;
   playerName?: string | null;
   rank?: number | null;
   rating?: number | null;

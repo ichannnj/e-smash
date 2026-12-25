@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import type { View } from "react-native";
 import { exportShareCard, saveShareCardToPhotos, type ExportPlatformDeps } from "./exportShareCard";
 import { buildLeaderboardShareViewModel } from "./leaderboardModel";
+import { getAppHostLabel, getAppUrl } from "../env";
 import {
   SHARE_CARD_HEIGHT,
   SHARE_CARD_PRESETS,
@@ -146,7 +147,7 @@ describe("presets, safe zones, and offline QR", () => {
   });
 
   it("generates a deterministic offline QR matrix without network calls", () => {
-    const qr = generateQrMatrix("https://esmash.app");
+    const qr = generateQrMatrix(getAppUrl());
     expect(qr.size).toBeGreaterThanOrEqual(21);
     expect(qr.modules).toHaveLength(qr.size);
     expect(qr.modules.some((row) => row.some(Boolean))).toBe(true);
@@ -187,7 +188,7 @@ describe("presets, safe zones, and offline QR", () => {
         (r) => r.x === 0 && r.y === 0 && r.w === SHARE_CARD_WIDTH && r.h === SHARE_CARD_HEIGHT,
       ),
     ).toBe(false);
-    expect(stickerCanvas.textDraws.some((d) => d.text === "esmash.app")).toBe(false);
+    expect(stickerCanvas.textDraws.some((d) => d.text === getAppHostLabel())).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import type { CourtView, MatchPlayerView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../../lib/api";
 import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
 
 interface RoomCourtsGridProps {
   roomId: string;
@@ -218,22 +219,23 @@ export function RoomCourtsGrid({
                         >
                           Extend +30s
                         </AppButton>
-                        <AppButton
+                        <HoldToConfirmButton
                           className="min-w-[96px] flex-1"
                           size="sm"
                           variant="destructive"
+                          label="Hold to Cancel"
+                          holdLabel="Canceling..."
                           loading={isPending(`cancel-call:${active.id}`)}
+                          loadingText="Canceling..."
                           disabled={anyPending && !isPending(`cancel-call:${active.id}`)}
-                          onPress={() =>
+                          onConfirm={() =>
                             void runAction(`cancel-call:${active.id}`, () =>
                               apiFetch(`/matches/${active.id}/court-call/cancel`, {
                                 method: "POST",
                               }),
                             )
                           }
-                        >
-                          Cancel Call
-                        </AppButton>
+                        />
                       </View>
                     </View>
                   ) : null}

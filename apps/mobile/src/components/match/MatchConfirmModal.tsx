@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import { Modal, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RotateCcw } from "lucide-react-native";
 import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
 import { hapticWarning } from "../../lib/haptics";
 import { isConfirmUrgent } from "../../lib/matchScoreboard";
-import { useThemeColors } from "../../lib/theme";
 
 export interface MatchConfirmModalProps {
   visible: boolean;
@@ -42,7 +41,6 @@ export function MatchConfirmModal({
   onConfirm,
   onUndo,
 }: MatchConfirmModalProps) {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const urgent = isConfirmUrgent(secondsLeft);
 
@@ -147,20 +145,15 @@ export function MatchConfirmModal({
           ) : null}
 
           {canDispute ? (
-            <AppButton
-              variant="ghost"
+            <HoldToConfirmButton
+              variant="destructive"
+              label="Hold to Undo Winning Point"
+              holdLabel="Undoing..."
               loading={undoing}
               loadingText="Undoing..."
               disabled={actionsDisabled && !undoing}
-              onPress={onUndo}
-            >
-              <View className="flex-row items-center gap-1.5">
-                <RotateCcw size={14} color={colors.danger} />
-                <Text className="text-xs font-bold text-court-danger">
-                  Dispute / Undo Winning Point
-                </Text>
-              </View>
-            </AppButton>
+              onConfirm={onUndo}
+            />
           ) : null}
         </View>
       </View>

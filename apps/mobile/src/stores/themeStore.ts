@@ -35,8 +35,9 @@ export function createThemeStore(
   storage: ThemeStorage = AsyncStorage,
   applyColorScheme: (preference: ThemePreference) => void = applyNativeWindColorScheme,
 ) {
+  applyColorScheme("dark");
   return create<ThemeState>((set, get) => ({
-    preference: "system",
+    preference: "dark",
     hydrated: false,
 
     setPreference: async (preference) => {
@@ -58,11 +59,12 @@ export function createThemeStore(
       if (get().hydrated) return;
       try {
         const stored = await storage.getItem(THEME_PREFERENCE_STORAGE_KEY);
-        const preference: ThemePreference = isThemePreference(stored) ? stored : "system";
+        const preference: ThemePreference = isThemePreference(stored) ? stored : "dark";
         applyColorScheme(preference);
         set({ preference, hydrated: true });
       } catch {
-        set({ preference: "system", hydrated: true });
+        applyColorScheme("dark");
+        set({ preference: "dark", hydrated: true });
       }
     },
   }));

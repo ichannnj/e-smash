@@ -26,10 +26,12 @@ describe("createThemeStore", () => {
     asyncMap.clear();
   });
 
-  it("defaults to system preference before hydration", () => {
-    const store = createThemeStore(undefined, jest.fn());
-    expect(store.getState().preference).toBe("system");
+  it("defaults to dark preference before hydration and syncs NativeWind immediately", () => {
+    const applyColorScheme = jest.fn();
+    const store = createThemeStore(undefined, applyColorScheme);
+    expect(store.getState().preference).toBe("dark");
     expect(store.getState().hydrated).toBe(false);
+    expect(applyColorScheme).toHaveBeenCalledWith("dark");
   });
 
   it("persists preference changes and updates NativeWind color scheme", async () => {
@@ -58,15 +60,15 @@ describe("createThemeStore", () => {
     expect(applyColorScheme).toHaveBeenCalledWith("light");
   });
 
-  it("falls back to system when stored preference is missing or invalid", async () => {
+  it("falls back to dark when stored preference is missing or invalid", async () => {
     asyncMap.set(THEME_PREFERENCE_STORAGE_KEY, "sepia");
     const applyColorScheme = jest.fn();
     const store = createThemeStore(undefined, applyColorScheme);
 
     await store.getState().hydrate();
     expect(store.getState().hydrated).toBe(true);
-    expect(store.getState().preference).toBe("system");
-    expect(applyColorScheme).toHaveBeenCalledWith("system");
+    expect(store.getState().preference).toBe("dark");
+    expect(applyColorScheme).toHaveBeenCalledWith("dark");
   });
 
   it("toggles between light and dark based on current resolved theme", async () => {
