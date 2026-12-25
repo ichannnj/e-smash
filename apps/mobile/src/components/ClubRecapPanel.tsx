@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, Share, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { Share2 } from "lucide-react-native";
 import type { ClubSessionRecap } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
 import { usePendingAction } from "../lib/actionLock";
+import { buildClubRecapShareViewModel } from "../lib/shareCard/cardModels";
+import { useThemeColors } from "../lib/theme";
+import { ShareCardModal } from "./share/ShareCardModal";
 import { ClubRecapSkeleton } from "./skeletons/ClubPanelSkeletons";
-import { AppButton } from "./ui/AppButton";
+import { AppButton, appButtonTextClass } from "./ui/AppButton";
 import { ErrorState, errorMessage } from "./ui/ErrorState";
 
 interface RecapRoom {
@@ -15,6 +19,7 @@ interface RecapRoom {
 
 interface ClubRecapPanelProps {
   clubId: string;
+  clubName?: string;
   pastSessions: RecapRoom[];
 }
 
@@ -22,9 +27,11 @@ interface ClipboardNavigator {
   clipboard?: { writeText: (text: string) => Promise<void> };
 }
 
-export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
+export function ClubRecapPanel({ clubId, clubName, pastSessions }: ClubRecapPanelProps) {
+  const colors = useThemeColors();
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");
   const [status, setStatus] = useState<string | null>(null);
+  const [visualShareOpen, setVisualShareOpen] = useState(false);
   const { isPending, run } = usePendingAction();
 
   useEffect(() => {
@@ -40,6 +47,11 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
   });
 
   const recap = recapQuery.data;
+
+  const recapViewModel = useMemo(
+    () => (recap ? buildClubRecapShareViewModel({ recap, clubName }) : null),
+    [clubName, recap],
+  );
 
   const handleShare = async () => {
     if (!recap) return;
@@ -148,13 +160,23 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
                   {recap.shareText}
                 </Text>
               </View>
-              <AppButton
-                loading={isPending("share")}
-                loadingText="Sharing..."
-                onPress={() => void handleShare()}
-              >
-                Share / Copy Recap
-              </AppButton>
+              <View className="gap-2">
+                <AppButton
+                  loading={isPending("share")}
+                  loadingText="Sharing..."
+                  onPress={() => void handleShare()}
+                >
+                  Share / Copy Recap
+                </AppButton>
+                <AppButton variant="secondary" onPress={() => setVisualShareOpen(true)}>
+                  <View className="flex-row items-center gap-2">
+                    <Share2 size={16} color={colors.ink} />
+                    <Text className={`text-sm font-semibold ${appButtonTextClass.secondary}`}>
+                      Share Visual Recap
+                    </Text>
+                  </View>
+                </AppButton>
+              </View>
               {status ? (
                 <Text accessibilityLiveRegion="polite" className="text-[11px] text-court-muted">
                   {status}
@@ -164,6 +186,13 @@ export function ClubRecapPanel({ clubId, pastSessions }: ClubRecapPanelProps) {
           ) : null}
         </>
       )}
+
+      <ShareCardModal
+        visible={visualShareOpen}
+        onClose={() => setVisualShareOpen(false)}
+        viewModel={recapViewModel}
+        closeLabel="Close club recap share"
+      />
     </View>
   );
 }

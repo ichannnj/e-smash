@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { Share2 } from "lucide-react-native";
 import type { ClubHeadToHeadEntry, ClubLeaderboardEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { buildRivalryShareViewModel } from "../lib/shareCard/cardModels";
+import { useThemeColors } from "../lib/theme";
 import { useAuthStore } from "../stores/authStore";
 import { LeaderboardShareModal } from "./LeaderboardShareModal";
+import { ShareCardModal } from "./share/ShareCardModal";
 import { AppButton } from "./ui/AppButton";
 import { ErrorState, errorMessage } from "./ui/ErrorState";
 import { ClubStatsSkeleton } from "./skeletons/ClubPanelSkeletons";
@@ -15,8 +19,24 @@ interface ClubStatsPanelsProps {
 }
 
 export function ClubStatsPanels({ clubId, clubName }: ClubStatsPanelsProps) {
+  const colors = useThemeColors();
   const currentUser = useAuthStore((s) => s.user);
   const [shareOpen, setShareOpen] = useState(false);
+  const [selectedRivalry, setSelectedRivalry] = useState<ClubHeadToHeadEntry | null>(null);
+
+  const rivalryViewModel = useMemo(() => {
+    if (!selectedRivalry) return null;
+    return buildRivalryShareViewModel({
+      opponentName: selectedRivalry.opponent?.displayName,
+      playerName: currentUser?.displayName,
+      wins: selectedRivalry.wins,
+      losses: selectedRivalry.losses,
+      matchType: selectedRivalry.matchType,
+      contextTitle: clubName
+        ? `${clubName} · vs ${selectedRivalry.opponent?.displayName ?? "Opponent"}`
+        : undefined,
+    });
+  }, [clubName, currentUser?.displayName, selectedRivalry]);
 
   const leaderboardQuery = useQuery({
     queryKey: ["club", clubId, "leaderboard"],
@@ -107,17 +127,27 @@ export function ClubStatsPanels({ clubId, clubName }: ClubStatsPanelsProps) {
           beatList.map((entry) => (
             <View
               key={`${entry.opponentId}-${entry.matchType}`}
-              className="flex-row items-center justify-between rounded-2xl border border-court-border bg-court-surface/50 p-3"
+              className="flex-row items-center justify-between gap-2 rounded-2xl border border-court-border bg-court-surface/50 p-3"
             >
-              <View className="gap-0.5">
-                <Text className="text-sm font-semibold text-court-ink">
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-sm font-semibold text-court-ink" numberOfLines={1}>
                   {entry.opponent?.displayName ?? "Opponent"}
                 </Text>
                 <Text className="text-[11px] text-court-muted">{entry.matchType}</Text>
               </View>
-              <Text className="text-sm font-bold text-court-ink">
-                {entry.wins}W – {entry.losses}L
-              </Text>
+              <View className="flex-row items-center gap-2">
+                <Text className="text-sm font-bold text-court-ink">
+                  {entry.wins}W – {entry.losses}L
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Share rivalry with ${entry.opponent?.displayName ?? "Opponent"}`}
+                  onPress={() => setSelectedRivalry(entry)}
+                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-bg active:opacity-75"
+                >
+                  <Share2 size={14} color={colors.ink} />
+                </Pressable>
+              </View>
             </View>
           ))
         )}
@@ -136,6 +166,13 @@ export function ClubStatsPanels({ clubId, clubName }: ClubStatsPanelsProps) {
             ? `${myEntry.wins}W-${myEntry.losses}L · ${myEntry.gamesPlayed} games`
             : "Club Competitor"
         }
+      />
+
+      <ShareCardModal
+        visible={Boolean(selectedRivalry)}
+        onClose={() => setSelectedRivalry(null)}
+        viewModel={rivalryViewModel}
+        closeLabel="Close rivalry share"
       />
     </View>
   );

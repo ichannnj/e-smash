@@ -272,7 +272,11 @@ export default function ClubDetailScreen() {
 
             <ClubStatsPanels clubId={club.id} clubName={club.name} />
             <ClubActivityFeed clubId={club.id} />
-            <ClubRecapPanel clubId={club.id} pastSessions={club.pastSessions} />
+            <ClubRecapPanel
+              clubId={club.id}
+              clubName={club.name}
+              pastSessions={club.pastSessions}
+            />
 
             <View className="gap-2">
               <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">

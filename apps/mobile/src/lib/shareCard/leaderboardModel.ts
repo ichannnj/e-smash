@@ -12,7 +12,7 @@ const CONTEXT_BADGE_BY_KIND: Record<LeaderboardShareKind, string> = {
   club: "CLUB STANDING",
 };
 
-function sanitizeSlug(value: string): string {
+export function sanitizeSlug(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -54,6 +54,7 @@ export function buildLeaderboardShareViewModel(
   const shareMessage = `${playerName} is ${rankPhrase} in ${contextTitle} (${ratingLabel} · ${recordSummary}) — ${ESMASH_SHARE_URL}`;
 
   return {
+    template: "leaderboard",
     kind: input.kind,
     contextTitle,
     contextBadge,
@@ -69,5 +70,6 @@ export function buildLeaderboardShareViewModel(
     qrUrl: ESMASH_SHARE_URL,
     filename,
     shareMessage,
+    footerTagline: "BADMINTON RANKINGS · ESMASH",
   };
 }
