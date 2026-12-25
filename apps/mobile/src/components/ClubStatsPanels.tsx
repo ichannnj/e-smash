@@ -1,15 +1,23 @@
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubHeadToHeadEntry, ClubLeaderboardEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { useAuthStore } from "../stores/authStore";
+import { LeaderboardShareModal } from "./LeaderboardShareModal";
+import { AppButton } from "./ui/AppButton";
 import { ErrorState, errorMessage } from "./ui/ErrorState";
 import { ClubStatsSkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubStatsPanelsProps {
   clubId: string;
+  clubName?: string;
 }
 
-export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
+export function ClubStatsPanels({ clubId, clubName }: ClubStatsPanelsProps) {
+  const currentUser = useAuthStore((s) => s.user);
+  const [shareOpen, setShareOpen] = useState(false);
+
   const leaderboardQuery = useQuery({
     queryKey: ["club", clubId, "leaderboard"],
     queryFn: () => apiFetch<ClubLeaderboardEntry[]>(`/clubs/${clubId}/leaderboard`),
@@ -24,15 +32,23 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
 
   const leaderboard = leaderboardQuery.data ?? [];
   const beatList = h2hQuery.data ?? [];
+  const myEntry = leaderboard.find((entry) => currentUser?.id && entry.userId === currentUser.id);
 
   if (leaderboardQuery.isPending || h2hQuery.isPending) return <ClubStatsSkeleton />;
 
   return (
     <View className="gap-5">
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
-          Club Leaderboard
-        </Text>
+        <View className="flex-row items-center justify-between">
+          <Text accessibilityRole="header" className="text-sm font-bold text-court-ink">
+            Club Leaderboard
+          </Text>
+          {leaderboard.length > 0 ? (
+            <AppButton size="sm" variant="secondary" onPress={() => setShareOpen(true)}>
+              Share
+            </AppButton>
+          ) : null}
+        </View>
         {leaderboardQuery.isError ? (
           <ErrorState
             title="Couldn't load leaderboard"
@@ -106,6 +122,21 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
           ))
         )}
       </View>
+
+      <LeaderboardShareModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="club"
+        title={clubName ? `Club · ${clubName}` : "Club Leaderboard"}
+        playerName={myEntry?.user?.displayName ?? currentUser?.displayName ?? "Player"}
+        rank={myEntry?.rank ?? null}
+        rating={myEntry?.clubDoublesRating ?? currentUser?.doublesRating ?? 1200}
+        subtitle={
+          myEntry
+            ? `${myEntry.wins}W-${myEntry.losses}L · ${myEntry.gamesPlayed} games`
+            : "Club Competitor"
+        }
+      />
     </View>
   );
 }

@@ -270,7 +270,7 @@ export default function ClubDetailScreen() {
               )}
             </View>
 
-            <ClubStatsPanels clubId={club.id} />
+            <ClubStatsPanels clubId={club.id} clubName={club.name} />
             <ClubActivityFeed clubId={club.id} />
             <ClubRecapPanel clubId={club.id} pastSessions={club.pastSessions} />
 
