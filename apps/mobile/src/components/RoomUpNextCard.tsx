@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Pencil } from "lucide-react-native";
 import type { CourtView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
@@ -25,6 +25,7 @@ interface RoomUpNextCardProps {
   isPending: (key: string) => boolean;
   runAction: (key: string, fn: () => Promise<unknown>) => Promise<void>;
   onManualQueue?: () => void;
+  onOverride?: () => void;
 }
 
 export function RoomUpNextCard({
@@ -35,6 +36,7 @@ export function RoomUpNextCard({
   isPending,
   runAction,
   onManualQueue,
+  onOverride,
 }: RoomUpNextCardProps) {
   return (
     <View className="gap-3.5 rounded-2xl border border-[#164438] bg-[#0B221B] p-4">
@@ -106,9 +108,9 @@ export function RoomUpNextCard({
 
       {isQm ? (
         <View className="gap-2.5">
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <AppButton
-              className="flex-1"
+              className="min-w-[140px] flex-1"
               variant="secondary"
               loading={isPending("generate")}
               loadingText="Generating..."
@@ -124,17 +126,24 @@ export function RoomUpNextCard({
               Generate Match
             </AppButton>
             {onManualQueue ? (
-              <AppButton variant="secondary" onPress={onManualQueue}>
+              <AppButton size="sm" variant="secondary" onPress={onManualQueue}>
                 Manual
               </AppButton>
             ) : null}
             {firstUpNext ? (
               <>
-                <Pressable className="flex-row items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#0F1623] px-3.5 py-2.5 active:opacity-80">
-                  <Pencil size={12} color="#8E9BB0" />
-                  <Text className="text-xs font-bold text-white">Override</Text>
-                </Pressable>
+                {onOverride ? (
+                  <AppButton size="sm" variant="secondary" onPress={onOverride}>
+                    <View className="flex-row items-center gap-1.5">
+                      <Pencil size={12} color="#8E9BB0" />
+                      <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
+                        Override
+                      </Text>
+                    </View>
+                  </AppButton>
+                ) : null}
                 <AppButton
+                  size="sm"
                   variant="destructive"
                   loading={isPending("cancel")}
                   loadingText="Canceling..."
