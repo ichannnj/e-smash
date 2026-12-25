@@ -1,6 +1,5 @@
 import { AppState, Platform } from "react-native";
 import * as ExpoLinking from "expo-linking";
-import * as WebBrowser from "expo-web-browser";
 import type { Session } from "@supabase/supabase-js";
 import { apiFetch, configureApiAuth } from "../lib/api";
 import { getBrowserWindow } from "../lib/browser";
@@ -41,6 +40,7 @@ function metadataString(metadata: Record<string, unknown>, keys: string[]): stri
 function identityFromSession(session: Session): AuthIdentity {
   const metadata = (session.user.user_metadata ?? {}) as Record<string, unknown>;
   return {
+    id: session.user.id,
     email: session.user.email ?? undefined,
     displayName: metadataString(metadata, ["full_name", "name", "display_name"]),
     avatarUrl: metadataString(metadata, ["avatar_url", "picture"]),
@@ -209,13 +209,6 @@ export async function completePasswordRecovery(newPassword: string): Promise<voi
   if (error) throw error;
 }
 
-export async function getUserIdentities() {
-  const client = requireSupabase();
-  const { data, error } = await client.auth.getUserIdentities();
-  if (error) throw error;
-  return data?.identities ?? [];
-}
-
 export async function requestReauthentication(): Promise<void> {
   const client = requireSupabase();
   const { error } = await client.auth.reauthenticate();
@@ -240,23 +233,6 @@ export async function updateUserEmail(newEmail: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function linkGoogleIdentity(): Promise<void> {
-  const client = requireSupabase();
-  const { error } = await client.auth.linkIdentity({
-    provider: "google",
-    options: { redirectTo: getCallbackUrl() },
-  });
-  if (error) throw error;
-}
-
-export async function unlinkUserIdentity(
-  identity: Parameters<ReturnType<typeof requireSupabase>["auth"]["unlinkIdentity"]>[0],
-): Promise<void> {
-  const client = requireSupabase();
-  const { error } = await client.auth.unlinkIdentity(identity);
-  if (error) throw error;
-}
-
 export async function signOutScope(scope: "others" | "global"): Promise<void> {
   const client = requireSupabase();
   const { error } = await client.auth.signOut({ scope });
@@ -264,15 +240,6 @@ export async function signOutScope(scope: "others" | "global"): Promise<void> {
   if (scope === "global") {
     setAccessToken(null);
   }
-}
-
-export async function sendMagicLink(email: string): Promise<void> {
-  const client = requireSupabase();
-  const { error } = await client.auth.signInWithOtp({
-    email: email.trim(),
-    options: { emailRedirectTo: getCallbackUrl() },
-  });
-  if (error) throw error;
 }
 
 export async function verifyEmailOtp(
@@ -290,39 +257,17 @@ export async function verifyEmailOtp(
   if (data.session) setAccessToken(data.session.access_token);
 }
 
-export async function signInWithGoogle(): Promise<"redirected" | "completed" | "cancelled"> {
-  const client = requireSupabase();
-  const redirectTo = getCallbackUrl();
-
-  if (Platform.OS === "web") {
-    const { error } = await client.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo },
-    });
-    if (error) throw error;
-    return "redirected";
-  }
-
-  const { data, error } = await client.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo, skipBrowserRedirect: true },
-  });
-  if (error) throw error;
-  if (!data.url) throw new Error("Could not start Google sign-in");
-
-  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  if (result.type !== "success") return "cancelled";
-
-  await completeAuthCallback(result.url);
-  return "completed";
-}
-
 async function exchangeCallback(rawUrl: string): Promise<void> {
   const client = requireSupabase();
   const params = parseAuthCallbackUrl(rawUrl);
 
   if (params.error) {
     throw new Error(params.errorDescription || params.error);
+  }
+
+  const { data: existing } = await client.auth.getSession();
+  if (existing.session) {
+    throw new Error("You're already signed in. Sign out first to switch accounts.");
   }
 
   if (params.code) {
@@ -338,16 +283,6 @@ async function exchangeCallback(rawUrl: string): Promise<void> {
     const { data, error } = await client.auth.verifyOtp({
       token_hash: params.tokenHash,
       type,
-    });
-    if (error) throw error;
-    if (data.session) setAccessToken(data.session.access_token);
-    return;
-  }
-
-  if (params.accessToken && params.refreshToken) {
-    const { data, error } = await client.auth.setSession({
-      access_token: params.accessToken,
-      refresh_token: params.refreshToken,
     });
     if (error) throw error;
     if (data.session) setAccessToken(data.session.access_token);

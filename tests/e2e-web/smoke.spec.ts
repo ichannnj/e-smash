@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("ESmash Web @smoke", () => {
-  test("@smoke login screen renders Email+Password, Create account, Magic link, and Google OAuth", async ({
+  test("@smoke login screen renders Email+Password and Create account without removed auth flows", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page.getByText("Sign in", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Create account", { exact: true })).toBeVisible();
-    await expect(page.getByText("Magic link", { exact: true })).toBeVisible();
-    await expect(page.getByText("Continue with Google", { exact: true })).toBeVisible();
-    await expect(page.getByText("Forgot password?", { exact: true })).toBeVisible();
+    await expect(page.getByText("Magic link", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Continue with Google", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Forgot password?", { exact: true })).toHaveCount(0);
   });
 
   test("@smoke /auth/callback route serves cleanly without 404", async ({ request }) => {

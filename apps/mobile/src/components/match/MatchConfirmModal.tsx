@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import { Modal, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RotateCcw } from "lucide-react-native";
 import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
 import { hapticWarning } from "../../lib/haptics";
 import { isConfirmUrgent } from "../../lib/matchScoreboard";
-import { useThemeColors } from "../../lib/theme";
 
 export interface MatchConfirmModalProps {
   visible: boolean;
@@ -17,6 +16,9 @@ export interface MatchConfirmModalProps {
   confirming: boolean;
   undoing: boolean;
   actionsDisabled: boolean;
+  canConfirm?: boolean;
+  canDispute?: boolean;
+  awaitingOpponentConfirm?: boolean;
   onRequestClose: () => void;
   onConfirm: () => void;
   onUndo: () => void;
@@ -32,11 +34,13 @@ export function MatchConfirmModal({
   confirming,
   undoing,
   actionsDisabled,
+  canConfirm = true,
+  canDispute = true,
+  awaitingOpponentConfirm = false,
   onRequestClose,
   onConfirm,
   onUndo,
 }: MatchConfirmModalProps) {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const urgent = isConfirmUrgent(secondsLeft);
 
@@ -122,27 +126,35 @@ export function MatchConfirmModal({
             </View>
           </View>
 
-          <AppButton
-            loading={confirming}
-            loadingText="Confirming..."
-            disabled={actionsDisabled && !confirming}
-            onPress={onConfirm}
-          >
-            Confirm Result Now
-          </AppButton>
-
-          <AppButton
-            variant="ghost"
-            loading={undoing}
-            loadingText="Undoing..."
-            disabled={actionsDisabled && !undoing}
-            onPress={onUndo}
-          >
-            <View className="flex-row items-center gap-1.5">
-              <RotateCcw size={14} color={colors.danger} />
-              <Text className="text-xs font-bold text-court-danger">Undo Winning Point</Text>
+          {awaitingOpponentConfirm ? (
+            <View className="rounded-xl border border-court-border bg-court-bg px-4 py-3">
+              <Text className="text-xs font-semibold text-court-muted">
+                Ranked match — awaiting an opponent or non-playing Queuemaster to confirm, or
+                auto-confirming in {countdown}s.
+              </Text>
             </View>
-          </AppButton>
+          ) : canConfirm ? (
+            <AppButton
+              loading={confirming}
+              loadingText="Confirming..."
+              disabled={actionsDisabled && !confirming}
+              onPress={onConfirm}
+            >
+              Confirm Result Now
+            </AppButton>
+          ) : null}
+
+          {canDispute ? (
+            <HoldToConfirmButton
+              variant="destructive"
+              label="Hold to Undo Winning Point"
+              holdLabel="Undoing..."
+              loading={undoing}
+              loadingText="Undoing..."
+              disabled={actionsDisabled && !undoing}
+              onConfirm={onUndo}
+            />
+          ) : null}
         </View>
       </View>
     </Modal>

@@ -1,6 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { SegmentedPillTabs } from "../ui/SegmentedPillTabs";
 
-export type AuthMode = "signin" | "signup" | "magic";
+export type AuthMode = "signin" | "signup";
 
 interface AuthModeSwitcherProps {
   mode: AuthMode;
@@ -8,38 +8,20 @@ interface AuthModeSwitcherProps {
   onChange: (next: AuthMode) => void;
 }
 
+const AUTH_MODE_OPTIONS = [
+  { value: "signin", label: "Sign in" },
+  { value: "signup", label: "Create account" },
+] as const;
+
 export function AuthModeSwitcher({ mode, disabled, onChange }: AuthModeSwitcherProps) {
   return (
-    <View className="mb-5 flex-row rounded-xl bg-court-surface p-1">
-      {(
-        [
-          ["signin", "Sign in"],
-          ["signup", "Create account"],
-          ["magic", "Magic link"],
-        ] as const
-      ).map(([key, label]) => {
-        const active = mode === key;
-        return (
-          <Pressable
-            key={key}
-            disabled={disabled}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active, disabled }}
-            onPress={() => onChange(key)}
-            className={`min-h-[44px] min-w-[44px] flex-1 justify-center rounded-lg active:opacity-80 ${
-              active ? "bg-court-primary" : ""
-            }`}
-          >
-            <Text
-              className={`text-center text-xs font-semibold ${
-                active ? "text-court-on-primary" : "text-court-muted"
-              }`}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <SegmentedPillTabs
+      options={AUTH_MODE_OPTIONS}
+      value={mode}
+      onChange={onChange}
+      disabled={disabled}
+      accessibilityLabel="Authentication mode"
+      className="mb-5 flex-row rounded-xl bg-court-surface p-1"
+    />
   );
 }

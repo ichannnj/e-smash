@@ -6,6 +6,7 @@ import {
   SHARE_CARD_SAFE_ZONE,
   SHARE_CARD_WIDTH,
 } from "../../lib/shareCard/presets";
+import { getAppHostLabel } from "../../lib/env";
 import type { ShareCardPreset, ShareCardViewModel } from "../../lib/shareCard/types";
 import { QrCodeSvg } from "./QrCodeSvg";
 import {
@@ -197,7 +198,9 @@ export const ShareCardPoster = forwardRef<View, ShareCardPosterProps>(function S
               quietZone={14}
             />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.ink, fontSize: 32, fontWeight: "800" }}>esmash.app</Text>
+              <Text style={{ color: colors.ink, fontSize: 32, fontWeight: "800" }}>
+                {getAppHostLabel()}
+              </Text>
               <Text
                 style={{
                   color: colors.subtle,

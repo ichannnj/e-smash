@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 import { Home, Moon, Sun, Swords, Trophy, User } from "lucide-react-native";
 import { ShuttlecockLogo } from "./LoginArtwork";
+import { MagneticWrapper } from "./ui/MagneticWrapper";
 import { useThemeColors } from "../lib/theme";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
@@ -76,18 +77,20 @@ export function DesktopNavBar() {
         </View>
 
         <View className="flex-row items-center gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={colors.isDark ? "Switch to Light theme" : "Switch to Dark theme"}
-            onPress={() => void toggleLightDark(colors.resolvedTheme)}
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-surface px-2.5 active:bg-court-surface-pressed"
-          >
-            {colors.isDark ? (
-              <Sun size={18} color={colors.accent} />
-            ) : (
-              <Moon size={18} color={colors.primary} />
-            )}
-          </Pressable>
+          <MagneticWrapper>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={colors.isDark ? "Switch to Light theme" : "Switch to Dark theme"}
+              onPress={() => void toggleLightDark(colors.resolvedTheme)}
+              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-surface px-2.5 active:bg-court-surface-pressed"
+            >
+              {colors.isDark ? (
+                <Sun size={18} color={colors.accent} />
+              ) : (
+                <Moon size={18} color={colors.primary} />
+              )}
+            </Pressable>
+          </MagneticWrapper>
 
           <Pressable
             accessibilityRole="button"

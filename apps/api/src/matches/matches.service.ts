@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
+import { ClubMemberStatus, RoomVisibility } from "@prisma/client";
 import {
   applyScorePoint,
   applyUndo,
@@ -21,6 +23,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
 import { RoomsService } from "../rooms/rooms.service";
 import { MatchAlertsService } from "./match-alerts.service";
+import { assertUndoAuthorized, isQmRole, requireActiveRoomParticipant } from "./match-auth.helper";
 import { MatchFinalizationService } from "./match-finalization.service";
 import { MatchUmpireService, resolveMatchUserId } from "./match-umpire.service";
 import { MatchesConfirmQueue } from "./matches.confirm-queue";
@@ -45,10 +48,20 @@ export class MatchesService implements OnModuleInit {
     });
   }
 
-  async getMatch(matchId: string) {
+  async getMatch(matchId: string, supabaseAuthId: string) {
+    const userId = await resolveMatchUserId(this.prisma, supabaseAuthId);
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
       include: {
+        room: {
+          select: {
+            id: true,
+            visibility: true,
+            isRanked: true,
+            clubId: true,
+            club: { select: { visibility: true } },
+          },
+        },
         players: {
           include: {
             user: {
@@ -68,8 +81,30 @@ export class MatchesService implements OnModuleInit {
     if (!match) {
       throw new NotFoundException("Match not found");
     }
+
+    if (match.room.visibility === RoomVisibility.PRIVATE) {
+      await requireActiveRoomParticipant(this.prisma, match.roomId, userId);
+    } else if (match.room.club?.visibility === RoomVisibility.PRIVATE && match.room.clubId) {
+      const [participant, clubMember] = await Promise.all([
+        this.prisma.roomParticipant.findUnique({
+          where: { roomId_userId: { roomId: match.roomId, userId } },
+          select: { queueStatus: true },
+        }),
+        this.prisma.clubMember.findUnique({
+          where: { clubId_userId: { clubId: match.room.clubId, userId } },
+          select: { status: true },
+        }),
+      ]);
+      const isActiveParticipant = participant != null && participant.queueStatus !== "LEFT";
+      const isActiveClubMember = clubMember?.status === ClubMemberStatus.ACTIVE;
+      if (!isActiveParticipant && !isActiveClubMember) {
+        throw new ForbiddenException("Private club match access denied");
+      }
+    }
+
+    const { room: _room, ...matchData } = match;
     const servingTeam = computeServingTeam(
-      match.scoreEvents.map((ev) => ({
+      matchData.scoreEvents.map((ev) => ({
         sequence: ev.sequence,
         setNumber: ev.setNumber,
         scoringTeam: ev.scoringTeam as 1 | 2,
@@ -79,9 +114,10 @@ export class MatchesService implements OnModuleInit {
       })),
     );
     return {
-      ...match,
-      scoreEvents: match.scoreEvents.slice(-1),
-      currentSequence: match.scoreEvents[match.scoreEvents.length - 1]?.sequence ?? 0,
+      ...matchData,
+      isRanked: match.room.isRanked,
+      scoreEvents: matchData.scoreEvents.slice(-1),
+      currentSequence: matchData.scoreEvents[matchData.scoreEvents.length - 1]?.sequence ?? 0,
       servingTeam,
     };
   }
@@ -119,6 +155,10 @@ export class MatchesService implements OnModuleInit {
         },
       });
       if (!match) throw new NotFoundException("Match not found");
+      const participant = await requireActiveRoomParticipant(tx, match.roomId, userId);
+      if (match.umpireUserId !== userId && !isQmRole(participant.role)) {
+        throw new ForbiddenException("Only the active umpire or a Queuemaster can score points");
+      }
       if (match.status !== "LIVE") {
         throw new BadRequestException(`Match is ${match.status}, cannot score`);
       }
@@ -232,12 +272,24 @@ export class MatchesService implements OnModuleInit {
     const result = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.findUnique({
         where: { id: matchId },
-        include: { scoreEvents: { orderBy: { sequence: "asc" } } },
+        include: {
+          players: true,
+          scoreEvents: { orderBy: { sequence: "asc" } },
+        },
       });
       if (!match) throw new NotFoundException("Match not found");
+      const participant = await requireActiveRoomParticipant(tx, match.roomId, userId);
       if (match.status !== "LIVE" && match.status !== "PENDING_CONFIRM") {
         throw new BadRequestException(`Cannot undo when match is ${match.status}`);
       }
+      assertUndoAuthorized({
+        status: match.status,
+        userId,
+        umpireUserId: match.umpireUserId,
+        winningTeam: match.winningTeam,
+        participantRole: participant.role,
+        players: match.players,
+      });
 
       const currentSeq = match.scoreEvents[match.scoreEvents.length - 1]?.sequence ?? 0;
       if (currentSeq !== expectedSequence) {

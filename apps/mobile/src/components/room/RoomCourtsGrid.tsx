@@ -3,11 +3,13 @@ import { Text, View, useWindowDimensions } from "react-native";
 import type { CourtView, MatchPlayerView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../../lib/api";
 import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
 
 interface RoomCourtsGridProps {
   roomId: string;
   courts: CourtView[];
   firstUpNext: MatchView | null;
+  isRanked?: boolean;
   isQm: boolean;
   requireCourtCheckIn: boolean;
   currentUserId?: string;
@@ -53,6 +55,7 @@ export function RoomCourtsGrid({
   roomId,
   courts,
   firstUpNext,
+  isRanked = false,
   isQm,
   requireCourtCheckIn,
   currentUserId,
@@ -216,22 +219,23 @@ export function RoomCourtsGrid({
                         >
                           Extend +30s
                         </AppButton>
-                        <AppButton
+                        <HoldToConfirmButton
                           className="min-w-[96px] flex-1"
                           size="sm"
                           variant="destructive"
+                          label="Hold to Cancel"
+                          holdLabel="Canceling..."
                           loading={isPending(`cancel-call:${active.id}`)}
+                          loadingText="Canceling..."
                           disabled={anyPending && !isPending(`cancel-call:${active.id}`)}
-                          onPress={() =>
+                          onConfirm={() =>
                             void runAction(`cancel-call:${active.id}`, () =>
                               apiFetch(`/matches/${active.id}/court-call/cancel`, {
                                 method: "POST",
                               }),
                             )
                           }
-                        >
-                          Cancel Call
-                        </AppButton>
+                        />
                       </View>
                     </View>
                   ) : null}
@@ -241,6 +245,13 @@ export function RoomCourtsGrid({
                   <Text className="text-[10px] font-bold uppercase tracking-wider text-court-muted">
                     {active.matchType} 2V2
                   </Text>
+                  {isRanked && guests.length > 0 ? (
+                    <View className="self-start rounded-full border border-court-border bg-court-bg px-2 py-0.5">
+                      <Text className="text-[10px] font-semibold text-court-muted">
+                        Session & Club only · Unranked globally
+                      </Text>
+                    </View>
+                  ) : null}
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-xs font-semibold text-court-ink" numberOfLines={2}>
                       {teamLabel(active, 1)}

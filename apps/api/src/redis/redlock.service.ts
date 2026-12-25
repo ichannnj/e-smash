@@ -37,4 +37,9 @@ export class RedlockService {
     const res = await this.redis.getClient().eval(EXTEND_LOCK_LUA, 1, key, token, ttlMs);
     return Number(res) === 1;
   }
+
+  /** Force-deletes a lock key (used when match finalizes without a caller lock token). */
+  async forceRelease(key: string): Promise<void> {
+    await this.redis.getClient().del(key);
+  }
 }

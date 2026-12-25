@@ -1,30 +1,51 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 @Injectable()
-export class SupabaseAdminService {
+export class SupabaseAdminService implements OnModuleInit {
+  private readonly logger = new Logger(SupabaseAdminService.name);
   private readonly supabaseUrl?: string;
   private readonly serviceRoleKey?: string;
+  private readonly nodeEnv?: string;
 
   constructor(config: ConfigService) {
     this.supabaseUrl = config.get<string>("SUPABASE_URL")?.trim().replace(/\/+$/, "");
     this.serviceRoleKey = config.get<string>("SUPABASE_SERVICE_ROLE_KEY")?.trim() || undefined;
+    this.nodeEnv = config.get<string>("NODE_ENV");
   }
 
-  async deleteUser(supabaseAuthId: string): Promise<void> {
+  onModuleInit(): void {
+    if (
+      this.nodeEnv !== "development" &&
+      this.nodeEnv !== "test" &&
+      (!this.supabaseUrl || !this.serviceRoleKey)
+    ) {
+      this.logger.warn(
+        "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing; account deletion will return 503.",
+      );
+    }
+  }
+
+  assertConfigured(): void {
     if (!this.supabaseUrl || !this.serviceRoleKey) {
       throw new ServiceUnavailableException(
         "Supabase admin credentials are not configured for account deletion.",
       );
     }
+  }
+
+  async deleteUser(supabaseAuthId: string): Promise<void> {
+    this.assertConfigured();
+    const supabaseUrl = this.supabaseUrl!;
+    const serviceRoleKey = this.serviceRoleKey!;
 
     const response = await fetch(
-      `${this.supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(supabaseAuthId)}`,
+      `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(supabaseAuthId)}`,
       {
         method: "DELETE",
         headers: {
-          apikey: this.serviceRoleKey,
-          Authorization: `Bearer ${this.serviceRoleKey}`,
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
         },
       },
     );

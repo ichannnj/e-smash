@@ -1,7 +1,18 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { ParticipantRole } from "@prisma/client";
+import {
+  addCourtSchema,
+  addGuestSchema,
+  createRoomSchema,
+  delegateRoleSchema,
+  joinRoomSchema,
+  matchIdBodySchema,
+  updateRoomSchema,
+} from "@esmash/shared";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
+import { ZodValidationPipe } from "../common/zod-validation.pipe";
+import { RateLimit, RedisRateLimitGuard } from "../redis/rate-limit.guard";
 import {
   RoomsService,
   type AddCourtInput,
@@ -22,12 +33,20 @@ export class RoomsController {
   }
 
   @Post()
-  createRoom(@CurrentAuthUser() user: AuthUser, @Body() body: CreateRoomInput) {
+  createRoom(
+    @CurrentAuthUser() user: AuthUser,
+    @Body(new ZodValidationPipe(createRoomSchema)) body: CreateRoomInput,
+  ) {
     return this.roomsService.createRoom(user.supabaseAuthId, body);
   }
 
   @Post("join")
-  joinRoom(@CurrentAuthUser() user: AuthUser, @Body() body: JoinRoomInput) {
+  @UseGuards(RedisRateLimitGuard)
+  @RateLimit({ keyPrefix: "rooms:join", limit: 10, windowSeconds: 60 })
+  joinRoom(
+    @CurrentAuthUser() user: AuthUser,
+    @Body(new ZodValidationPipe(joinRoomSchema)) body: JoinRoomInput,
+  ) {
     return this.roomsService.joinRoom(user.supabaseAuthId, body);
   }
 
@@ -40,7 +59,7 @@ export class RoomsController {
   addCourt(
     @Param("id") roomId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: AddCourtInput,
+    @Body(new ZodValidationPipe(addCourtSchema, true)) body: AddCourtInput,
   ) {
     return this.roomsService.addCourt(roomId, user.supabaseAuthId, body);
   }
@@ -50,7 +69,7 @@ export class RoomsController {
     @Param("id") roomId: string,
     @Param("courtId") courtId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: { matchId: string },
+    @Body(new ZodValidationPipe(matchIdBodySchema)) body: { matchId: string },
   ) {
     return this.roomsService.callMatchToCourt(roomId, courtId, user.supabaseAuthId, body.matchId);
   }
@@ -60,7 +79,7 @@ export class RoomsController {
     @Param("id") roomId: string,
     @Param("courtId") courtId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: { matchId: string },
+    @Body(new ZodValidationPipe(matchIdBodySchema)) body: { matchId: string },
   ) {
     return this.roomsService.launchMatchOnCourt(roomId, courtId, user.supabaseAuthId, body.matchId);
   }
@@ -70,7 +89,7 @@ export class RoomsController {
     @Param("id") roomId: string,
     @Param("participantId") participantId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: { role: ParticipantRole },
+    @Body(new ZodValidationPipe(delegateRoleSchema)) body: { role: ParticipantRole },
   ) {
     return this.roomsService.delegateRole(roomId, user.supabaseAuthId, participantId, body.role);
   }
@@ -79,16 +98,34 @@ export class RoomsController {
   addGuest(
     @Param("id") roomId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: AddGuestInput,
+    @Body(new ZodValidationPipe(addGuestSchema)) body: AddGuestInput,
   ) {
     return this.roomsService.addGuest(roomId, user.supabaseAuthId, body);
+  }
+
+  @Get(":id/guests/:participantId/claim-code")
+  getGuestClaimCode(
+    @Param("id") roomId: string,
+    @Param("participantId") participantId: string,
+    @CurrentAuthUser() user: AuthUser,
+  ) {
+    return this.roomsService.getGuestClaimCode(roomId, participantId, user.supabaseAuthId);
+  }
+
+  @Post(":id/guests/:participantId/rotate-claim-code")
+  rotateGuestClaimCode(
+    @Param("id") roomId: string,
+    @Param("participantId") participantId: string,
+    @CurrentAuthUser() user: AuthUser,
+  ) {
+    return this.roomsService.rotateGuestClaimCode(roomId, participantId, user.supabaseAuthId);
   }
 
   @Patch(":id")
   updateRoom(
     @Param("id") roomId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: UpdateRoomInput,
+    @Body(new ZodValidationPipe(updateRoomSchema)) body: UpdateRoomInput,
   ) {
     return this.roomsService.updateRoom(roomId, user.supabaseAuthId, body);
   }

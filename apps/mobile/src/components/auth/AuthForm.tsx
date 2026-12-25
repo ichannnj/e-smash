@@ -1,11 +1,8 @@
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
 import { validatePassword } from "@esmash/shared";
 import {
   resendSignupConfirmation,
-  sendMagicLink,
-  signInWithGoogle,
   signInWithPassword,
   signUpWithPassword,
   verifyEmailOtp,
@@ -17,14 +14,13 @@ import { usePendingAction } from "../../lib/actionLock";
 import { useThemeColors } from "../../lib/theme";
 
 export function AuthForm() {
-  const router = useRouter();
   const colors = useThemeColors();
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState("");
-  const [awaitingOtp, setAwaitingOtp] = useState<"signup" | "email" | null>(null);
+  const [awaitingOtp, setAwaitingOtp] = useState<"signup" | null>(null);
   const { isPending, pending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -86,24 +82,6 @@ export function AuthForm() {
     });
   };
 
-  const handleSendMagicLink = async () => {
-    resetFeedback();
-    if (!email.trim()) {
-      setError("Enter your email address.");
-      return;
-    }
-    await run("magic", async () => {
-      try {
-        await sendMagicLink(email);
-        setAwaitingOtp("email");
-        setInfo("We sent a magic link and 6-digit code to your email.");
-      } catch (err) {
-        const mapped = mapSupabaseAuthError(err);
-        setError(mapped.message);
-      }
-    });
-  };
-
   const handleVerifyOtp = async () => {
     if (!awaitingOtp) return;
     resetFeedback();
@@ -133,45 +111,22 @@ export function AuthForm() {
     });
   };
 
-  const handleGoogleSignIn = async () => {
-    resetFeedback();
-    await run("google", async () => {
-      try {
-        await signInWithGoogle();
-      } catch (err) {
-        setError(mapSupabaseAuthError(err).message);
-      }
-    });
-  };
-
-  const primaryKey = awaitingOtp
-    ? "verify"
-    : mode === "signin"
-      ? "signin"
-      : mode === "signup"
-        ? "signup"
-        : "magic";
+  const primaryKey = awaitingOtp ? "verify" : mode;
   const primaryLabel = awaitingOtp
     ? "Verify code"
     : mode === "signin"
       ? "Sign in"
-      : mode === "signup"
-        ? "Create account"
-        : "Send magic link";
+      : "Create account";
   const primaryLoadingText = awaitingOtp
     ? "Verifying..."
     : mode === "signin"
       ? "Signing in..."
-      : mode === "signup"
-        ? "Creating..."
-        : "Sending...";
+      : "Creating...";
   const handlePrimary = awaitingOtp
     ? handleVerifyOtp
     : mode === "signin"
       ? handlePasswordSignIn
-      : mode === "signup"
-        ? handlePasswordSignUp
-        : handleSendMagicLink;
+      : handlePasswordSignUp;
 
   return (
     <View className="rounded-3xl border border-court-border bg-court-surface p-6">
@@ -197,7 +152,7 @@ export function AuthForm() {
       />
 
       {/* Password Input (Sign in & Create account) */}
-      {mode !== "magic" && !awaitingOtp && (
+      {!awaitingOtp && (
         <>
           <View className="mb-1.5 flex-row items-center justify-between">
             <Text className="text-xs font-semibold uppercase tracking-wider text-court-muted">
@@ -225,20 +180,8 @@ export function AuthForm() {
             textContentType={mode === "signup" ? "newPassword" : "password"}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             importantForAutofill="yes"
-            className="mb-2 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
+            className="mb-4 rounded-xl border border-court-border bg-court-surface px-4 py-3 text-sm text-court-ink"
           />
-          {mode === "signin" && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Forgot password?"
-              onPress={() => router.push("/(auth)/forgot-password" as never)}
-              className="mb-4 min-h-[44px] min-w-[44px] items-end justify-center px-1 active:opacity-70"
-            >
-              <Text className="text-xs font-medium text-court-muted underline">
-                Forgot password?
-              </Text>
-            </Pressable>
-          )}
         </>
       )}
 
@@ -329,23 +272,6 @@ export function AuthForm() {
           {primaryLabel}
         </AppButton>
       )}
-
-      {/* Divider + Google OAuth */}
-      <View className="my-5 flex-row items-center gap-3">
-        <View className="h-px flex-1 bg-court-border" />
-        <Text className="text-xs text-court-subtle">or</Text>
-        <View className="h-px flex-1 bg-court-border" />
-      </View>
-
-      <AppButton
-        variant="secondary"
-        loading={isPending("google")}
-        loadingText="Connecting..."
-        disabled={anyPending && !isPending("google")}
-        onPress={() => void handleGoogleSignIn()}
-      >
-        Continue with Google
-      </AppButton>
     </View>
   );
 }

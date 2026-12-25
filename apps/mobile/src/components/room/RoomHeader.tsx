@@ -1,12 +1,25 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Check, ChevronLeft, Copy, Plus, Settings } from "lucide-react-native";
+import {
+  Check,
+  ChevronLeft,
+  Copy,
+  MoreHorizontal,
+  Plus,
+  QrCode,
+  Repeat,
+  Settings,
+} from "lucide-react-native";
 import type { ParticipantRole, RoomParticipantView, RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../lib/api";
 import { copyToClipboard } from "../../lib/clipboard";
+import { getRoomJoinUrl } from "../../lib/env";
 import { hapticSuccess } from "../../lib/haptics";
 import { useThemeColors } from "../../lib/theme";
-import { AppButton, appButtonTextClass } from "../ui/AppButton";
+import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
+import { InviteQrModal } from "../ui/InviteQrModal";
+import { OriginAwareMenu } from "../ui/OriginAwareMenu";
 import type { RoomConnectionStatus } from "../../stores/roomStore";
 
 interface RoomHeaderProps {
@@ -50,6 +63,7 @@ export function RoomHeader({
 }: RoomHeaderProps) {
   const colors = useThemeColors();
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied" | "failed">("idle");
+  const [qrOpen, setQrOpen] = useState(false);
   const code = snapshot?.code ?? "---";
   const isLive = connectionStatus === "connected";
 
@@ -156,110 +170,128 @@ export function RoomHeader({
         </Text>
 
         <View className="flex-row flex-wrap items-center justify-between gap-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={code === "---" ? "Copy room code" : `Copy room code ${code}`}
-            accessibilityHint="Copies the room join code to your clipboard"
-            disabled={!snapshot?.code}
-            onPress={() => void handleCopy()}
-            className="min-h-[44px] min-w-[44px] flex-row items-center gap-2 rounded-xl border border-court-border bg-court-surface-info px-3 py-1.5 active:bg-court-surface-pressed"
-          >
-            <Text className="text-xs font-bold tracking-widest text-court-info">{code}</Text>
-            {copyFeedback === "copied" ? (
-              <Check size={14} color={colors.primary} />
-            ) : (
-              <Copy size={14} color={colors.info} />
-            )}
-            {copyFeedback === "copied" ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                className="text-[10px] font-bold uppercase text-court-primary"
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={code === "---" ? "Copy room code" : `Copy room code ${code}`}
+              accessibilityHint="Copies the room join code to your clipboard"
+              disabled={!snapshot?.code}
+              onPress={() => void handleCopy()}
+              className="min-h-[44px] min-w-[44px] flex-row items-center gap-2 rounded-xl border border-court-border bg-court-surface-info px-3 py-1.5 active:bg-court-surface-pressed"
+            >
+              <Text className="text-xs font-bold tracking-widest text-court-info">{code}</Text>
+              {copyFeedback === "copied" ? (
+                <Check size={14} color={colors.primary} />
+              ) : (
+                <Copy size={14} color={colors.info} />
+              )}
+              {copyFeedback === "copied" ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="text-[10px] font-bold uppercase text-court-primary"
+                >
+                  Copied
+                </Text>
+              ) : copyFeedback === "failed" ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="text-[10px] font-bold uppercase text-court-danger"
+                >
+                  Copy failed
+                </Text>
+              ) : null}
+            </Pressable>
+            {snapshot?.code ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Show room QR code"
+                accessibilityHint="Opens a scannable QR code to join this room"
+                onPress={() => setQrOpen(true)}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-surface active:bg-court-surface-pressed"
               >
-                Copied
-              </Text>
-            ) : copyFeedback === "failed" ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                className="text-[10px] font-bold uppercase text-court-danger"
-              >
-                Copy failed
-              </Text>
+                <QrCode size={18} color={colors.ink} />
+              </Pressable>
             ) : null}
-          </Pressable>
+          </View>
 
           {isQm ? (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <AppButton
-                size="sm"
-                variant="secondary"
-                disabled={anyPending}
-                onPress={onOpenSettings}
-              >
-                <View className="flex-row items-center gap-1">
-                  <Settings size={13} color={colors.muted} />
-                  <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
-                    Settings
-                  </Text>
-                </View>
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="secondary"
-                loading={isPending("toggle-type")}
-                loadingText="Updating..."
-                disabled={anyPending && !isPending("toggle-type")}
-                onPress={() =>
-                  void runAction("toggle-type", () =>
-                    apiFetch(`/rooms/${roomId}`, {
-                      method: "PATCH",
-                      body: JSON.stringify({
-                        preferredType:
-                          snapshot?.preferredType === "DOUBLES" ? "SINGLES" : "DOUBLES",
+            <OriginAwareMenu
+              triggerLabel="QM Actions"
+              triggerAccessibilityLabel="Open Queue Master actions"
+              triggerIcon={<MoreHorizontal size={16} color={colors.ink} />}
+              disabled={anyPending}
+              items={[
+                {
+                  id: "settings",
+                  label: "Room Settings",
+                  icon: <Settings size={15} color={colors.muted} />,
+                  disabled: anyPending,
+                  onPress: onOpenSettings,
+                },
+                {
+                  id: "toggle-type",
+                  label:
+                    snapshot?.preferredType === "DOUBLES"
+                      ? "Switch to 1v1 Singles"
+                      : "Switch to 2v2 Doubles",
+                  icon: <Repeat size={15} color={colors.muted} />,
+                  disabled: anyPending && !isPending("toggle-type"),
+                  onPress: () =>
+                    void runAction("toggle-type", () =>
+                      apiFetch(`/rooms/${roomId}`, {
+                        method: "PATCH",
+                        body: JSON.stringify({
+                          preferredType:
+                            snapshot?.preferredType === "DOUBLES" ? "SINGLES" : "DOUBLES",
+                        }),
                       }),
-                    }),
-                  )
-                }
-              >
-                {snapshot?.preferredType === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="secondary"
-                loading={isPending("add-court")}
-                loadingText="Adding..."
-                disabled={anyPending && !isPending("add-court")}
-                onPress={() =>
-                  void runAction("add-court", () =>
-                    apiFetch(`/rooms/${roomId}/courts`, {
-                      method: "POST",
-                      body: JSON.stringify({}),
-                    }),
-                  )
-                }
-              >
-                <View className="flex-row items-center gap-1">
-                  <Plus size={13} color={colors.ink} />
-                  <Text className={`text-xs font-bold ${appButtonTextClass.secondary}`}>
-                    Add Court
-                  </Text>
-                </View>
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="destructive"
-                loading={isPending("end")}
-                loadingText="Ending..."
-                disabled={anyPending && !isPending("end")}
-                onPress={() =>
-                  void runAction("end", () => apiFetch(`/rooms/${roomId}/end`, { method: "POST" }))
-                }
-              >
-                End
-              </AppButton>
-            </View>
+                    ),
+                },
+                {
+                  id: "add-court",
+                  label: isPending("add-court") ? "Adding Court..." : "Add Court",
+                  icon: <Plus size={15} color={colors.ink} />,
+                  disabled: anyPending && !isPending("add-court"),
+                  onPress: () =>
+                    void runAction("add-court", () =>
+                      apiFetch(`/rooms/${roomId}/courts`, {
+                        method: "POST",
+                        body: JSON.stringify({}),
+                      }),
+                    ),
+                },
+              ]}
+              footer={
+                <HoldToConfirmButton
+                  size="sm"
+                  variant="destructive"
+                  label="Hold to End Room"
+                  holdLabel="Ending..."
+                  loading={isPending("end")}
+                  loadingText="Ending..."
+                  disabled={anyPending && !isPending("end")}
+                  onConfirm={() =>
+                    void runAction("end", () =>
+                      apiFetch(`/rooms/${roomId}/end`, { method: "POST" }),
+                    )
+                  }
+                />
+              }
+            />
           ) : null}
         </View>
       </View>
+
+      {snapshot?.code ? (
+        <InviteQrModal
+          visible={qrOpen}
+          onClose={() => setQrOpen(false)}
+          title="Room QR Code"
+          subtitle={snapshot.name}
+          code={snapshot.code}
+          url={getRoomJoinUrl(snapshot.code)}
+        />
+      ) : null}
     </View>
   );
 }

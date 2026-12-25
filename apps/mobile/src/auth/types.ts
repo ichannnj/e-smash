@@ -4,6 +4,7 @@ export type AuthStatus =
   "initializing" | "signedOut" | "resolving" | "ready" | "needsOnboarding" | "unavailable";
 
 export interface AuthIdentity {
+  id?: string;
   email?: string;
   displayName?: string;
   avatarUrl?: string;
