@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { AppButton } from "./ui/AppButton";
+import { BottomSheetModal } from "./ui/BottomSheetModal";
 
 interface RoomSettingsModalProps {
   visible: boolean;
@@ -53,137 +54,120 @@ export function RoomSettingsModal({
   }, [room, visible]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/80 md:justify-center md:px-4">
-        <View className="mx-auto w-full max-w-md gap-4 rounded-t-3xl border-t border-[#1E293B] bg-[#0F1623] px-5 pb-7 pt-4 md:rounded-3xl md:border md:p-6">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-extrabold text-white">Room & Match Settings</Text>
-            <AppButton size="sm" variant="ghost" onPress={onClose}>
-              Close
-            </AppButton>
-          </View>
+    <BottomSheetModal visible={visible} onClose={onClose} title="Room & Match Settings">
+      <View className="gap-1.5">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          Room Name
+        </Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Room name"
+          placeholderTextColor="#475569"
+          className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
+        />
+      </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Room Name
-            </Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Room name"
-              placeholderTextColor="#475569"
-              className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
-            />
-          </View>
+      <View className="gap-1.5">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          Venue (Optional)
+        </Text>
+        <TextInput
+          value={venueName}
+          onChangeText={setVenueName}
+          placeholder="Court / Club name"
+          placeholderTextColor="#475569"
+          className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
+        />
+      </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Venue (Optional)
-            </Text>
-            <TextInput
-              value={venueName}
-              onChangeText={setVenueName}
-              placeholder="Court / Club name"
-              placeholderTextColor="#475569"
-              className="rounded-xl border border-[#1E293B] bg-[#080C16] px-3.5 py-2.5 text-sm text-white"
-            />
-          </View>
-
-          <View className="gap-1.5">
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Next Match Mode
-            </Text>
-            <View className="flex-row gap-2">
-              {(["DOUBLES", "SINGLES"] as const).map((mode) => {
-                const active = preferredType === mode;
-                return (
-                  <Pressable
-                    key={mode}
-                    onPress={() => setPreferredType(mode)}
-                    className={`flex-1 items-center rounded-xl border py-2.5 ${
-                      active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        active ? "text-[#10B981]" : "text-[#94A3B8]"
-                      }`}
-                    >
-                      {mode === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View className="gap-1.5">
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Scoring & Sets
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {FORMAT_OPTIONS.map((opt) => {
-                const active = defaultFormat === opt.value;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    onPress={() => setDefaultFormat(opt.value)}
-                    className={`rounded-xl border px-3 py-2 ${
-                      active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        active ? "text-[#10B981]" : "text-[#94A3B8]"
-                      }`}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View className="flex-row gap-2">
-            {(["PUBLIC", "PRIVATE"] as const).map((vis) => {
-              const active = visibility === vis;
-              return (
-                <Pressable
-                  key={vis}
-                  onPress={() => setVisibility(vis)}
-                  className={`flex-1 items-center rounded-xl border py-2.5 ${
-                    active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
-                  }`}
+      <View className="gap-1.5">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          Next Match Mode
+        </Text>
+        <View className="flex-row gap-2">
+          {(["DOUBLES", "SINGLES"] as const).map((mode) => {
+            const active = preferredType === mode;
+            return (
+              <Pressable
+                key={mode}
+                onPress={() => setPreferredType(mode)}
+                className={`flex-1 items-center rounded-xl border py-2.5 ${
+                  active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}
                 >
-                  <Text
-                    className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}
-                  >
-                    {vis}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <AppButton
-            disabled={!name.trim()}
-            loading={busy}
-            loadingText="Saving..."
-            onPress={() =>
-              onSave({
-                name: name.trim(),
-                venueName: venueName.trim() || null,
-                preferredType,
-                defaultFormat,
-                visibility,
-              })
-            }
-          >
-            Save Settings
-          </AppButton>
+                  {mode === "DOUBLES" ? "2v2 Doubles" : "1v1 Singles"}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
-    </Modal>
+
+      <View className="gap-1.5">
+        <Text className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          Scoring & Sets
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          {FORMAT_OPTIONS.map((opt) => {
+            const active = defaultFormat === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                onPress={() => setDefaultFormat(opt.value)}
+                className={`rounded-xl border px-3 py-2 ${
+                  active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View className="flex-row gap-2">
+        {(["PUBLIC", "PRIVATE"] as const).map((vis) => {
+          const active = visibility === vis;
+          return (
+            <Pressable
+              key={vis}
+              onPress={() => setVisibility(vis)}
+              className={`flex-1 items-center rounded-xl border py-2.5 ${
+                active ? "border-[#10B981] bg-[#0C261D]" : "border-[#1E293B] bg-[#080C16]"
+              }`}
+            >
+              <Text className={`text-xs font-bold ${active ? "text-[#10B981]" : "text-[#94A3B8]"}`}>
+                {vis}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <AppButton
+        disabled={!name.trim()}
+        loading={busy}
+        loadingText="Saving..."
+        onPress={() =>
+          onSave({
+            name: name.trim(),
+            venueName: venueName.trim() || null,
+            preferredType,
+            defaultFormat,
+            visibility,
+          })
+        }
+      >
+        Save Settings
+      </AppButton>
+    </BottomSheetModal>
   );
 }

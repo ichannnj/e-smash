@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { requestPasswordReset, verifyRecoveryOtp } from "../../src/auth/session";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
@@ -57,84 +57,89 @@ export default function ForgotPasswordScreen() {
   const primaryKey = step === "request" ? "request" : "verify";
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 bg-[#080C16]"
-      contentContainerClassName="flex-grow justify-center px-5 py-8"
-      keyboardShouldPersistTaps="handled"
     >
-      <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
-        <Text className="text-2xl font-bold text-white">Reset Password</Text>
-        <Text className="mt-1 text-xs text-slate-400">
-          Enter your email to receive a 6-digit recovery code or reset link.
-        </Text>
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="flex-grow justify-center px-5 py-8"
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-[#0F172A] p-6">
+          <Text className="text-2xl font-bold text-white">Reset Password</Text>
+          <Text className="mt-1 text-xs text-slate-400">
+            Enter your email to receive a 6-digit recovery code or reset link.
+          </Text>
 
-        <Text className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Email
-        </Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          placeholderTextColor="#64748B"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          textContentType="emailAddress"
-          autoComplete="email"
-          className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
-        />
+          <Text className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Email
+          </Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            placeholderTextColor="#64748B"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="emailAddress"
+            autoComplete="email"
+            className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white"
+          />
 
-        {step === "verify" ? (
-          <>
-            <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              6-digit recovery code
-            </Text>
-            <TextInput
-              value={otp}
-              onChangeText={setOtp}
-              placeholder="123456"
-              placeholderTextColor="#64748B"
-              keyboardType="number-pad"
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              maxLength={6}
-              className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-center text-base tracking-widest text-white"
-            />
-          </>
-        ) : null}
+          {step === "verify" ? (
+            <>
+              <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                6-digit recovery code
+              </Text>
+              <TextInput
+                value={otp}
+                onChangeText={setOtp}
+                placeholder="123456"
+                placeholderTextColor="#64748B"
+                keyboardType="number-pad"
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                maxLength={6}
+                className="mb-4 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-center text-base tracking-widest text-white"
+              />
+            </>
+          ) : null}
 
-        {error ? (
-          <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-            <Text className="text-xs text-rose-300">{error}</Text>
-          </View>
-        ) : null}
+          {error ? (
+            <View className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+              <Text className="text-xs text-rose-300">{error}</Text>
+            </View>
+          ) : null}
 
-        {info ? (
-          <View className="mb-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-            <Text className="text-xs text-emerald-300">{info}</Text>
-          </View>
-        ) : null}
+          {info ? (
+            <View className="mb-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+              <Text className="text-xs text-emerald-300">{info}</Text>
+            </View>
+          ) : null}
 
-        <AppButton
-          loading={isPending(primaryKey)}
-          loadingText={step === "request" ? "Sending..." : "Verifying..."}
-          disabled={anyPending && !isPending(primaryKey)}
-          onPress={() => void (step === "request" ? handleRequest() : handleVerifyOtp())}
-        >
-          {step === "request" ? "Send reset code" : "Verify code"}
-        </AppButton>
+          <AppButton
+            loading={isPending(primaryKey)}
+            loadingText={step === "request" ? "Sending..." : "Verifying..."}
+            disabled={anyPending && !isPending(primaryKey)}
+            onPress={() => void (step === "request" ? handleRequest() : handleVerifyOtp())}
+          >
+            {step === "request" ? "Send reset code" : "Verify code"}
+          </AppButton>
 
-        <AppButton
-          className="mt-4"
-          variant="ghost"
-          disabled={anyPending}
-          onPress={() => router.back()}
-        >
-          Back to Sign in
-        </AppButton>
-      </View>
-    </ScrollView>
+          <AppButton
+            className="mt-4"
+            variant="ghost"
+            disabled={anyPending}
+            onPress={() => router.back()}
+          >
+            Back to Sign in
+          </AppButton>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

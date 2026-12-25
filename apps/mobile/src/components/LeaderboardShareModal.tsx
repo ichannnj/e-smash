@@ -1,5 +1,8 @@
-import { Image, Modal, Platform, Share, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Image, Platform, Share, Text, View } from "react-native";
 import { AppButton } from "./ui/AppButton";
+import { BottomSheetModal } from "./ui/BottomSheetModal";
+import { Skeleton } from "./ui/Skeleton";
 import { usePendingAction } from "../lib/actionLock";
 
 interface LeaderboardShareModalProps {
@@ -24,7 +27,12 @@ export function LeaderboardShareModal({
   subtitle,
 }: LeaderboardShareModalProps) {
   const { isPending, run } = usePendingAction();
+  const [qrStatus, setQrStatus] = useState<"loading" | "loaded" | "error">("loading");
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(WEBSITE_URL)}`;
+
+  useEffect(() => {
+    if (visible) setQrStatus("loading");
+  }, [visible, qrUrl]);
 
   const handleDownloadOrShare = async () => {
     const doc = (
@@ -100,54 +108,77 @@ export function LeaderboardShareModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 items-center justify-center bg-black/80 px-4">
-        <View className="w-full max-w-sm gap-4 rounded-3xl border border-[#10B981] bg-[#0F1623] p-6">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
-              ESmash Ranking
-            </Text>
-            <AppButton size="sm" variant="ghost" onPress={onClose}>
-              Close
-            </AppButton>
+    <BottomSheetModal
+      visible={visible}
+      onClose={onClose}
+      eyebrow="ESmash Ranking"
+      closeLabel="Close ranking share"
+    >
+      <Text className="text-xs text-[#94A3B8]">{title}</Text>
+
+      <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-[#1E293B] bg-[#080C16] p-4">
+        <View className="flex-1 gap-1">
+          <Text className="text-2xl font-black text-white">{rank ? `#${rank}` : "Unranked"}</Text>
+          <Text className="text-base font-bold text-white" numberOfLines={1}>
+            {playerName}
+          </Text>
+          <Text className="text-sm font-bold text-[#10B981]">{rating} ELO</Text>
+          <Text className="text-xs text-[#94A3B8]">{subtitle}</Text>
+        </View>
+        <View className="items-center gap-1 rounded-xl bg-white p-2">
+          <View className="h-[88px] w-[88px] overflow-hidden rounded-lg bg-[#F8FAFC]">
+            {qrStatus === "error" ? (
+              <View
+                accessibilityLabel="QR code unavailable"
+                className="h-full w-full items-center justify-center border border-dashed border-slate-300 px-1"
+              >
+                <Text className="text-center text-[10px] font-bold leading-3 text-[#0F1623]">
+                  QR unavailable
+                </Text>
+                <Text className="mt-1 text-center text-[8px] leading-3 text-[#64748B]">
+                  esmash.app
+                </Text>
+              </View>
+            ) : (
+              <>
+                <Image
+                  source={{ uri: qrUrl }}
+                  onLoad={() => setQrStatus("loaded")}
+                  onError={() => setQrStatus("error")}
+                  accessibilityLabel="ESmash QR code"
+                  style={{
+                    width: 88,
+                    height: 88,
+                    opacity: qrStatus === "loading" ? 0 : 1,
+                  }}
+                />
+                {qrStatus === "loading" ? (
+                  <View className="absolute inset-0 items-center justify-center">
+                    <Skeleton className="h-[72px] w-[72px]" />
+                  </View>
+                ) : null}
+              </>
+            )}
           </View>
-
-          <Text className="text-xs text-[#94A3B8]">{title}</Text>
-
-          <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-[#1E293B] bg-[#080C16] p-4">
-            <View className="flex-1 gap-1">
-              <Text className="text-2xl font-black text-white">
-                {rank ? `#${rank}` : "Unranked"}
-              </Text>
-              <Text className="text-base font-bold text-white" numberOfLines={1}>
-                {playerName}
-              </Text>
-              <Text className="text-sm font-bold text-[#10B981]">{rating} ELO</Text>
-              <Text className="text-xs text-[#94A3B8]">{subtitle}</Text>
-            </View>
-            <View className="items-center gap-1 rounded-xl bg-white p-2">
-              <Image source={{ uri: qrUrl }} style={{ width: 88, height: 88 }} />
-              <Text className="text-[9px] font-bold text-[#0F172A]">esmash.app</Text>
-            </View>
-          </View>
-
-          <AppButton
-            loading={isPending("share")}
-            loadingText={Platform.OS === "web" ? "Preparing..." : "Sharing..."}
-            onPress={() =>
-              void run("share", async () => {
-                try {
-                  await handleDownloadOrShare();
-                } catch {
-                  // Native share sheet can be dismissed or unavailable.
-                }
-              })
-            }
-          >
-            {Platform.OS === "web" ? "Download Shareable Image" : "Share Ranking"}
-          </AppButton>
+          <Text className="text-[9px] font-bold text-[#0F172A]">esmash.app</Text>
         </View>
       </View>
-    </Modal>
+
+      <AppButton
+        loading={isPending("share")}
+        loadingText={Platform.OS === "web" ? "Preparing..." : "Sharing..."}
+        onPress={() =>
+          void run("share", async () => {
+            try {
+              await handleDownloadOrShare();
+            } catch {
+              // Native share sheet can be dismissed or unavailable.
+            }
+          })
+        }
+      >
+        {Platform.OS === "web" ? "Download Shareable Image" : "Share Ranking"}
+      </AppButton>
+    </BottomSheetModal>
   );
 }

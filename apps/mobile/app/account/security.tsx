@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { validatePassword } from "@esmash/shared";
@@ -13,6 +21,8 @@ import {
   updateUserPassword,
 } from "../../src/auth/session";
 import { AuthGate } from "../../src/components/AuthGate";
+import { DangerZoneSection } from "../../src/components/account/DangerZoneSection";
+import { LinkedIdentitiesSection } from "../../src/components/account/LinkedIdentitiesSection";
 import { mapSupabaseAuthError } from "../../src/components/auth/authError";
 import { AppButton } from "../../src/components/ui/AppButton";
 import { apiFetch } from "../../src/lib/api";
@@ -179,177 +189,147 @@ function SecurityContent() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-950" contentContainerClassName="px-4 py-6">
-      <View className="mx-auto w-full max-w-md gap-5">
-        <Text className="text-2xl font-bold text-slate-50">Account & Security</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      className="flex-1 bg-slate-950"
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-4 py-6"
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="mx-auto w-full max-w-md gap-5">
+          <Text className="text-2xl font-bold text-slate-50">Account & Security</Text>
 
-        {error ? (
-          <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
-            <Text className="text-xs text-rose-300">{error}</Text>
-          </View>
-        ) : null}
+          {error ? (
+            <View className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3">
+              <Text className="text-xs text-rose-300">{error}</Text>
+            </View>
+          ) : null}
 
-        {info ? (
-          <View className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-            <Text className="text-xs text-emerald-300">{info}</Text>
-          </View>
-        ) : null}
+          {info ? (
+            <View className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+              <Text className="text-xs text-emerald-300">{info}</Text>
+            </View>
+          ) : null}
 
-        {/* Password */}
-        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-base font-bold text-slate-100">Change / Set Password</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowPassword((v) => !v)}
-              className="min-h-[44px] justify-center px-1 active:opacity-70"
-            >
-              <Text className="text-xs font-medium text-emerald-400">
-                {showPassword ? "Hide" : "Show"}
-              </Text>
-            </Pressable>
-          </View>
-          <TextInput
-            value={newPassword}
-            onChangeText={setNewPassword}
-            placeholder="New password (min 12 chars)"
-            placeholderTextColor="#64748B"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="newPassword"
-            autoComplete="new-password"
-            className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
-          />
-          {needsNonce ? (
+          {/* Password */}
+          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-base font-bold text-slate-100">Change / Set Password</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowPassword((v) => !v)}
+                className="min-h-[44px] justify-center px-1 active:opacity-70"
+              >
+                <Text className="text-xs font-medium text-emerald-400">
+                  {showPassword ? "Hide" : "Show"}
+                </Text>
+              </Pressable>
+            </View>
             <TextInput
-              value={nonce}
-              onChangeText={setNonce}
-              placeholder="6-digit verification code"
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="New password (min 12 chars)"
               placeholderTextColor="#64748B"
-              keyboardType="number-pad"
-              maxLength={6}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="newPassword"
+              autoComplete="new-password"
               className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
             />
-          ) : null}
-          <AppButton
-            loading={isPending("password")}
-            loadingText="Updating..."
-            disabled={anyPending && !isPending("password")}
-            onPress={() => void handleUpdatePassword()}
-          >
-            Update Password
-          </AppButton>
-        </View>
-
-        {/* Email */}
-        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-          <Text className="text-base font-bold text-slate-100">Change Email</Text>
-          <Text className="text-xs text-slate-400">
-            Requires confirming links sent to both your current and new email addresses.
-          </Text>
-          <TextInput
-            value={newEmail}
-            onChangeText={setNewEmail}
-            placeholder="new@example.com"
-            placeholderTextColor="#64748B"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
-          />
-          <AppButton
-            variant="secondary"
-            loading={isPending("email")}
-            loadingText="Sending..."
-            disabled={anyPending && !isPending("email")}
-            onPress={() => void handleUpdateEmail()}
-          >
-            Send Email Change
-          </AppButton>
-        </View>
-
-        {/* Linked Providers */}
-        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-          <Text className="text-base font-bold text-slate-100">Linked Sign-In Methods</Text>
-          {identities.map((id) => (
-            <View
-              key={id.id}
-              className="flex-row items-center justify-between rounded-xl bg-slate-950 px-3 py-2.5"
+            {needsNonce ? (
+              <TextInput
+                value={nonce}
+                onChangeText={setNonce}
+                placeholder="6-digit verification code"
+                placeholderTextColor="#64748B"
+                keyboardType="number-pad"
+                maxLength={6}
+                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+              />
+            ) : null}
+            <AppButton
+              loading={isPending("password")}
+              loadingText="Updating..."
+              disabled={anyPending && !isPending("password")}
+              onPress={() => void handleUpdatePassword()}
             >
-              <Text className="text-sm font-medium capitalize text-slate-200">{id.provider}</Text>
-              <AppButton
-                size="sm"
-                variant="destructive"
-                loading={isPending(`unlink:${id.id}`)}
-                loadingText="Unlinking..."
-                disabled={anyPending && !isPending(`unlink:${id.id}`)}
-                onPress={() => void handleUnlink(id)}
-              >
-                Unlink
-              </AppButton>
-            </View>
-          ))}
-          <AppButton
-            variant="secondary"
-            loading={isPending("link-google")}
-            loadingText="Linking..."
-            disabled={anyPending && !isPending("link-google")}
-            onPress={() => void handleLinkGoogle()}
-          >
-            Link Google Account
-          </AppButton>
-        </View>
+              Update Password
+            </AppButton>
+          </View>
 
-        {/* Sessions */}
-        <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
-          <Text className="text-base font-bold text-slate-100">Sessions</Text>
-          <AppButton
-            variant="secondary"
-            loading={isPending("signout-others")}
-            loadingText="Signing out..."
-            disabled={anyPending && !isPending("signout-others")}
-            onPress={() => void handleSignOutScope("others")}
-          >
-            Sign out other devices
-          </AppButton>
-          <AppButton
-            variant="destructive"
-            loading={isPending("signout-global")}
-            loadingText="Signing out..."
-            disabled={anyPending && !isPending("signout-global")}
-            onPress={() => void handleSignOutScope("global")}
-          >
-            Sign out everywhere
-          </AppButton>
-        </View>
+          {/* Email */}
+          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
+            <Text className="text-base font-bold text-slate-100">Change Email</Text>
+            <Text className="text-xs text-slate-400">
+              Requires confirming links sent to both your current and new email addresses.
+            </Text>
+            <TextInput
+              value={newEmail}
+              onChangeText={setNewEmail}
+              placeholder="new@example.com"
+              placeholderTextColor="#64748B"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white"
+            />
+            <AppButton
+              variant="secondary"
+              loading={isPending("email")}
+              loadingText="Sending..."
+              disabled={anyPending && !isPending("email")}
+              onPress={() => void handleUpdateEmail()}
+            >
+              Send Email Change
+            </AppButton>
+          </View>
 
-        {/* Danger Zone */}
-        <View className="rounded-2xl border border-rose-500/40 bg-rose-950/20 p-5 gap-3">
-          <Text className="text-base font-bold text-rose-300">Danger Zone</Text>
-          <Text className="text-xs text-slate-400">
-            Permanently delete your account. Type DELETE below to confirm.
-          </Text>
-          <TextInput
-            value={deleteConfirm}
-            onChangeText={setDeleteConfirm}
-            placeholder="Type DELETE"
-            placeholderTextColor="#64748B"
-            autoCapitalize="characters"
-            className="rounded-xl border border-rose-500/40 bg-slate-950 px-4 py-3 text-sm text-white"
+          {/* Linked Providers */}
+          <LinkedIdentitiesSection
+            identities={identities}
+            anyPending={anyPending}
+            isPending={isPending}
+            onLinkGoogle={() => void handleLinkGoogle()}
+            onUnlink={(identity) => void handleUnlink(identity)}
           />
-          <AppButton
-            variant="destructive"
+
+          {/* Sessions */}
+          <View className="rounded-2xl border border-slate-800 bg-slate-900 p-5 gap-3">
+            <Text className="text-base font-bold text-slate-100">Sessions</Text>
+            <AppButton
+              variant="secondary"
+              loading={isPending("signout-others")}
+              loadingText="Signing out..."
+              disabled={anyPending && !isPending("signout-others")}
+              onPress={() => void handleSignOutScope("others")}
+            >
+              Sign out other devices
+            </AppButton>
+            <AppButton
+              variant="destructive"
+              loading={isPending("signout-global")}
+              loadingText="Signing out..."
+              disabled={anyPending && !isPending("signout-global")}
+              onPress={() => void handleSignOutScope("global")}
+            >
+              Sign out everywhere
+            </AppButton>
+          </View>
+
+          {/* Danger Zone */}
+          <DangerZoneSection
+            deleteConfirm={deleteConfirm}
+            onChangeDeleteConfirm={setDeleteConfirm}
             loading={isPending("delete")}
-            loadingText="Deleting..."
             disabled={anyPending && !isPending("delete")}
-            onPress={() => void handleDeleteAccount()}
-          >
-            Delete Account
-          </AppButton>
+            onDelete={() => void handleDeleteAccount()}
+          />
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
