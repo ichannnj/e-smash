@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
+import { CourtCallQueue } from "./court-call.queue";
+import { CourtCallService } from "./court-call.service";
 import { RoomCourtService } from "./room-court.service";
 import { RoomGuestsService } from "./room-guests.service";
 import { RoomMembershipService } from "./room-membership.service";
@@ -12,6 +14,8 @@ import { RoomsService } from "./rooms.service";
   controllers: [RoomsController],
   providers: [
     RoomsService,
+    CourtCallQueue,
+    CourtCallService,
     RoomCourtService,
     RoomMembershipService,
     RoomGuestsService,

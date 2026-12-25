@@ -17,6 +17,7 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "./rooms.gateway";
+import { CourtCallService } from "./court-call.service";
 import { RoomCourtService, type AddCourtInput } from "./room-court.service";
 import { RoomGuestsService, type AddGuestInput } from "./room-guests.service";
 import { RoomMembershipService, type JoinRoomInput } from "./room-membership.service";
@@ -35,6 +36,7 @@ export interface CreateRoomInput {
   defaultFormat?: MatchFormat;
   preferredType?: MatchType;
   allowMixedModes?: boolean;
+  requireCourtCheckIn?: boolean;
   clubId?: string;
 }
 
@@ -45,6 +47,7 @@ export interface UpdateRoomInput {
   defaultFormat?: MatchFormat;
   preferredType?: MatchType;
   allowMixedModes?: boolean;
+  requireCourtCheckIn?: boolean;
 }
 
 @Injectable()
@@ -59,6 +62,7 @@ export class RoomsService {
     @Optional() courtService?: RoomCourtService,
     @Optional() membershipService?: RoomMembershipService,
     @Optional() guestsService?: RoomGuestsService,
+    @Optional() private readonly courtCallService?: CourtCallService,
   ) {
     this.courtService = courtService ?? new RoomCourtService(prisma, gateway);
     this.membershipService = membershipService ?? new RoomMembershipService(prisma, gateway);
@@ -136,6 +140,7 @@ export class RoomsService {
         defaultFormat: input.defaultFormat ?? MatchFormat.SINGLE_SET_21,
         preferredType,
         allowMixedModes: input.allowMixedModes ?? true,
+        requireCourtCheckIn: input.requireCourtCheckIn ?? true,
         hostUserId: user.id,
         courts: { create: courtsData },
         participants: {
@@ -161,6 +166,40 @@ export class RoomsService {
 
   launchMatchOnCourt(roomId: string, courtId: string, requesterUserId: string, matchId: string) {
     return this.courtService.launchMatchOnCourt(roomId, courtId, requesterUserId, matchId);
+  }
+
+  callMatchToCourt(roomId: string, courtId: string, requesterUserId: string, matchId: string) {
+    return this.courtService.callMatchToCourt(roomId, courtId, requesterUserId, matchId);
+  }
+
+  lockInForMatch(matchId: string, supabaseAuthId: string) {
+    if (!this.courtCallService) throw new NotFoundException("Court Call service unavailable");
+    return this.courtCallService.lockInForMatch(matchId, supabaseAuthId);
+  }
+
+  extendCourtCall(matchId: string, supabaseAuthId: string) {
+    if (!this.courtCallService) throw new NotFoundException("Court Call service unavailable");
+    return this.courtCallService.extendCourtCall(matchId, supabaseAuthId);
+  }
+
+  cancelCourtCall(matchId: string, supabaseAuthId: string) {
+    if (!this.courtCallService) throw new NotFoundException("Court Call service unavailable");
+    return this.courtCallService.cancelCourtCall(matchId, supabaseAuthId);
+  }
+
+  toggleGuestLockIn(
+    matchId: string,
+    participantId: string,
+    supabaseAuthId: string,
+    lockedIn: boolean,
+  ) {
+    if (!this.courtCallService) throw new NotFoundException("Court Call service unavailable");
+    return this.courtCallService.toggleGuestLockIn(
+      matchId,
+      participantId,
+      supabaseAuthId,
+      lockedIn,
+    );
   }
 
   addCourt(roomId: string, requesterUserId: string, input: AddCourtInput) {
@@ -199,6 +238,9 @@ export class RoomsService {
         ...(input.defaultFormat !== undefined ? { defaultFormat: input.defaultFormat } : {}),
         ...(input.preferredType !== undefined ? { preferredType: input.preferredType } : {}),
         ...(input.allowMixedModes !== undefined ? { allowMixedModes: input.allowMixedModes } : {}),
+        ...(input.requireCourtCheckIn !== undefined
+          ? { requireCourtCheckIn: input.requireCourtCheckIn }
+          : {}),
       },
     });
 

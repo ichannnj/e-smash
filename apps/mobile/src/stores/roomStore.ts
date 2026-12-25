@@ -11,22 +11,32 @@ export interface RoomConnectionOptions {
 
 interface RoomState {
   snapshot: RoomSnapshot | null;
+  activeRoomId: string | null;
   isConnected: boolean;
   connectionStatus: RoomConnectionStatus;
   reconnectAttempt: number;
   connectionError: string | null;
   setSnapshot: (snapshot: RoomSnapshot | null) => void;
+  setActiveRoom: (roomId: string | null) => void;
+  clearRoom: () => void;
   setConnected: (connected: boolean) => void;
   setConnectionState: (status: RoomConnectionStatus, options?: RoomConnectionOptions) => void;
 }
 
-export const useRoomStore = create<RoomState>((set) => ({
+const DEFAULT_CONNECTION = {
   snapshot: null,
+  activeRoomId: null,
   isConnected: false,
-  connectionStatus: "connecting",
+  connectionStatus: "disconnected" as RoomConnectionStatus,
   reconnectAttempt: 0,
   connectionError: null,
+};
+
+export const useRoomStore = create<RoomState>((set) => ({
+  ...DEFAULT_CONNECTION,
   setSnapshot: (snapshot) => set({ snapshot }),
+  setActiveRoom: (activeRoomId) => set({ activeRoomId }),
+  clearRoom: () => set({ ...DEFAULT_CONNECTION }),
   setConnected: (isConnected) =>
     set({
       isConnected,

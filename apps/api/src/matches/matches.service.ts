@@ -10,14 +10,17 @@ import {
   applyUndo,
   computeServingTeam,
   createInitialBwfState,
+  isMatchNearEnd,
   type BwfMatchState,
   type MatchFormatKey,
   type ScorePointRecord,
   type SetScore,
 } from "@esmash/shared";
+import { WS_EVENTS } from "@esmash/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { RoomsGateway } from "../rooms/rooms.gateway";
 import { RoomsService } from "../rooms/rooms.service";
+import { MatchAlertsService } from "./match-alerts.service";
 import { MatchFinalizationService } from "./match-finalization.service";
 import { MatchUmpireService, resolveMatchUserId } from "./match-umpire.service";
 import { MatchesConfirmQueue } from "./matches.confirm-queue";
@@ -33,6 +36,7 @@ export class MatchesService implements OnModuleInit {
     private readonly roomsGateway: RoomsGateway,
     private readonly umpireService: MatchUmpireService,
     private readonly finalizationService: MatchFinalizationService,
+    private readonly matchAlerts: MatchAlertsService,
   ) {}
 
   onModuleInit(): void {
@@ -108,7 +112,11 @@ export class MatchesService implements OnModuleInit {
     const result = await this.prisma.$transaction(async (tx) => {
       const match = await tx.match.findUnique({
         where: { id: matchId },
-        include: { scoreEvents: { orderBy: { sequence: "desc" }, take: 1 } },
+        include: {
+          scoreEvents: { orderBy: { sequence: "desc" }, take: 1 },
+          players: true,
+          activeOnCourt: { select: { label: true } },
+        },
       });
       if (!match) throw new NotFoundException("Match not found");
       if (match.status !== "LIVE") {
@@ -156,6 +164,11 @@ export class MatchesService implements OnModuleInit {
 
       const confirmDeadline =
         nextState.status === "PENDING_CONFIRM" ? new Date(Date.now() + CONFIRM_DELAY_MS) : null;
+      const shouldAlertNearEnd =
+        nextState.status === "LIVE" &&
+        isMatchNearEnd(nextState) &&
+        match.nearEndAlertedSet !== nextState.currentSet;
+      const nearEndAt = shouldAlertNearEnd ? new Date() : undefined;
 
       const updated = await tx.match.update({
         where: { id: matchId },
@@ -165,20 +178,51 @@ export class MatchesService implements OnModuleInit {
           status: nextState.status,
           winningTeam: nextState.winningTeam,
           confirmDeadline,
+          ...(shouldAlertNearEnd
+            ? { nearEndAlertSentAt: nearEndAt, nearEndAlertedSet: nextState.currentSet }
+            : {}),
         },
       });
 
       return {
         updated,
         nextSequence,
+        players: match.players,
+        courtLabel: match.activeOnCourt?.label ?? null,
+        nearEnd: shouldAlertNearEnd
+          ? {
+              setNumber: nextState.currentSet,
+              team1Score: activeSet.team1Score,
+              team2Score: activeSet.team2Score,
+            }
+          : null,
         transitionedToConfirm: nextState.status === "PENDING_CONFIRM",
       };
     });
 
     if (result.transitionedToConfirm) {
       await this.confirmQueue.scheduleAutoConfirm(matchId, CONFIRM_DELAY_MS);
+      this.matchAlerts.emitPendingConfirm(
+        { ...result.updated, players: result.players },
+        result.courtLabel,
+      );
     }
 
+    if (result.nearEnd) {
+      await this.matchAlerts.emitNearEnd({
+        matchId,
+        roomId: result.updated.roomId,
+        courtId: result.updated.courtId,
+        courtLabel: result.courtLabel,
+        setNumber: result.nearEnd.setNumber,
+        team1Score: result.nearEnd.team1Score,
+        team2Score: result.nearEnd.team2Score,
+        matchType: result.updated.matchType,
+        format: result.updated.format,
+      });
+    }
+
+    this.gatewayScoreUpdated(result.updated, result.nextSequence);
     await this.broadcastRoom(result.updated.roomId);
     return { match: result.updated, sequence: result.nextSequence };
   }
@@ -247,6 +291,7 @@ export class MatchesService implements OnModuleInit {
       await this.confirmQueue.cancelAutoConfirm(matchId);
     }
 
+    this.gatewayScoreUpdated(result.updated, result.nextSequence);
     await this.broadcastRoom(result.updated.roomId);
     return { match: result.updated, sequence: result.nextSequence };
   }
@@ -256,6 +301,20 @@ export class MatchesService implements OnModuleInit {
       sets.find((s) => s.setNumber === setNumber) ??
       sets[sets.length - 1] ?? { team1Score: 0, team2Score: 0 }
     );
+  }
+
+  private gatewayScoreUpdated(
+    match: { id: string; roomId: string; status: string },
+    sequence: number,
+  ) {
+    const payload = {
+      matchId: match.id,
+      roomId: match.roomId,
+      sequence,
+      status: match.status,
+    };
+    this.roomsGateway.emitToMatch(match.id, WS_EVENTS.SERVER.MATCH_SCORE_UPDATED, payload);
+    this.roomsGateway.emitToRoom(match.roomId, WS_EVENTS.SERVER.MATCH_SCORE_UPDATED, payload);
   }
 
   private async broadcastRoom(roomId: string) {

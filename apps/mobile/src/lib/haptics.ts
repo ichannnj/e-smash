@@ -16,6 +16,10 @@ export async function hapticImpact(
   }
 }
 
+export async function hapticMediumImpact() {
+  await hapticImpact(Haptics.ImpactFeedbackStyle.Medium);
+}
+
 export async function hapticSelection() {
   if (!supported()) return;
   try {

@@ -9,7 +9,7 @@ export interface SetScore {
 
 export interface BwfMatchState {
   format: MatchFormatKey;
-  status: "UP_NEXT" | "LIVE" | "PENDING_CONFIRM" | "COMPLETED" | "CANCELLED";
+  status: "UP_NEXT" | "COURT_CALL" | "LIVE" | "PENDING_CONFIRM" | "COMPLETED" | "CANCELLED";
   currentSet: number;
   sets: SetScore[];
   winningTeam: 1 | 2 | null;
@@ -162,4 +162,46 @@ export function applyUndo(format: MatchFormatKey, events: ScorePointRecord[]): B
       isUndo: true,
     },
   ]);
+}
+
+/**
+ * Exact BWF match point: scoring one more rally for either side immediately
+ * transitions the match from LIVE to PENDING_CONFIRM.
+ */
+export function isMatchPoint(state: BwfMatchState): boolean {
+  if (state.status !== "LIVE") return false;
+  return (
+    applyScorePoint(state, 1).status === "PENDING_CONFIRM" ||
+    applyScorePoint(state, 2).status === "PENDING_CONFIRM"
+  );
+}
+
+/**
+ * Practical "game about to end" predicate for the clinching set:
+ * a team that can win the match in the active set is within `leadThreshold`
+ * points of the target, or the match is already at match point.
+ */
+export function isMatchNearEnd(state: BwfMatchState, leadThreshold = 3): boolean {
+  if (state.status !== "LIVE") return false;
+  if (isMatchPoint(state)) return true;
+
+  const rule = BWF_RULES[state.format];
+  const activeSet = state.sets.find((s) => s.setNumber === state.currentSet);
+  if (!activeSet) return false;
+
+  const team1Sets = state.sets.filter(
+    (s) => s.winner === 1 && s.setNumber !== state.currentSet,
+  ).length;
+  const team2Sets = state.sets.filter(
+    (s) => s.winner === 2 && s.setNumber !== state.currentSet,
+  ).length;
+  const threshold = Math.max(0, rule.targetPoints - leadThreshold);
+
+  const team1Clinching = team1Sets === rule.setsToWin - 1;
+  const team2Clinching = team2Sets === rule.setsToWin - 1;
+
+  return (
+    (team1Clinching && activeSet.team1Score >= threshold) ||
+    (team2Clinching && activeSet.team2Score >= threshold)
+  );
 }
