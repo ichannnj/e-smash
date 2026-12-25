@@ -3,10 +3,11 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LogOut, Play, Plus } from "lucide-react-native";
+import { ArrowLeft, LogOut, MoreHorizontal, Play, Plus, QrCode, Shield } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../src/lib/api";
 import { usePendingAction } from "../../src/lib/actionLock";
+import { getClubJoinUrl } from "../../src/lib/env";
 import { useThemeColors } from "../../src/lib/theme";
 import { ClubActivityFeed } from "../../src/components/ClubActivityFeed";
 import { ClubRecapPanel } from "../../src/components/ClubRecapPanel";
@@ -15,6 +16,8 @@ import { ClubDetailSkeleton } from "../../src/components/skeletons/ClubDetailSke
 import { AppButton, appButtonTextClass } from "../../src/components/ui/AppButton";
 import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
+import { InviteQrModal } from "../../src/components/ui/InviteQrModal";
+import { OriginAwareMenu } from "../../src/components/ui/OriginAwareMenu";
 
 interface ClubMemberItem {
   id: string;
@@ -54,6 +57,7 @@ export default function ClubDetailScreen() {
   const queryClient = useQueryClient();
   const { isPending, run } = usePendingAction();
   const [error, setError] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const clubQuery = useQuery({
     queryKey: ["club", id],
@@ -192,13 +196,25 @@ export default function ClubDetailScreen() {
           </View>
         ) : club ? (
           <View className="mt-4 gap-6">
-            <View className="gap-1">
-              <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
-                {club.name}
-              </Text>
-              <Text className="text-xs text-court-muted">
-                {club.visibility} · Invite Code: {club.inviteCode}
-              </Text>
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text accessibilityRole="header" className="text-2xl font-bold text-court-ink">
+                  {club.name}
+                </Text>
+                <Text className="text-xs text-court-muted">
+                  {club.visibility} · Invite Code: {club.inviteCode}
+                </Text>
+              </View>
+              {club.myMembership ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show club invite QR code"
+                  onPress={() => setQrOpen(true)}
+                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-court-border bg-court-surface active:bg-court-surface-pressed"
+                >
+                  <QrCode size={18} color={colors.ink} />
+                </Pressable>
+              ) : null}
             </View>
 
             <View className="gap-2">
@@ -280,15 +296,21 @@ export default function ClubDetailScreen() {
                     </Text>
                   </View>
                   {myRole === "OWNER" && member.role !== "OWNER" ? (
-                    <AppButton
-                      size="sm"
-                      variant="secondary"
-                      loading={isPending(`role:${member.id}`)}
-                      loadingText="Updating..."
-                      onPress={() => void handleToggleAdmin(member)}
-                    >
-                      {member.role === "ADMIN" ? "Demote" : "Make Admin"}
-                    </AppButton>
+                    <OriginAwareMenu
+                      triggerLabel="Actions"
+                      triggerAccessibilityLabel={`Actions for ${member.user.displayName}`}
+                      triggerIcon={<MoreHorizontal size={15} color={colors.ink} />}
+                      disabled={isPending(`role:${member.id}`)}
+                      items={[
+                        {
+                          id: "toggle-admin",
+                          label: member.role === "ADMIN" ? "Demote to Member" : "Make Admin",
+                          icon: <Shield size={15} color={colors.primary} />,
+                          disabled: isPending(`role:${member.id}`),
+                          onPress: () => void handleToggleAdmin(member),
+                        },
+                      ]}
+                    />
                   ) : null}
                 </View>
               ))}
@@ -346,6 +368,16 @@ export default function ClubDetailScreen() {
           </View>
         )}
       </View>
+      {club?.myMembership ? (
+        <InviteQrModal
+          visible={qrOpen}
+          onClose={() => setQrOpen(false)}
+          title="Club Invite QR"
+          subtitle={club.name}
+          code={club.inviteCode}
+          url={getClubJoinUrl(club.inviteCode)}
+        />
+      ) : null}
     </ScrollView>
   );
 }

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, Switch, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { Download, Share2 } from "lucide-react-native";
+import { AnimatedToggle } from "../ui/AnimatedToggle";
 import { AppButton, appButtonTextClass } from "../ui/AppButton";
 import { BottomSheetModal } from "../ui/BottomSheetModal";
+import { TiltCard } from "../ui/TiltCard";
 import { ShareCardPoster } from "./ShareCardPoster";
 import { usePendingAction } from "../../lib/actionLock";
+import { getAppHostLabel } from "../../lib/env";
 import { useThemeColors } from "../../lib/theme";
 import { exportShareCard, saveShareCardToPhotos } from "../../lib/shareCard/exportShareCard";
 import { nativeExportDeps } from "../../lib/shareCard/nativeExportDeps";
@@ -112,37 +115,39 @@ export function ShareCardModal({
       closeLabel={closeLabel}
     >
       <View className="items-center">
-        <View
-          style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
-          className={`overflow-hidden rounded-2xl border border-court-border ${
-            preset.isTransparent ? "bg-court-bg" : ""
-          }`}
-        >
-          {preset.isTransparent ? (
+        <TiltCard>
+          <View
+            style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
+            className={`overflow-hidden rounded-2xl border border-court-border ${
+              preset.isTransparent ? "bg-court-bg" : ""
+            }`}
+          >
+            {preset.isTransparent ? (
+              <View
+                pointerEvents="none"
+                className="absolute inset-0 items-center justify-center opacity-25"
+              >
+                <Text className="text-[10px] font-bold uppercase tracking-widest text-court-muted">
+                  Transparent Alpha
+                </Text>
+              </View>
+            ) : null}
             <View
               pointerEvents="none"
-              className="absolute inset-0 items-center justify-center opacity-25"
+              style={{
+                width: SHARE_CARD_WIDTH,
+                height: SHARE_CARD_HEIGHT,
+                transform: [
+                  { translateX: -(SHARE_CARD_WIDTH * (1 - PREVIEW_SCALE)) / 2 },
+                  { translateY: -(SHARE_CARD_HEIGHT * (1 - PREVIEW_SCALE)) / 2 },
+                  { scale: PREVIEW_SCALE },
+                ],
+              }}
             >
-              <Text className="text-[10px] font-bold uppercase tracking-widest text-court-muted">
-                Transparent Alpha
-              </Text>
+              <ShareCardPoster viewModel={viewModel} preset={preset} showQr={showQr} />
             </View>
-          ) : null}
-          <View
-            pointerEvents="none"
-            style={{
-              width: SHARE_CARD_WIDTH,
-              height: SHARE_CARD_HEIGHT,
-              transform: [
-                { translateX: -(SHARE_CARD_WIDTH * (1 - PREVIEW_SCALE)) / 2 },
-                { translateY: -(SHARE_CARD_HEIGHT * (1 - PREVIEW_SCALE)) / 2 },
-                { scale: PREVIEW_SCALE },
-              ],
-            }}
-          >
-            <ShareCardPoster viewModel={viewModel} preset={preset} showQr={showQr} />
           </View>
-        </View>
+        </TiltCard>
       </View>
 
       <View className="gap-2">
@@ -183,17 +188,15 @@ export function ShareCardModal({
 
       <View className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-court-border bg-court-bg px-3.5 py-2">
         <View className="flex-1 pr-3">
-          <Text className="text-xs font-bold text-court-ink">esmash.app QR Watermark</Text>
+          <Text className="text-xs font-bold text-court-ink">{getAppHostLabel()} QR Watermark</Text>
           <Text className="text-[11px] text-court-muted">
             Offline QR badge inside Story safe zones
           </Text>
         </View>
-        <Switch
-          accessibilityLabel="Toggle esmash.app QR watermark"
+        <AnimatedToggle
+          accessibilityLabel={`Toggle ${getAppHostLabel()} QR watermark`}
           value={showQr}
           onValueChange={setShowQr}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={colors.surface}
         />
       </View>
 

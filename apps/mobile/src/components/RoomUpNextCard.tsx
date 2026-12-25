@@ -4,6 +4,7 @@ import type { CourtView, MatchView } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
 import { useThemeColors } from "../lib/theme";
 import { AppButton, appButtonTextClass } from "./ui/AppButton";
+import { HoldToConfirmButton } from "./ui/HoldToConfirmButton";
 
 function teamPlayers(match: MatchView, team: 1 | 2): string[] {
   const names = match.players
@@ -158,21 +159,21 @@ export function RoomUpNextCard({
                     </View>
                   </AppButton>
                 ) : null}
-                <AppButton
+                <HoldToConfirmButton
                   size="sm"
                   variant="destructive"
+                  label="Hold to Cancel"
+                  holdLabel="Canceling..."
                   loading={isPending("cancel")}
                   loadingText="Canceling..."
-                  onPress={() =>
+                  onConfirm={() =>
                     void runAction("cancel", () =>
                       apiFetch(`/rooms/${roomId}/queue/up-next/${firstUpNext.id}`, {
                         method: "DELETE",
                       }),
                     )
                   }
-                >
-                  Cancel
-                </AppButton>
+                />
               </>
             ) : null}
           </View>
