@@ -38,13 +38,13 @@ export function LeaderboardRowList({ rows }: LeaderboardRowListProps) {
                   {entry.name}
                 </Text>
                 {entry.isGuest ? (
-                  <Text className="text-[9px] font-bold uppercase text-court-info">Guest</Text>
+                  <Text className="text-[10px] font-bold uppercase text-court-info">Guest</Text>
                 ) : null}
               </View>
             </View>
             <View className="flex-row items-center gap-4">
               <Text className="text-[11px] font-semibold text-court-muted">{entry.subtitle}</Text>
-              <Text className="w-12 text-right text-sm font-black text-court-ink">
+              <Text className="w-12 text-right text-sm font-black tabular-nums text-court-ink">
                 {entry.rating}
               </Text>
             </View>

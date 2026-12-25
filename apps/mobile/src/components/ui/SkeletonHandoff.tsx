@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -46,8 +47,8 @@ export function SkeletonHandoff({
   }
 
   return (
-    <Animated.View style={contentStyle} className={className}>
-      {children}
+    <Animated.View style={contentStyle}>
+      <View className={className}>{children}</View>
     </Animated.View>
   );
 }

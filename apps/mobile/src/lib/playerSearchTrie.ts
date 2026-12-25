@@ -15,9 +15,10 @@ export class PlayerSearchTrie<T> {
     if (!normalized) return;
 
     const tokens = normalized.split(/\s+/);
-    for (const token of tokens) {
+    const keys = tokens.length > 1 ? [normalized, ...tokens] : tokens;
+    for (const key of keys) {
       let node = this.root;
-      for (const char of token) {
+      for (const char of key) {
         let next = node.children.get(char);
         if (!next) {
           next = { children: new Map(), items: new Set() };
