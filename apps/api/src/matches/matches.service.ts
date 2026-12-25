@@ -8,6 +8,7 @@ import {
 import {
   applyScorePoint,
   applyUndo,
+  computeServingTeam,
   createInitialBwfState,
   type BwfMatchState,
   type MatchFormatKey,
@@ -57,15 +58,27 @@ export class MatchesService implements OnModuleInit {
             },
           },
         },
-        scoreEvents: { orderBy: { sequence: "desc" }, take: 1 },
+        scoreEvents: { orderBy: { sequence: "asc" } },
       },
     });
     if (!match) {
       throw new NotFoundException("Match not found");
     }
+    const servingTeam = computeServingTeam(
+      match.scoreEvents.map((ev) => ({
+        sequence: ev.sequence,
+        setNumber: ev.setNumber,
+        scoringTeam: ev.scoringTeam as 1 | 2,
+        team1Score: ev.team1Score,
+        team2Score: ev.team2Score,
+        isUndo: ev.isUndo,
+      })),
+    );
     return {
       ...match,
-      currentSequence: match.scoreEvents[0]?.sequence ?? 0,
+      scoreEvents: match.scoreEvents.slice(-1),
+      currentSequence: match.scoreEvents[match.scoreEvents.length - 1]?.sequence ?? 0,
+      servingTeam,
     };
   }
 

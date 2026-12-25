@@ -42,3 +42,12 @@ export async function hapticError() {
     // Ignore unsupported hardware.
   }
 }
+
+export async function hapticWarning() {
+  if (!supported()) return;
+  try {
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+  } catch {
+    // Ignore unsupported hardware.
+  }
+}

@@ -79,6 +79,8 @@ export interface MatchView {
   currentSet: number;
   confirmDeadline: string | null;
   currentSequence?: number;
+  /** Rally-possession serving side; absent/null until the first rally. */
+  servingTeam?: 1 | 2 | null;
   players: MatchPlayerView[];
 }
 
