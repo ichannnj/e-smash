@@ -6,6 +6,12 @@
       "sourceType": "github",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "computedHash": "4ef1d2ffc0bd644d0d1c23d5698ea83c6b1ef9a8a64a136f535b798221f41ffc"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "986cad1b36eecb7eaa6c002816d39dfde544af5a9d1c640f41cf78fc944d7b91"
     }
   }
 }

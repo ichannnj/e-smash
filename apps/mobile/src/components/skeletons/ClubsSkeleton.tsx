@@ -3,7 +3,7 @@ import { Skeleton } from "../ui/Skeleton";
 
 export function ClubsSkeleton() {
   return (
-    <View className="mt-6 gap-4">
+    <View className="gap-5">
       <View className="flex-row items-center justify-between">
         <Skeleton className="h-6 w-20" />
         <Skeleton className="h-8 w-24 rounded-full" />

@@ -2,6 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+::selection {
+  background-color: rgb(var(--court-primary) / 0.25);
+  color: rgb(var(--court-ink));
+}
+
+input,
+textarea,
+select {
+  caret-color: rgb(var(--court-primary));
+}
+
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--court-primary));
+  outline-offset: 2px;
+}
+
+[role="button"],
+[role="tab"],
+button,
+a {
+  cursor: pointer;
+}
+
 :root {
   /* Crisp Court Chalk (Light) */
   --court-bg: 244 248 246;
