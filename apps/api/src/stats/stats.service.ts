@@ -46,10 +46,12 @@ export class StatsService {
     const team2 = match.players.filter((p) => p.team === 2);
     const now = new Date();
 
+    const hasWalkInGuest = match.players.some((p) => p.userId === null);
+
     if (match.clubId) {
       await this.recordClubTrack(tx, match, team1, team2, now);
     }
-    if (match.isRanked) {
+    if (match.isRanked && !hasWalkInGuest) {
       await this.recordGlobalTrack(tx, match, team1, team2, now);
     } else if (!match.clubId) {
       for (const p of match.players) {
@@ -195,7 +197,8 @@ export class StatsService {
       return;
     }
 
-    if (!match.isRanked) {
+    const hasWalkInGuest = match.players.some((p) => p.userId === null);
+    if (!match.isRanked || hasWalkInGuest) {
       return;
     }
 

@@ -1,6 +1,9 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { createClubSchema, joinClubSchema, updateClubMemberRoleSchema } from "@esmash/shared";
 import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
+import { ZodValidationPipe } from "../common/zod-validation.pipe";
+import { RateLimit, RedisRateLimitGuard } from "../redis/rate-limit.guard";
 import { ClubActivityService } from "./club-activity.service";
 import { ClubRecapService } from "./club-recap.service";
 import { ClubStatsService } from "./club-stats.service";
@@ -27,12 +30,20 @@ export class ClubsController {
   }
 
   @Post()
-  createClub(@CurrentAuthUser() user: AuthUser, @Body() body: CreateClubInput) {
+  createClub(
+    @CurrentAuthUser() user: AuthUser,
+    @Body(new ZodValidationPipe(createClubSchema)) body: CreateClubInput,
+  ) {
     return this.clubsService.createClub(user.supabaseAuthId, body);
   }
 
   @Post("join")
-  joinClub(@CurrentAuthUser() user: AuthUser, @Body() body: JoinClubInput) {
+  @UseGuards(RedisRateLimitGuard)
+  @RateLimit({ keyPrefix: "clubs:join", limit: 10, windowSeconds: 60 })
+  joinClub(
+    @CurrentAuthUser() user: AuthUser,
+    @Body(new ZodValidationPipe(joinClubSchema)) body: JoinClubInput,
+  ) {
     return this.clubsService.joinClubByInviteCode(user.supabaseAuthId, body);
   }
 
@@ -79,7 +90,7 @@ export class ClubsController {
     @Param("id") clubId: string,
     @Param("memberId") memberId: string,
     @CurrentAuthUser() user: AuthUser,
-    @Body() body: UpdateClubMemberRoleInput,
+    @Body(new ZodValidationPipe(updateClubMemberRoleSchema)) body: UpdateClubMemberRoleInput,
   ) {
     return this.clubsService.updateMemberRole(clubId, memberId, user.supabaseAuthId, body);
   }

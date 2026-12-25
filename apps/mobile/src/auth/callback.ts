@@ -2,8 +2,6 @@ export interface AuthCallbackParams {
   code?: string;
   tokenHash?: string;
   type?: string;
-  accessToken?: string;
-  refreshToken?: string;
   error?: string;
   errorDescription?: string;
 }
@@ -24,22 +22,21 @@ export function parseAuthCallbackUrl(rawUrl: string): AuthCallbackParams {
     return value?.trim() || undefined;
   };
 
+  if (pick("access_token") || pick("refresh_token")) {
+    return {
+      error: "Implicit token callbacks are not supported. Please sign in again.",
+    };
+  }
+
   return {
     code: pick("code"),
     tokenHash: pick("token_hash"),
     type: pick("type"),
-    accessToken: pick("access_token"),
-    refreshToken: pick("refresh_token"),
     error: pick("error"),
     errorDescription: pick("error_description"),
   };
 }
 
 export function hasCallbackPayload(params: AuthCallbackParams): boolean {
-  return Boolean(
-    params.error ||
-    params.code ||
-    (params.tokenHash && params.type) ||
-    (params.accessToken && params.refreshToken),
-  );
+  return Boolean(params.error || params.code || (params.tokenHash && params.type));
 }

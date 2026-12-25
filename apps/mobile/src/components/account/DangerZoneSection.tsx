@@ -1,5 +1,5 @@
 import { Text, TextInput, View } from "react-native";
-import { AppButton } from "../ui/AppButton";
+import { HoldToConfirmButton } from "../ui/HoldToConfirmButton";
 import { useThemeColors } from "../../lib/theme";
 
 interface DangerZoneSectionProps {
@@ -34,15 +34,15 @@ export function DangerZoneSection({
         autoCapitalize="characters"
         className="rounded-xl border border-court-danger/40 bg-court-bg px-4 py-3 text-sm text-court-ink"
       />
-      <AppButton
+      <HoldToConfirmButton
         variant="destructive"
+        label="Hold to Delete Account"
+        holdLabel="Deleting..."
         loading={loading}
         loadingText="Deleting..."
         disabled={disabled}
-        onPress={onDelete}
-      >
-        Delete Account
-      </AppButton>
+        onConfirm={onDelete}
+      />
     </View>
   );
 }

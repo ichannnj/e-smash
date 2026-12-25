@@ -21,6 +21,9 @@ export default function AuthCallbackScreen() {
     Platform.OS === "web" ? (getBrowserWindow()?.location.href ?? null) : nativeUrl;
 
   useEffect(() => {
+    if (status === "ready" || status === "needsOnboarding") {
+      return;
+    }
     if (!callbackUrl) {
       setState({ phase: "error", message: "No authentication callback was provided" });
       return;
@@ -43,7 +46,7 @@ export default function AuthCallbackScreen() {
     return () => {
       active = false;
     };
-  }, [callbackUrl]);
+  }, [callbackUrl, status]);
 
   if (status === "ready") {
     return <Redirect href="/(tabs)" />;

@@ -5,8 +5,10 @@ export class GenerateUpNextDto {
 }
 
 export class OverrideUpNextDto {
-  team1UserIds!: string[];
-  team2UserIds!: string[];
+  team1UserIds?: string[];
+  team2UserIds?: string[];
+  team1ParticipantIds?: string[];
+  team2ParticipantIds?: string[];
   matchType?: MatchType;
 }
 

@@ -10,6 +10,8 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { resolveThemePreference } from "../lib/themePalettes";
+import { useThemeStore } from "../stores/themeStore";
 import { ShuttlecockLogo } from "./LoginArtwork";
 
 export interface BootScreenProps {
@@ -38,7 +40,8 @@ const DARK_PALETTE = {
 
 export function BootScreen({ label = "Checking your session..." }: BootScreenProps) {
   const colorScheme = useColorScheme();
-  const isLight = colorScheme === "light";
+  const preference = useThemeStore((s) => s.preference);
+  const isLight = resolveThemePreference(preference, colorScheme) === "light";
   const palette = isLight ? LIGHT_PALETTE : DARK_PALETTE;
   const reducedMotion = useReducedMotion();
 

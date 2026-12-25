@@ -208,4 +208,70 @@ describe("Clubs (e2e)", () => {
     expect(rejoined.wins).toBe(8);
     expect(rejoined.losses).toBe(4);
   });
+
+  it("hides PRIVATE rooms and join codes from non-members in PUBLIC clubs and enforces visibility on join", async () => {
+    const pubClubRes = await app.inject({
+      method: "POST",
+      url: "/clubs",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { name: "Public Club With Private Room", visibility: "PUBLIC" },
+    });
+    expect(pubClubRes.statusCode).toBe(201);
+    const pubClubId = pubClubRes.json().id;
+
+    const publicRoomRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { name: "Open Session", clubId: pubClubId, visibility: "PUBLIC" },
+    });
+    expect(publicRoomRes.statusCode).toBe(201);
+
+    const privRoomRes = await app.inject({
+      method: "POST",
+      url: "/rooms",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { name: "Coaches Only", clubId: pubClubId, visibility: "PRIVATE" },
+    });
+    expect(privRoomRes.statusCode).toBe(201);
+    const privRoom = privRoomRes.json();
+
+    // Non-member calling GET /clubs/:id does not see PRIVATE room or PUBLIC room's code
+    const outsiderDetail = await app.inject({
+      method: "GET",
+      url: `/clubs/${pubClubId}`,
+      headers: { authorization: `Bearer ${outsiderToken}` },
+    });
+    expect(outsiderDetail.statusCode).toBe(200);
+    const rooms = outsiderDetail.json().rooms as Array<{ id: string; code?: string }>;
+    expect(rooms.some((r) => r.id === privRoom.id)).toBe(false);
+    expect(rooms[0]?.code).toBeUndefined();
+
+    // Non-member calling recap for PRIVATE room gets 403
+    const outsiderRecap = await app.inject({
+      method: "GET",
+      url: `/clubs/${pubClubId}/recap/${privRoom.id}`,
+      headers: { authorization: `Bearer ${outsiderToken}` },
+    });
+    expect(outsiderRecap.statusCode).toBe(403);
+
+    // Non-member attempting POST /rooms/join with PRIVATE club room's code gets 403
+    const outsiderJoin = await app.inject({
+      method: "POST",
+      url: "/rooms/join",
+      headers: { authorization: `Bearer ${outsiderToken}` },
+      payload: { joinCode: privRoom.code },
+    });
+    expect(outsiderJoin.statusCode).toBe(403);
+
+    // Owner (ACTIVE ADMIN/OWNER) sees the PRIVATE room and its code
+    const ownerDetail = await app.inject({
+      method: "GET",
+      url: `/clubs/${pubClubId}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(ownerDetail.statusCode).toBe(200);
+    const ownerRooms = ownerDetail.json().rooms as Array<{ id: string; code?: string }>;
+    expect(ownerRooms.find((r) => r.id === privRoom.id)?.code).toBe(privRoom.code);
+  });
 });

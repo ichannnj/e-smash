@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { ClubMemberStatus, RoomVisibility } from "@prisma/client";
+import { ClubMemberStatus, ParticipantQueueStatus, RoomVisibility } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { requireRoomUser } from "../rooms/room-snapshot.helper";
 
@@ -20,17 +20,19 @@ export class SessionLeaderboardService {
       const user = await requireRoomUser(this.prisma, supabaseAuthId);
       const participant = await this.prisma.roomParticipant.findUnique({
         where: { roomId_userId: { roomId, userId: user.id } },
-        select: { id: true },
+        select: { id: true, queueStatus: true },
       });
+      const isActiveParticipant =
+        !!participant && participant.queueStatus !== ParticipantQueueStatus.LEFT;
       let hasClubAccess = false;
-      if (!participant && room.clubId) {
+      if (!isActiveParticipant && room.clubId) {
         const member = await this.prisma.clubMember.findUnique({
           where: { clubId_userId: { clubId: room.clubId, userId: user.id } },
           select: { status: true },
         });
         hasClubAccess = member?.status === ClubMemberStatus.ACTIVE;
       }
-      if (!participant && !hasClubAccess) {
+      if (!isActiveParticipant && !hasClubAccess) {
         throw new ForbiddenException("Private room access denied");
       }
     }

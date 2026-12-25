@@ -1,10 +1,11 @@
+import { getAppUrl, getRoomJoinUrl } from "../env";
 import type {
   LeaderboardShareInput,
   LeaderboardShareKind,
   LeaderboardShareViewModel,
 } from "./types";
 
-export const ESMASH_SHARE_URL = "https://esmash.app";
+export const ESMASH_SHARE_URL = getAppUrl();
 
 const CONTEXT_BADGE_BY_KIND: Record<LeaderboardShareKind, string> = {
   weekly: "WEEKLY GLOBAL",
@@ -50,8 +51,13 @@ export function buildLeaderboardShareViewModel(
   const rankSlug = isRanked ? `rank-${validRank}` : "unranked";
   const filename = `esmash-${input.kind}-${rankSlug}-${nameSlug}.png`;
 
+  const trimmedRoomCode = input.roomCode?.trim();
+  const qrUrl =
+    input.kind === "session" && trimmedRoomCode
+      ? getRoomJoinUrl(trimmedRoomCode)
+      : ESMASH_SHARE_URL;
   const rankPhrase = isRanked ? `#${validRank}` : "Unranked";
-  const shareMessage = `${playerName} is ${rankPhrase} in ${contextTitle} (${ratingLabel} · ${recordSummary}) — ${ESMASH_SHARE_URL}`;
+  const shareMessage = `${playerName} is ${rankPhrase} in ${contextTitle} (${ratingLabel} · ${recordSummary}) — ${qrUrl}`;
 
   return {
     template: "leaderboard",
@@ -67,7 +73,7 @@ export function buildLeaderboardShareViewModel(
     rating,
     ratingLabel,
     recordSummary,
-    qrUrl: ESMASH_SHARE_URL,
+    qrUrl,
     filename,
     shareMessage,
     footerTagline: "BADMINTON RANKINGS · ESMASH",

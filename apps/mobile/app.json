@@ -8,7 +8,8 @@
     },
     "scheme": "esmash",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#080E12",
     "platforms": ["ios", "android", "web"],
     "web": {
       "bundler": "metro",

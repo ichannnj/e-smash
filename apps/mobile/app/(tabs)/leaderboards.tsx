@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +12,9 @@ import { LeaderboardsSkeleton } from "../../src/components/skeletons/Leaderboard
 import { AppButton } from "../../src/components/ui/AppButton";
 import { EmptyState } from "../../src/components/ui/EmptyState";
 import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
+import { ExpandableSearchBar } from "../../src/components/ui/ExpandableSearchBar";
+import { SegmentedPillTabs } from "../../src/components/ui/SegmentedPillTabs";
+import { SkeletonHandoff } from "../../src/components/ui/SkeletonHandoff";
 import { apiFetch } from "../../src/lib/api";
 import { PlayerSearchTrie } from "../../src/lib/playerSearchTrie";
 import { useThemeColors } from "../../src/lib/theme";
@@ -148,23 +151,6 @@ export default function LeaderboardsScreen() {
     />
   );
 
-  if (loading) {
-    return (
-      <ScrollView
-        className="flex-1 bg-court-bg"
-        contentContainerClassName="px-4 pb-8 md:px-8 md:pb-8"
-        refreshControl={refreshControl}
-      >
-        <View
-          className="mx-auto w-full max-w-md md:max-w-5xl"
-          style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
-        >
-          <LeaderboardsSkeleton />
-        </View>
-      </ScrollView>
-    );
-  }
-
   return (
     <ScrollView
       className="flex-1 bg-court-bg"
@@ -175,157 +161,133 @@ export default function LeaderboardsScreen() {
         className="mx-auto w-full max-w-md gap-6 md:max-w-5xl"
         style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
       >
-        <View className="gap-4 md:flex-row md:items-end md:justify-between">
-          <View>
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
-              Competition
-            </Text>
-            <Text
-              accessibilityRole="header"
-              className="mt-1 text-3xl font-black tracking-tight text-court-ink"
-            >
-              Rankings &amp; Stats
-            </Text>
-            <Text className="mt-1 text-sm text-court-muted">
-              See who&apos;s leading on the court.
-            </Text>
-          </View>
-
-          <View className="flex-row rounded-2xl border border-court-border bg-court-surface p-1 md:w-[400px]">
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === "weekly" }}
-              onPress={() => setTab("weekly")}
-              className={`min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-80 ${
-                tab === "weekly" ? "bg-court-surface-accent" : ""
-              }`}
-            >
+        <SkeletonHandoff loading={loading} skeleton={<LeaderboardsSkeleton />}>
+          <View className="gap-4 md:flex-row md:items-end md:justify-between">
+            <View>
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-court-accent">
+                Competition
+              </Text>
               <Text
-                className={`text-center text-[11px] font-bold leading-tight sm:text-xs ${
-                  tab === "weekly" ? "text-court-accent" : "text-court-muted"
-                }`}
+                accessibilityRole="header"
+                className="mt-1 text-3xl font-black tracking-tight text-court-ink"
               >
-                Weekly Global
+                Rankings &amp; Stats
               </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === "session" }}
-              onPress={() => setTab("session")}
-              className={`min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-80 ${
-                tab === "session" ? "bg-court-surface-accent" : ""
-              }`}
-            >
-              <Text
-                className={`text-center text-[11px] font-bold leading-tight sm:text-xs ${
-                  tab === "session" ? "text-court-accent" : "text-court-muted"
-                }`}
-              >
-                Session Live
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: false }}
-              onPress={() => router.replace("/(tabs)/stats")}
-              className="min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-2 active:opacity-70"
-            >
-              <Text className="text-center text-[11px] font-bold leading-tight text-court-muted sm:text-xs">
-                Beat List (H2H)
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {tab === "session" ? (
-          <View className="gap-2">
-            <Text className="text-[10px] font-bold uppercase tracking-widest text-court-subtle">
-              Select Room
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-2">
-                {rooms.map((room) => (
-                  <Pressable
-                    key={room.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: room.id === selectedRoomId }}
-                    onPress={() => setSelectedRoomId(room.id)}
-                    className={`min-h-[44px] min-w-[44px] justify-center rounded-xl border px-3 py-2 active:opacity-80 ${
-                      room.id === selectedRoomId
-                        ? "border-court-accent/60 bg-court-surface-accent"
-                        : "border-court-border bg-court-surface"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        room.id === selectedRoomId ? "text-court-accent" : "text-court-muted"
-                      }`}
-                    >
-                      {room.name}
-                    </Text>
-                  </Pressable>
-                ))}
-                {rooms.length === 0 && !roomsQuery.isError ? (
-                  <Text className="text-xs text-court-muted">No active rooms available.</Text>
-                ) : null}
-              </View>
-            </ScrollView>
-          </View>
-        ) : null}
-
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-court-info">
-            {tab === "weekly"
-              ? "Weekly Global · Doubles"
-              : `Session Live · ${selectedRoom?.name ?? "Doubles"}`}
-          </Text>
-          <View className="flex-row items-center gap-2">
-            <AppButton size="sm" variant="secondary" onPress={() => setShareOpen(true)}>
-              Share
-            </AppButton>
-            <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
-              <Text className="text-[10px] font-bold uppercase tracking-wider text-court-accent">
-                {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
+              <Text className="mt-1 text-sm text-court-muted">
+                See who&apos;s leading on the court.
               </Text>
             </View>
+
+            <SegmentedPillTabs
+              options={[
+                { value: "weekly", label: "Weekly Global" },
+                { value: "session", label: "Session Live" },
+                { value: "beatlist", label: "Beat List (H2H)" },
+              ]}
+              value={tab}
+              onChange={(next) => {
+                if (next === "beatlist") {
+                  router.replace("/(tabs)/stats");
+                } else {
+                  setTab(next);
+                }
+              }}
+              accessibilityLabel="Rankings view"
+              className="flex-row rounded-2xl border border-court-border bg-court-surface p-1 md:w-[400px]"
+              pillClassName="rounded-xl bg-court-surface-accent"
+              activeTextClassName="text-court-accent"
+              inactiveTextClassName="text-court-muted"
+            />
           </View>
-        </View>
 
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search player..."
-          placeholderTextColor={colors.subtle}
-          className="rounded-xl border border-court-border bg-court-surface px-3.5 py-2.5 text-sm text-court-ink"
-        />
+          {tab === "session" ? (
+            <View className="gap-2">
+              <Text className="text-[10px] font-bold uppercase tracking-widest text-court-subtle">
+                Select Room
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                  {rooms.map((room) => (
+                    <Pressable
+                      key={room.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: room.id === selectedRoomId }}
+                      onPress={() => setSelectedRoomId(room.id)}
+                      className={`min-h-[44px] min-w-[44px] justify-center rounded-xl border px-3 py-2 active:opacity-80 ${
+                        room.id === selectedRoomId
+                          ? "border-court-accent/60 bg-court-surface-accent"
+                          : "border-court-border bg-court-surface"
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-bold ${
+                          room.id === selectedRoomId ? "text-court-accent" : "text-court-muted"
+                        }`}
+                      >
+                        {room.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {rooms.length === 0 && !roomsQuery.isError ? (
+                    <Text className="text-xs text-court-muted">No active rooms available.</Text>
+                  ) : null}
+                </View>
+              </ScrollView>
+            </View>
+          ) : null}
 
-        {error ? (
-          <ErrorState
-            title="Couldn't load leaderboard"
-            message={errorMessage(error, "Could not load leaderboard")}
-            retrying={isRetrying}
-            onRetry={() => {
-              if (tab === "weekly") {
-                void weeklyQuery.refetch();
-              } else {
-                void roomsQuery.refetch();
-                if (selectedRoomId) void sessionQuery.refetch();
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[11px] font-bold uppercase tracking-widest text-court-info">
+              {tab === "weekly"
+                ? "Weekly Global · Doubles"
+                : `Session Live · ${selectedRoom?.name ?? "Doubles"}`}
+            </Text>
+            <View className="flex-row items-center gap-2">
+              <AppButton size="sm" variant="secondary" onPress={() => setShareOpen(true)}>
+                Share
+              </AppButton>
+              <View className="rounded-md bg-court-surface-accent px-2.5 py-1">
+                <Text className="text-[10px] font-bold uppercase tracking-wider text-court-accent">
+                  {tab === "weekly" ? getWeekBadge() : (selectedRoom?.code ?? "SESSION")}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <ExpandableSearchBar
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search player..."
+          />
+
+          {error ? (
+            <ErrorState
+              title="Couldn't load leaderboard"
+              message={errorMessage(error, "Could not load leaderboard")}
+              retrying={isRetrying}
+              onRetry={() => {
+                if (tab === "weekly") {
+                  void weeklyQuery.refetch();
+                } else {
+                  void roomsQuery.refetch();
+                  if (selectedRoomId) void sessionQuery.refetch();
+                }
+              }}
+            />
+          ) : entries.length > 0 ? (
+            <LeaderboardPodium entries={entries} />
+          ) : (
+            <EmptyState
+              message={
+                tab === "weekly"
+                  ? "No weekly wins recorded yet."
+                  : "Select a room with players to see live session standings."
               }
-            }}
-          />
-        ) : entries.length > 0 ? (
-          <LeaderboardPodium entries={entries} />
-        ) : (
-          <EmptyState
-            message={
-              tab === "weekly"
-                ? "No weekly wins recorded yet."
-                : "Select a room with players to see live session standings."
-            }
-          />
-        )}
+            />
+          )}
 
-        {!error ? <LeaderboardRowList rows={rest} /> : null}
+          {!error ? <LeaderboardRowList rows={rest} /> : null}
+        </SkeletonHandoff>
       </View>
       <LeaderboardShareModal
         visible={shareOpen}
