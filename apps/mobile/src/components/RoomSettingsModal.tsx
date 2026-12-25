@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { AppButton } from "./ui/AppButton";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -16,6 +16,7 @@ interface RoomSettingsModalProps {
     preferredType: "DOUBLES" | "SINGLES";
     defaultFormat: "SINGLE_SET_21" | "SINGLE_SET_30" | "BWF_BEST_OF_3";
     visibility: "PUBLIC" | "PRIVATE";
+    requireCourtCheckIn: boolean;
   }) => Promise<void>;
 }
 
@@ -44,6 +45,7 @@ export function RoomSettingsModal({
     "SINGLE_SET_21" | "SINGLE_SET_30" | "BWF_BEST_OF_3"
   >(room?.defaultFormat ?? "SINGLE_SET_21");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">(room?.visibility ?? "PUBLIC");
+  const [requireCourtCheckIn, setRequireCourtCheckIn] = useState(room?.requireCourtCheckIn ?? true);
 
   useEffect(() => {
     if (!room || !visible) return;
@@ -52,6 +54,7 @@ export function RoomSettingsModal({
     setPreferredType(room.preferredType);
     setDefaultFormat(room.defaultFormat);
     setVisibility(room.visibility);
+    setRequireCourtCheckIn(room.requireCourtCheckIn);
   }, [room, visible]);
 
   return (
@@ -167,6 +170,22 @@ export function RoomSettingsModal({
         })}
       </View>
 
+      <View className="flex-row items-center justify-between gap-3 rounded-xl border border-court-border bg-court-bg px-3.5 py-3">
+        <View className="flex-1 gap-0.5">
+          <Text className="text-xs font-bold text-white">Require Court Check-In</Text>
+          <Text className="text-[11px] text-court-muted">
+            Called players must Lock In before the match starts.
+          </Text>
+        </View>
+        <Switch
+          accessibilityLabel="Require Court Check-In"
+          value={requireCourtCheckIn}
+          onValueChange={setRequireCourtCheckIn}
+          trackColor={{ false: courtColors.border, true: courtColors.primary }}
+          thumbColor={courtColors.white}
+        />
+      </View>
+
       <AppButton
         disabled={!name.trim()}
         loading={busy}
@@ -178,6 +197,7 @@ export function RoomSettingsModal({
             preferredType,
             defaultFormat,
             visibility,
+            requireCourtCheckIn,
           })
         }
       >

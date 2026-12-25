@@ -5,7 +5,8 @@ export type ParticipantRole = "HOST_QM" | "CO_QM" | "PLAYER";
 export type ParticipantQueueStatus = "WAITING" | "ON_DECK" | "PLAYING" | "PAUSED" | "LEFT";
 export type MatchFormat = "SINGLE_SET_21" | "SINGLE_SET_30" | "BWF_BEST_OF_3";
 export type MatchType = "SINGLES" | "DOUBLES";
-export type MatchStatus = "UP_NEXT" | "LIVE" | "PENDING_CONFIRM" | "COMPLETED" | "CANCELLED";
+export type MatchStatus =
+  "UP_NEXT" | "COURT_CALL" | "LIVE" | "PENDING_CONFIRM" | "COMPLETED" | "CANCELLED";
 
 export interface UserSummary {
   id: string;
@@ -40,11 +41,22 @@ export interface RoomSummary {
   isRanked: boolean;
   defaultFormat: MatchFormat;
   preferredType: MatchType;
+  requireCourtCheckIn: boolean;
   status: RoomStatus;
   _count?: {
     courts: number;
     participants: number;
   };
+}
+
+export interface UpdateRoomInput {
+  name?: string;
+  venueName?: string | null;
+  visibility?: RoomVisibility;
+  defaultFormat?: MatchFormat;
+  preferredType?: MatchType;
+  allowMixedModes?: boolean;
+  requireCourtCheckIn?: boolean;
 }
 
 export interface MatchPlayerView {
@@ -56,6 +68,7 @@ export interface MatchPlayerView {
   ratingBefore: number;
   ratingAfter: number | null;
   ratingDelta: number | null;
+  lockedInAt: string | null;
   user?: UserSummary | null;
 }
 
@@ -78,6 +91,9 @@ export interface MatchView {
   setsJson: MatchSetScore[];
   currentSet: number;
   confirmDeadline: string | null;
+  callDeadline: string | null;
+  callAttempt: number;
+  nearEndAlertSentAt?: string | null;
   currentSequence?: number;
   /** Rally-possession serving side; absent/null until the first rally. */
   servingTeam?: 1 | 2 | null;
@@ -117,6 +133,7 @@ export interface RoomSnapshot {
   isRanked: boolean;
   defaultFormat: MatchFormat;
   preferredType: MatchType;
+  requireCourtCheckIn: boolean;
   status: RoomStatus;
   hostUserId: string;
   courts: CourtView[];

@@ -3,11 +3,15 @@ import { CurrentAuthUser } from "../auth/current-user.decorator";
 import { SupabaseJwtGuard, type AuthUser } from "../auth/supabase-jwt.guard";
 import { ReleaseUmpireDto, ScorePointDto, UndoPointDto } from "./dto/matches.dto";
 import { MatchesService } from "./matches.service";
+import { RoomsService } from "../rooms/rooms.service";
 
 @Controller("matches")
 @UseGuards(SupabaseJwtGuard)
 export class MatchesController {
-  constructor(private readonly matchesService: MatchesService) {}
+  constructor(
+    private readonly matchesService: MatchesService,
+    private readonly roomsService: RoomsService,
+  ) {}
 
   @Get(":matchId")
   getMatch(@Param("matchId") matchId: string) {
@@ -54,5 +58,34 @@ export class MatchesController {
   @Post(":matchId/confirm")
   confirmResult(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {
     return this.matchesService.confirmResult(matchId, user.supabaseAuthId);
+  }
+
+  @Post(":matchId/lock-in")
+  lockIn(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.lockInForMatch(matchId, user.supabaseAuthId);
+  }
+
+  @Post(":matchId/court-call/extend")
+  extendCourtCall(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.extendCourtCall(matchId, user.supabaseAuthId);
+  }
+
+  @Post(":matchId/court-call/cancel")
+  cancelCourtCall(@Param("matchId") matchId: string, @CurrentAuthUser() user: AuthUser) {
+    return this.roomsService.cancelCourtCall(matchId, user.supabaseAuthId);
+  }
+
+  @Post(":matchId/guest-lock-in")
+  toggleGuestLockIn(
+    @Param("matchId") matchId: string,
+    @CurrentAuthUser() user: AuthUser,
+    @Body() body: { participantId: string; lockedIn: boolean },
+  ) {
+    return this.roomsService.toggleGuestLockIn(
+      matchId,
+      body.participantId,
+      user.supabaseAuthId,
+      body.lockedIn,
+    );
   }
 }

@@ -34,12 +34,22 @@ jest.mock("socket.io-client", () => ({
   io: (...args: unknown[]) => mockIo(...args),
 }));
 
+jest.mock("../lib/alertService", () => ({
+  handleCourtCallEvent: jest.fn(),
+  handleCourtCallUpdatedEvent: jest.fn(),
+  handleFinishedEvent: jest.fn(),
+  handleMatchStartedEvent: jest.fn(),
+  handleNearEndEvent: jest.fn(),
+}));
+
+import { handleCourtCallEvent, handleFinishedEvent } from "../lib/alertService";
 import { useRoomStore } from "../stores/roomStore";
 import {
   connectRoomSocket,
   disconnectRoomSocket,
   resyncRoomSocket,
   setRoomSocketToken,
+  subscribeMatchEvents,
 } from "./roomSocket";
 
 describe("roomSocket", () => {
@@ -47,11 +57,14 @@ describe("roomSocket", () => {
 
   beforeEach(() => {
     mockIo.mockReset();
+    (handleCourtCallEvent as jest.Mock).mockClear();
+    (handleFinishedEvent as jest.Mock).mockClear();
     socket = new FakeSocket();
     mockIo.mockImplementation(() => socket);
     setRoomSocketToken(null);
     useRoomStore.setState({
       snapshot: null,
+      activeRoomId: null,
       isConnected: false,
       connectionStatus: "connecting",
       reconnectAttempt: 0,
@@ -120,9 +133,11 @@ describe("roomSocket", () => {
     expect(useRoomStore.getState().connectionStatus).toBe("failed");
   });
 
-  it("resync recreates the socket and reconnects", () => {
+  it("resync recreates the socket and reconnects without dropping match subscriptions", () => {
     connectRoomSocket("room-1");
     const first = socket;
+    const onScoreUpdated = jest.fn();
+    subscribeMatchEvents("match-1", { onScoreUpdated });
 
     const replacement = new FakeSocket();
     mockIo.mockImplementation(() => replacement);
@@ -136,6 +151,10 @@ describe("roomSocket", () => {
     replacement.emitLocal("connect");
     expect(useRoomStore.getState().connectionStatus).toBe("connected");
     expect(replacement.emit).toHaveBeenCalledWith("room:join", { roomId: "room-1" });
+    expect(replacement.emit).toHaveBeenCalledWith("match:join", { matchId: "match-1" });
+
+    replacement.emitLocal("match:score_updated", { matchId: "match-1", sequence: 3 });
+    expect(onScoreUpdated).toHaveBeenCalled();
   });
 
   it("updates auth token and attempts reconnect", () => {
@@ -149,5 +168,61 @@ describe("roomSocket", () => {
     expect(socket.disconnect).toHaveBeenCalled();
     expect(socket.connect).toHaveBeenCalled();
     expect(useRoomStore.getState().connectionStatus).toBe("connecting");
+  });
+
+  it("routes server alert events to the alert service and stores snapshots", () => {
+    connectRoomSocket("room-1");
+    socket.connected = true;
+    socket.emitLocal("connect");
+
+    const snapshot = { id: "room-1", name: "Test Room" };
+    socket.emitLocal("room:snapshot", snapshot);
+    expect(useRoomStore.getState().snapshot).toEqual(snapshot);
+
+    const callPayload = {
+      matchId: "match-1",
+      callAttempt: 1,
+      courtId: "court-1",
+      courtLabel: "Court 1",
+      roomId: "room-1",
+      callDeadline: new Date().toISOString(),
+      matchType: "DOUBLES",
+      format: "SINGLE_SET_21",
+      players: [],
+    };
+    socket.emitLocal("court:call", callPayload);
+    expect(handleCourtCallEvent).toHaveBeenCalledWith(callPayload);
+
+    const finishedPayload = {
+      matchId: "match-1",
+      roomId: "room-1",
+      courtId: "court-1",
+      courtLabel: "Court 1",
+      status: "COMPLETED",
+      winningTeam: 1,
+      setsJson: [{ setNumber: 1, team1Score: 21, team2Score: 18 }],
+      currentSet: 1,
+    };
+    socket.emitLocal("match:finished", finishedPayload);
+    expect(handleFinishedEvent).toHaveBeenCalledWith(finishedPayload);
+  });
+
+  it("joins and leaves match rooms through subscriptions", () => {
+    connectRoomSocket("room-1");
+    socket.connected = true;
+    socket.emitLocal("connect");
+
+    const onScoreUpdated = jest.fn();
+    const onFinished = jest.fn();
+    const unsubscribe = subscribeMatchEvents("match-1", { onScoreUpdated, onFinished });
+
+    expect(socket.emit).toHaveBeenCalledWith("match:join", { matchId: "match-1" });
+    socket.emitLocal("match:score_updated", { matchId: "match-1", sequence: 2 });
+    socket.emitLocal("match:finished", { matchId: "match-1", status: "COMPLETED" });
+    expect(onScoreUpdated).toHaveBeenCalled();
+    expect(onFinished).toHaveBeenCalled();
+
+    unsubscribe();
+    expect(socket.emit).toHaveBeenCalledWith("match:leave", { matchId: "match-1" });
   });
 });

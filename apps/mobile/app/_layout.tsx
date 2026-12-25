@@ -5,6 +5,8 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { attachAppStateAutoRefresh } from "../src/auth/session";
+import { AlertAndSocketHost } from "../src/components/alerts/AlertAndSocketHost";
+import { AlertOverlayHost } from "../src/components/alerts/AlertOverlayHost";
 import { AuthLoadingScreen } from "../src/components/AuthGate";
 import { queryClient } from "../src/lib/queryClient";
 import { courtColors } from "../src/lib/theme";
@@ -33,6 +35,8 @@ export default function RootLayout() {
             }}
           />
         )}
+        <AlertAndSocketHost />
+        <AlertOverlayHost />
       </View>
     </QueryClientProvider>
   );

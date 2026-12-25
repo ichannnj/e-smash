@@ -23,6 +23,7 @@ interface RoomUpNextCardProps {
   firstUpNext: MatchView | null;
   idleCourt?: CourtView;
   isQm: boolean;
+  requireCourtCheckIn: boolean;
   isPending: (key: string) => boolean;
   runAction: (key: string, fn: () => Promise<unknown>) => Promise<void>;
   onManualQueue?: () => void;
@@ -34,6 +35,7 @@ export function RoomUpNextCard({
   firstUpNext,
   idleCourt,
   isQm,
+  requireCourtCheckIn,
   isPending,
   runAction,
   onManualQueue,
@@ -166,22 +168,60 @@ export function RoomUpNextCard({
           </View>
 
           {firstUpNext && idleCourt ? (
-            <AppButton
-              loading={isPending("upnext-launch")}
-              loadingText="Launching..."
-              onPress={() =>
-                void runAction("upnext-launch", () =>
-                  apiFetch(`/rooms/${roomId}/courts/${idleCourt.id}/launch`, {
-                    method: "POST",
-                    body: JSON.stringify({ matchId: firstUpNext.id }),
-                  }),
-                )
-              }
-            >
-              <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
-                Launch to {idleCourt.label} →
-              </Text>
-            </AppButton>
+            <View className="gap-2">
+              {requireCourtCheckIn ? (
+                <>
+                  <AppButton
+                    loading={isPending("upnext-call")}
+                    loadingText="Calling..."
+                    onPress={() =>
+                      void runAction("upnext-call", () =>
+                        apiFetch(`/rooms/${roomId}/courts/${idleCourt.id}/call`, {
+                          method: "POST",
+                          body: JSON.stringify({ matchId: firstUpNext.id }),
+                        }),
+                      )
+                    }
+                  >
+                    <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
+                      Call to {idleCourt.label} · Check In →
+                    </Text>
+                  </AppButton>
+                  <AppButton
+                    variant="secondary"
+                    loading={isPending("upnext-launch")}
+                    loadingText="Launching..."
+                    onPress={() =>
+                      void runAction("upnext-launch", () =>
+                        apiFetch(`/rooms/${roomId}/courts/${idleCourt.id}/launch`, {
+                          method: "POST",
+                          body: JSON.stringify({ matchId: firstUpNext.id }),
+                        }),
+                      )
+                    }
+                  >
+                    Instant Launch to {idleCourt.label}
+                  </AppButton>
+                </>
+              ) : (
+                <AppButton
+                  loading={isPending("upnext-launch")}
+                  loadingText="Launching..."
+                  onPress={() =>
+                    void runAction("upnext-launch", () =>
+                      apiFetch(`/rooms/${roomId}/courts/${idleCourt.id}/launch`, {
+                        method: "POST",
+                        body: JSON.stringify({ matchId: firstUpNext.id }),
+                      }),
+                    )
+                  }
+                >
+                  <Text className={`text-sm font-bold ${appButtonTextClass.primary}`}>
+                    Launch to {idleCourt.label} →
+                  </Text>
+                </AppButton>
+              )}
+            </View>
           ) : null}
         </View>
       ) : null}

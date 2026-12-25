@@ -53,6 +53,7 @@ enum MatchType {
 
 enum MatchStatus {
   UP_NEXT
+  COURT_CALL
   LIVE
   PENDING_CONFIRM
   COMPLETED
@@ -92,22 +93,23 @@ model User {
 }
 
 model Room {
-  id              String         @id @default(uuid())
-  code            String         @unique
-  name            String
-  venueName       String?
-  latitude        Float?
-  longitude       Float?
-  visibility      RoomVisibility @default(PUBLIC)
-  isRanked        Boolean        @default(true)
-  defaultFormat   MatchFormat    @default(SINGLE_SET_21)
-  preferredType   MatchType      @default(DOUBLES)
-  allowMixedModes Boolean        @default(true)
-  status          RoomStatus     @default(OPEN)
-  hostUserId      String
-  clubId          String?
-  createdAt       DateTime       @default(now())
-  endedAt         DateTime?
+  id                  String         @id @default(uuid())
+  code                String         @unique
+  name                String
+  venueName           String?
+  latitude            Float?
+  longitude           Float?
+  visibility          RoomVisibility @default(PUBLIC)
+  isRanked            Boolean        @default(true)
+  defaultFormat       MatchFormat    @default(SINGLE_SET_21)
+  preferredType       MatchType      @default(DOUBLES)
+  allowMixedModes     Boolean        @default(true)
+  requireCourtCheckIn Boolean        @default(true)
+  status              RoomStatus     @default(OPEN)
+  hostUserId          String
+  clubId              String?
+  createdAt           DateTime       @default(now())
+  endedAt             DateTime?
 
   club         Club?             @relation(fields: [clubId], references: [id], onDelete: SetNull)
   courts       Court[]
@@ -190,22 +192,26 @@ model RoomParticipant {
 }
 
 model Match {
-  id              String      @id @default(uuid())
-  roomId          String
-  courtId         String?
-  matchType       MatchType
-  format          MatchFormat
-  status          MatchStatus @default(UP_NEXT)
-  isQmOverridden  Boolean     @default(false)
-  umpireUserId    String?
-  umpireLockedAt  DateTime?
-  winningTeam     Int?
-  setsJson        Json        @default("[]")
-  currentSet      Int         @default(1)
-  confirmDeadline DateTime?
-  startedAt       DateTime?
-  completedAt     DateTime?
-  createdAt       DateTime    @default(now())
+  id                 String      @id @default(uuid())
+  roomId             String
+  courtId            String?
+  matchType          MatchType
+  format             MatchFormat
+  status             MatchStatus @default(UP_NEXT)
+  isQmOverridden     Boolean     @default(false)
+  umpireUserId       String?
+  umpireLockedAt     DateTime?
+  winningTeam        Int?
+  setsJson           Json        @default("[]")
+  currentSet         Int         @default(1)
+  confirmDeadline    DateTime?
+  callDeadline       DateTime?
+  callAttempt        Int         @default(0)
+  nearEndAlertSentAt DateTime?
+  nearEndAlertedSet  Int?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime    @default(now())
 
   room          Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
   activeOnCourt Court?        @relation("ActiveCourtMatch")
@@ -218,7 +224,7 @@ model Match {
 }
 
 model MatchPlayer {
-  id              String  @id @default(uuid())
+  id              String    @id @default(uuid())
   matchId         String
   participantId   String
   userId          String?
@@ -226,7 +232,8 @@ model MatchPlayer {
   ratingBefore    Int
   ratingAfter     Int?
   ratingDelta     Int?
-  confirmedResult Boolean @default(false)
+  confirmedResult Boolean   @default(false)
+  lockedInAt      DateTime?
 
   match       Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
   participant RoomParticipant @relation(fields: [participantId], references: [id])

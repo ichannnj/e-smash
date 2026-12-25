@@ -8,6 +8,7 @@ import { RoomManualQueueModal } from "../../../src/components/RoomManualQueueMod
 import { RoomSettingsModal } from "../../../src/components/RoomSettingsModal";
 import { RoomUpNextCard } from "../../../src/components/RoomUpNextCard";
 import { RoomConnectionBanner } from "../../../src/components/room/RoomConnectionBanner";
+import { RoomAlertControls } from "../../../src/components/room/RoomAlertControls";
 import { RoomCourtsGrid } from "../../../src/components/room/RoomCourtsGrid";
 import { RoomHeader } from "../../../src/components/room/RoomHeader";
 import { RoomOverrideModal } from "../../../src/components/room/RoomOverrideModal";
@@ -16,7 +17,7 @@ import { RoomLobbySkeleton } from "../../../src/components/skeletons/RoomLobbySk
 import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
 import { courtColors } from "../../../src/lib/theme";
-import { connectRoomSocket, resyncRoomSocket } from "../../../src/sockets/roomSocket";
+import { resyncRoomSocket } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
 import { useRoomStore } from "../../../src/stores/roomStore";
 
@@ -24,8 +25,15 @@ export default function RoomLobbyScreen() {
   const { id: roomId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const { snapshot, connectionStatus, reconnectAttempt, connectionError, setSnapshot } =
-    useRoomStore();
+  const {
+    snapshot,
+    connectionStatus,
+    reconnectAttempt,
+    connectionError,
+    setSnapshot,
+    setActiveRoom,
+    clearRoom,
+  } = useRoomStore();
   const [error, setError] = useState<string | null>(null);
   const { isPending, pending, run } = usePendingAction();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -51,8 +59,8 @@ export default function RoomLobbyScreen() {
 
   useEffect(() => {
     if (!roomId) return;
-    return connectRoomSocket(roomId);
-  }, [roomId]);
+    setActiveRoom(roomId);
+  }, [roomId, setActiveRoom]);
 
   const myParticipant = snapshot?.participants.find((p) => p.userId === user?.id);
   const isQm = myParticipant?.role === "HOST_QM" || myParticipant?.role === "CO_QM";
@@ -132,7 +140,10 @@ export default function RoomLobbyScreen() {
           anyPending={anyPending}
           runAction={runAction}
           onSnapshot={setSnapshot}
-          onBack={() => router.back()}
+          onBack={() => {
+            clearRoom();
+            router.back();
+          }}
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
@@ -146,6 +157,8 @@ export default function RoomLobbyScreen() {
           </View>
         ) : null}
 
+        <RoomAlertControls />
+
         <View className="gap-6 lg:flex-row lg:items-start lg:gap-8">
           <View className="gap-6 lg:flex-[1.35]">
             <RoomCourtsGrid
@@ -153,6 +166,8 @@ export default function RoomLobbyScreen() {
               courts={snapshot?.courts ?? []}
               firstUpNext={firstUpNext}
               isQm={isQm}
+              requireCourtCheckIn={snapshot?.requireCourtCheckIn ?? true}
+              currentUserId={user?.id}
               isPending={isPending}
               anyPending={anyPending}
               runAction={runAction}
@@ -164,6 +179,7 @@ export default function RoomLobbyScreen() {
               firstUpNext={firstUpNext}
               idleCourt={idleCourt}
               isQm={isQm}
+              requireCourtCheckIn={snapshot?.requireCourtCheckIn ?? true}
               isPending={isPending}
               runAction={runAction}
               onManualQueue={() => setManualQueueOpen(true)}

@@ -13,7 +13,9 @@ import { apiFetch } from "../../../src/lib/api";
 import { usePendingAction } from "../../../src/lib/actionLock";
 import { activeSetScore, matchRules, teamDisplayName } from "../../../src/lib/matchScoreboard";
 import { courtColors } from "../../../src/lib/theme";
+import { subscribeMatchEvents } from "../../../src/sockets/roomSocket";
 import { useAuthStore } from "../../../src/stores/authStore";
+import { useRoomStore } from "../../../src/stores/roomStore";
 
 export default function LiveScoreboardScreen() {
   const { id: matchId } = useLocalSearchParams<{ id: string }>();
@@ -31,10 +33,34 @@ export default function LiveScoreboardScreen() {
     queryKey: ["match", matchId],
     queryFn: () => apiFetch<MatchView>(`/matches/${matchId}`),
     enabled: Boolean(matchId),
-    refetchInterval: 2500,
   });
 
   const match = matchQuery.data;
+  const setActiveRoom = useRoomStore((s) => s.setActiveRoom);
+
+  useEffect(() => {
+    if (!match?.roomId) return;
+    setActiveRoom(match.roomId);
+  }, [match?.roomId, setActiveRoom]);
+
+  useEffect(() => {
+    if (!matchId) return;
+    let refetchTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefetch = () => {
+      if (refetchTimer) clearTimeout(refetchTimer);
+      refetchTimer = setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ["match", matchId] });
+      }, 120);
+    };
+    const unsubscribe = subscribeMatchEvents(matchId, {
+      onScoreUpdated: scheduleRefetch,
+      onFinished: scheduleRefetch,
+    });
+    return () => {
+      if (refetchTimer) clearTimeout(refetchTimer);
+      unsubscribe();
+    };
+  }, [matchId, queryClient]);
   const activeSet = activeSetScore(match);
   const rules = matchRules(match);
   const currentSeq = match?.currentSequence ?? 0;

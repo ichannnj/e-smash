@@ -14,6 +14,8 @@ const baseMatch: MatchView = {
   setsJson: [{ setNumber: 1, team1Score: 11, team2Score: 7 }],
   currentSet: 1,
   confirmDeadline: null,
+  callDeadline: null,
+  callAttempt: 0,
   currentSequence: 2,
   servingTeam: 1,
   players: [
@@ -26,6 +28,7 @@ const baseMatch: MatchView = {
       ratingBefore: 1200,
       ratingAfter: null,
       ratingDelta: null,
+      lockedInAt: null,
       user: {
         id: "u1",
         displayName: "Ayu",
@@ -43,6 +46,7 @@ const baseMatch: MatchView = {
       ratingBefore: 1200,
       ratingAfter: null,
       ratingDelta: null,
+      lockedInAt: null,
       user: null,
     },
   ],
