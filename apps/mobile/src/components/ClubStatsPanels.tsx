@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { ClubHeadToHeadEntry, ClubLeaderboardEntry } from "@esmash/shared";
 import { apiFetch } from "../lib/api";
+import { ErrorState, errorMessage } from "./ui/ErrorState";
 import { ClubStatsSkeleton } from "./skeletons/ClubPanelSkeletons";
 
 interface ClubStatsPanelsProps {
@@ -31,11 +32,12 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
       <View className="gap-2">
         <Text className="text-sm font-bold text-white">Club Leaderboard</Text>
         {leaderboardQuery.isError ? (
-          <Text className="text-xs text-rose-400">
-            {leaderboardQuery.error instanceof Error
-              ? leaderboardQuery.error.message
-              : "Could not load club leaderboard"}
-          </Text>
+          <ErrorState
+            title="Couldn't load leaderboard"
+            message={errorMessage(leaderboardQuery.error, "Could not load club leaderboard")}
+            retrying={leaderboardQuery.isFetching}
+            onRetry={() => void leaderboardQuery.refetch()}
+          />
         ) : leaderboard.length === 0 ? (
           <Text className="text-xs text-slate-500">No club matches played yet.</Text>
         ) : (
@@ -71,11 +73,12 @@ export function ClubStatsPanels({ clubId }: ClubStatsPanelsProps) {
       <View className="gap-2">
         <Text className="text-sm font-bold text-white">Club Beat List (H2H)</Text>
         {h2hQuery.isError ? (
-          <Text className="text-xs text-rose-400">
-            {h2hQuery.error instanceof Error
-              ? h2hQuery.error.message
-              : "Could not load club rivalries"}
-          </Text>
+          <ErrorState
+            title="Couldn't load rivalries"
+            message={errorMessage(h2hQuery.error, "Could not load club rivalries")}
+            retrying={h2hQuery.isFetching}
+            onRetry={() => void h2hQuery.refetch()}
+          />
         ) : beatList.length === 0 ? (
           <Text className="text-xs text-slate-500">
             Play a club match to start tracking rivalries.

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, Play, Plus } from "lucide-react-native";
 import type { RoomSnapshot } from "@esmash/shared";
 import { apiFetch } from "../../src/lib/api";
@@ -12,6 +12,8 @@ import { ClubRecapPanel } from "../../src/components/ClubRecapPanel";
 import { ClubStatsPanels } from "../../src/components/ClubStatsPanels";
 import { ClubDetailSkeleton } from "../../src/components/skeletons/ClubDetailSkeleton";
 import { AppButton, appButtonTextClass } from "../../src/components/ui/AppButton";
+import { EmptyState } from "../../src/components/ui/EmptyState";
+import { ErrorState, errorMessage } from "../../src/components/ui/ErrorState";
 
 interface ClubMemberItem {
   id: string;
@@ -56,6 +58,21 @@ export default function ClubDetailScreen() {
     queryFn: () => apiFetch<ClubDetailResponse>(`/clubs/${id}`),
     enabled: Boolean(id),
   });
+  const clubFetching = useIsFetching({ queryKey: ["club", id] });
+  const isRefreshing = clubQuery.isRefetching || clubFetching > 0;
+
+  const handleRefresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["club", id] });
+  };
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={isRefreshing}
+      onRefresh={() => void handleRefresh()}
+      tintColor="#A3E635"
+      colors={["#A3E635"]}
+    />
+  );
 
   const club = clubQuery.data;
   const myRole = club?.myMembership?.role;
@@ -136,6 +153,7 @@ export default function ClubDetailScreen() {
         paddingBottom: 40,
         paddingHorizontal: 16,
       }}
+      refreshControl={refreshControl}
     >
       <View className="flex-row items-center justify-between">
         <Pressable
@@ -168,6 +186,15 @@ export default function ClubDetailScreen() {
 
       {clubQuery.isPending ? (
         <ClubDetailSkeleton />
+      ) : clubQuery.isError && !club ? (
+        <View className="mt-4">
+          <ErrorState
+            title="Couldn't load club"
+            message={errorMessage(clubQuery.error, "Unable to load club details.")}
+            retrying={clubQuery.isFetching}
+            onRetry={() => void clubQuery.refetch()}
+          />
+        </View>
       ) : club ? (
         <View className="mt-4 gap-6">
           <View className="gap-1">
@@ -278,8 +305,20 @@ export default function ClubDetailScreen() {
               ))
             )}
           </View>
+          {clubQuery.isError ? (
+            <ErrorState
+              title="Couldn't refresh club"
+              message={errorMessage(clubQuery.error, "Unable to refresh club details.")}
+              retrying={clubQuery.isFetching}
+              onRetry={() => void clubQuery.refetch()}
+            />
+          ) : null}
         </View>
-      ) : null}
+      ) : (
+        <View className="mt-4">
+          <EmptyState message="This club is unavailable or you no longer have access." />
+        </View>
+      )}
     </ScrollView>
   );
 }
