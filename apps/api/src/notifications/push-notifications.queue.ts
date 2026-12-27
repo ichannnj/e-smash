@@ -1,5 +1,5 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { Queue, Worker, type ConnectionOptions } from "bullmq";
+import { Injectable } from "@nestjs/common";
+import { JobQueueService } from "../redis/job-queue.service";
 import type { PushAlertPayload } from "./push-alerts";
 
 export interface PushSendJobData {
@@ -26,61 +26,28 @@ export interface SendPushJobInput {
   alert: PushAlertPayload;
 }
 
-const PUSH_NOTIFICATIONS_QUEUE = "push-notifications";
+const PUSH_SEND_JOB = "push-send";
+const PUSH_RECEIPTS_JOB = "push-receipts";
 const RECEIPT_CHECK_DELAY_MS = 15_000;
 const MAX_RECEIPT_ATTEMPTS = 3;
 
-function parseRedisConnection(): ConnectionOptions {
-  const url = new URL(process.env.REDIS_URL ?? "redis://localhost:6379");
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    family: 0,
-    ...(url.protocol === "rediss:" ? { tls: {} } : {}),
-    ...(url.password ? { password: decodeURIComponent(url.password) } : {}),
-    ...(url.username ? { username: decodeURIComponent(url.username) } : {}),
-  };
-}
-
-/** BullMQ send/receipt worker for Expo remote push notifications. */
+/** BullMQ send/receipt jobs for Expo remote push notifications. */
 @Injectable()
-export class PushNotificationsQueue implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(PushNotificationsQueue.name);
-  private readonly queue: Queue<PushNotificationJobData>;
-  private worker: Worker<PushNotificationJobData> | null = null;
-  private handler: ((job: PushNotificationJobData) => Promise<void>) | null = null;
-
-  constructor() {
-    this.queue = new Queue<PushNotificationJobData>(PUSH_NOTIFICATIONS_QUEUE, {
-      connection: parseRedisConnection(),
-    });
-    this.queue.on("error", (error) => {
-      this.logger.warn(`Push notification queue error: ${error.message}`);
-    });
-  }
+export class PushNotificationsQueue {
+  constructor(private readonly jobQueue: JobQueueService) {}
 
   registerHandler(handler: (job: PushNotificationJobData) => Promise<void>): void {
-    this.handler = handler;
-  }
-
-  onModuleInit(): void {
-    this.worker = new Worker<PushNotificationJobData>(
-      PUSH_NOTIFICATIONS_QUEUE,
-      async (job) => {
-        if (this.handler) {
-          await this.handler(job.data);
-        }
-      },
-      { connection: parseRedisConnection(), concurrency: 5 },
-    );
-    this.worker.on("error", (error) => {
-      this.logger.warn(`Push notification worker error: ${error.message}`);
+    this.jobQueue.registerHandler<PushSendJobData>(PUSH_SEND_JOB, async (job) => {
+      await handler(job.data);
+    });
+    this.jobQueue.registerHandler<PushReceiptsJobData>(PUSH_RECEIPTS_JOB, async (job) => {
+      await handler(job.data);
     });
   }
 
   async enqueueSend(input: SendPushJobInput): Promise<void> {
-    await this.queue.add(
-      "push-send",
+    await this.jobQueue.enqueue<PushSendJobData>(
+      PUSH_SEND_JOB,
       { kind: "send", userId: input.userId, alert: input.alert },
       {
         attempts: 3,
@@ -97,8 +64,8 @@ export class PushNotificationsQueue implements OnModuleInit, OnModuleDestroy {
     delayMs = RECEIPT_CHECK_DELAY_MS,
   ): Promise<void> {
     if (checks.length === 0) return;
-    await this.queue.add(
-      "push-receipts",
+    await this.jobQueue.enqueue<PushReceiptsJobData>(
+      PUSH_RECEIPTS_JOB,
       { kind: "receipts", checks, attempt },
       {
         delay: delayMs,
@@ -112,12 +79,5 @@ export class PushNotificationsQueue implements OnModuleInit, OnModuleDestroy {
 
   getMaxReceiptAttempts(): number {
     return MAX_RECEIPT_ATTEMPTS;
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    if (this.worker) {
-      await this.worker.close();
-    }
-    await this.queue.close();
   }
 }
