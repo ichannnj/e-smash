@@ -1,67 +1,27 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { Queue, Worker, type ConnectionOptions } from "bullmq";
+import { Injectable } from "@nestjs/common";
+import { JobQueueService } from "../redis/job-queue.service";
 
 export interface MatchConfirmJobData {
   matchId: string;
 }
 
-const MATCH_CONFIRM_QUEUE = "match-confirm";
-
-function parseRedisConnection(): ConnectionOptions {
-  const url = new URL(process.env.REDIS_URL ?? "redis://localhost:6379");
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    family: 0,
-    ...(url.protocol === "rediss:" ? { tls: {} } : {}),
-    ...(url.password ? { password: decodeURIComponent(url.password) } : {}),
-    ...(url.username ? { username: decodeURIComponent(url.username) } : {}),
-  };
-}
+const MATCH_CONFIRM_JOB = "match-confirm";
 
 @Injectable()
-export class MatchesConfirmQueue implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(MatchesConfirmQueue.name);
-  private readonly queue: Queue<MatchConfirmJobData>;
-  private worker: Worker<MatchConfirmJobData> | null = null;
-  private onFinalize: ((matchId: string) => Promise<void>) | null = null;
-
-  constructor() {
-    this.queue = new Queue<MatchConfirmJobData>(MATCH_CONFIRM_QUEUE, {
-      connection: parseRedisConnection(),
-    });
-    this.queue.on("error", (error) => {
-      this.logger.warn(`BullMQ queue error: ${error.message}`);
-    });
-  }
+export class MatchesConfirmQueue {
+  constructor(private readonly jobQueue: JobQueueService) {}
 
   registerHandler(handler: (matchId: string) => Promise<void>): void {
-    this.onFinalize = handler;
-  }
-
-  onModuleInit(): void {
-    this.worker = new Worker<MatchConfirmJobData>(
-      MATCH_CONFIRM_QUEUE,
-      async (job) => {
-        if (this.onFinalize) {
-          await this.onFinalize(job.data.matchId);
-        }
-      },
-      { connection: parseRedisConnection() },
-    );
-    this.worker.on("error", (error) => {
-      this.logger.warn(`BullMQ worker error: ${error.message}`);
+    this.jobQueue.registerHandler<MatchConfirmJobData>(MATCH_CONFIRM_JOB, async (job) => {
+      await handler(job.data.matchId);
     });
   }
 
   async scheduleAutoConfirm(matchId: string, delayMs = 60_000): Promise<void> {
     const jobId = `confirm-${matchId}`;
-    const existing = await this.queue.getJob(jobId);
-    if (existing) {
-      await existing.remove();
-    }
-    await this.queue.add(
-      "auto-confirm",
+    await this.jobQueue.cancel(jobId);
+    await this.jobQueue.enqueue<MatchConfirmJobData>(
+      MATCH_CONFIRM_JOB,
       { matchId },
       {
         jobId,
@@ -73,17 +33,6 @@ export class MatchesConfirmQueue implements OnModuleInit, OnModuleDestroy {
   }
 
   async cancelAutoConfirm(matchId: string): Promise<void> {
-    const jobId = `confirm-${matchId}`;
-    const existing = await this.queue.getJob(jobId);
-    if (existing) {
-      await existing.remove();
-    }
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    if (this.worker) {
-      await this.worker.close();
-    }
-    await this.queue.close();
+    await this.jobQueue.cancel(`confirm-${matchId}`);
   }
 }
