@@ -18,7 +18,11 @@ export class KeepAliveService implements OnModuleInit, OnModuleDestroy {
     const nodeEnv = this.config.get<string>("NODE_ENV");
     const enabled = this.config.get<string>("KEEP_ALIVE_ENABLED");
 
-    if (nodeEnv === "test" || (nodeEnv !== "production" && enabled !== "true")) {
+    if (
+      nodeEnv === "test" ||
+      enabled === "false" ||
+      (nodeEnv !== "production" && enabled !== "true")
+    ) {
       return;
     }
 
