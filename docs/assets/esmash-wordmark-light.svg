@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="132" viewBox="0 0 600 132" fill="none" role="img" aria-label="ESmash">
+  <!-- Subtle badminton court baseline accent -->
+  <line x1="41" y1="114" x2="453" y2="114" stroke="#D2DFDA" stroke-width="2" stroke-linecap="round" />
+  <line x1="41" y1="114" x2="128" y2="114" stroke="#D63B16" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- Athletic condensed wordmark: ESMASH -->
+  <g transform="translate(52, 26) skewX(-8)">
+    <!-- E (Light Shuttle Volt accent) -->
+    <path d="M 0 0 H 50 V 15 H 16 V 30.5 H 44 V 45.5 H 16 V 61 H 50 V 76 H 0 Z" fill="#4D7C0F" />
+    <!-- S -->
+    <path d="M 116 0 H 74 L 64 10 V 35 L 74 45 H 100 V 61 H 64 V 76 H 106 L 116 66 V 40 L 106 30 H 80 V 15 H 116 Z" fill="#047857" />
+    <!-- M -->
+    <path d="M 130 0 H 150 L 166 36 L 182 0 H 202 V 76 H 186 V 26 L 166 64 L 146 26 V 76 H 130 Z" fill="#047857" />
+    <!-- A -->
+    <path fill-rule="evenodd" d="M 234 0 H 258 L 276 76 H 259 L 255 58 H 237 L 233 76 H 216 Z M 246 17 L 240 44 H 252 Z" fill="#047857" />
+    <!-- S -->
+    <path d="M 342 0 H 300 L 290 10 V 35 L 300 45 H 326 V 61 H 290 V 76 H 332 L 342 66 V 40 L 332 30 H 306 V 15 H 342 Z" fill="#047857" />
+    <!-- H -->
+    <path d="M 356 0 H 372 V 30.5 H 396 V 0 H 412 V 76 H 396 V 45.5 H 372 V 76 H 356 Z" fill="#047857" />
+  </g>
+
+  <!-- Court emblem box holding the ESmash ShuttlecockLogo -->
+  <g transform="translate(476, 18)">
+    <rect x="0" y="0" width="96" height="96" rx="20" fill="#E6F4EF" stroke="#047857" stroke-width="2.5" />
+    <!-- Faint dashed court net line inside emblem -->
+    <line x1="12" y1="80" x2="84" y2="80" stroke="#B7DFD1" stroke-width="1.5" stroke-dasharray="4 4" />
+    <!-- Exact ShuttlecockLogo paths from apps/mobile/src/components/LoginArtwork.tsx -->
+    <g transform="translate(5, 3) scale(1.6)">
+      <path d="M31.5 9.5C34.2 6.8 38.5 6.8 41.2 9.5C43.9 12.2 43.9 16.5 41.2 19.2L37.5 22.9L27.8 13.2L31.5 9.5Z" fill="#047857" />
+      <path d="M26.2 14.8L35.9 24.5L34.2 26.2L24.5 16.5L26.2 14.8Z" fill="#4D7C0F" />
+      <polygon points="23.5,17.5 27.2,21.2 13.5,31.0 10.2,27.0" fill="#047857" />
+      <polygon points="28.0,22.0 31.5,25.5 21.0,39.5 16.5,35.0" fill="#047857" />
+      <polygon points="32.2,26.2 35.0,29.0 27.5,43.0 23.0,40.5" fill="#047857" />
+    </g>
+  </g>
+</svg>

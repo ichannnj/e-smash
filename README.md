@@ -1,6 +1,34 @@
-# ESmash
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/esmash-wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/esmash-wordmark-light.svg" />
+    <img alt="ESmash" src="docs/assets/esmash-wordmark-dark.svg" width="520" />
+  </picture>
 
-ESmash is a badminton queueing, live scoring, and club rivalry app targeting iOS, Android, and Web from a single monorepo. It replaces the gym whiteboard during open-play sessions: players join a room with a 6-character code, get balanced onto courts as they open up, score matches point-by-point in real time, and track session, club, and weekly standings afterward.
+<br /><br />
+
+  <p><strong>Badminton queueing, live scoring, and club rivalry platform.</strong><br />
+  Single Expo codebase for iOS, Android, and Web—backed by stateless NestJS + Fastify + Socket.IO,<br />
+  PostgreSQL (Prisma), and Redis (BullMQ + Lua locks).</p>
+
+  <p>
+    <img alt="Expo SDK 52" src="https://img.shields.io/badge/Expo-SDK%2052-000020?style=for-the-badge&logo=expo&logoColor=white" />
+    <img alt="NestJS 11 + Fastify" src="https://img.shields.io/badge/NestJS-11%20%2B%20Fastify-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" />
+    <img alt="PostgreSQL Prisma" src="https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
+    <img alt="Redis BullMQ + Redlock" src="https://img.shields.io/badge/Redis-BullMQ%20%2B%20Redlock-DC382D?style=for-the-badge&logo=redis&logoColor=white" />
+    <br />
+    <img alt="TypeScript 5.8" src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+    <img alt="NativeWind v4 + Tailwind" src="https://img.shields.io/badge/NativeWind-v4%20%2B%20Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" />
+    <img alt="Supabase Auth" src="https://img.shields.io/badge/Supabase-Auth-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white" />
+    <br />
+    <img alt="Socket.IO Realtime" src="https://img.shields.io/badge/Socket.IO-Realtime-010101?style=for-the-badge&logo=socketdotio&logoColor=white" />
+    <img alt="Turborepo Monorepo" src="https://img.shields.io/badge/Turborepo-Monorepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white" />
+  </p>
+</div>
+
+---
+
+ESmash replaces the gym whiteboard during open-play sessions: players join a room with a 6-character code, get balanced onto courts as they open up, score matches point-by-point in real time, and track session, club, and weekly standings afterward.
 
 All state lives in PostgreSQL and Redis so API containers stay stateless. Mobile and web clients talk to Supabase only for authentication and send every read/write through the NestJS API.
 
